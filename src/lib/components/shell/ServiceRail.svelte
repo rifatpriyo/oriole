@@ -5,10 +5,13 @@
   import { fade } from 'svelte/transition';
   import { APP_NAME } from '$lib/brand';
   import ProgressRing from '$lib/components/brand/ProgressRing.svelte';
+  import { dndUntil } from '$lib/dnd';
+  import { dnd } from '$lib/dnd.svelte';
   import { easeOut, reducedMotion } from '$lib/motion';
   import { railPosition } from '$lib/rail.svelte';
   import type { Service, ServiceId } from '$lib/shell';
   import { tooltipDelay } from '$lib/tooltipDelay';
+  import DndIcon from './DndIcon.svelte';
   import ServiceIconFill from './ServiceIconFill.svelte';
 
   let {
@@ -42,6 +45,7 @@
     };
   }
 
+  let dndLabel = $derived(dnd.current.on ? `Do not disturb, ${dndUntil(dnd.current)}` : 'Do not disturb');
   let downloadsLabel = $derived.by(() => {
     const action = downloadsOpen ? 'Close Downloads' : 'Downloads';
     if (!activeDownloads) return action;
@@ -70,7 +74,7 @@
     downloads.focus();
   }
 
-  // The tooltip always opens toward the content, whichever side the rail is on.
+  // The tooltip and the menu always open toward the content, whichever side the rail is on.
   const PLACEMENT = { left: 'right', right: 'left', top: 'below', bottom: 'above' } as const;
   type Tooltip = {
     text: string;
@@ -143,6 +147,15 @@
     hide(true);
   }
 
+  // A native menu, for the same reason as the tooltip.
+  function openDndMenu(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+    event.preventDefault();
+    dismissTooltip();
+    const { left, top, right, bottom } = event.currentTarget.getBoundingClientRect();
+    const anchor = { left, top, right, bottom, placement: PLACEMENT[railPosition.current] };
+    void invoke('show_dnd_menu', { anchor }).catch(console.error);
+  }
+
   /** An ordinary mouse wheel scrolls a horizontal rail sideways. */
   function wheel(event: WheelEvent & { currentTarget: HTMLElement }) {
     if (!railPosition.horizontal || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
@@ -200,6 +213,21 @@
 
   <div class="spacer"></div>
 
+  <button
+    class="tile glyph dnd"
+    type="button"
+    aria-pressed={dnd.current.on}
+    aria-haspopup="menu"
+    aria-label={dndLabel}
+    onpointerenter={(event) => hover(event, dndLabel)}
+    onpointerleave={() => { hovered = undefined; updateTooltip(); }}
+    onfocus={(event) => focus(event, dndLabel)}
+    onblur={() => { focused = undefined; updateTooltip(); }}
+    onclick={openDndMenu}
+    oncontextmenu={openDndMenu}
+  >
+    <DndIcon />
+  </button>
   <button
     class="tile glyph"
     class:saving={activeDownloads > 0}
@@ -346,6 +374,11 @@
     border-radius: 2px 2px 0 0;
   }
 
+  .tile.dnd[aria-pressed='true'] { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+  @media (hover: hover) and (pointer: fine) {
+    .tile.dnd[aria-pressed='true']:hover { background: color-mix(in srgb, var(--primary) 16%, transparent); }
+  }
+
   .tile[aria-busy='true'] { cursor: progress; }
   /* Saving files: Oriole's progress ring around the Downloads icon. */
   .saving :global(.ring) {
@@ -393,7 +426,8 @@
   @media (forced-colors: active) {
     .rail { outline: 1px solid ButtonBorder; outline-offset: -1px; }
     .tile { color: ButtonText; }
-    .tile[aria-current='true'] { border-color: Highlight; }
+    .tile[aria-current='true'],
+    .tile.dnd[aria-pressed='true'] { border-color: Highlight; }
     .tile[aria-current='true']::before,
     .badge { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   }

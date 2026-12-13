@@ -14,6 +14,7 @@
   import Welcome from '$lib/components/shell/Welcome.svelte';
   import Settings from '$lib/components/settings/Settings.svelte';
   import { Button } from '$lib/components/ui/button';
+  import { dnd } from '$lib/dnd.svelte';
   import { lock } from '$lib/lock.svelte';
   import { easeOut } from '$lib/motion';
   import type { Addon, Download, Overlay, Selection, Service, ServiceId } from '$lib/shell';
@@ -110,7 +111,7 @@
 
   onMount(() => {
     let disposed = false;
-    const cleanup: (() => void)[] = [theme.start(), railPosition.start(), lock.start()];
+    const cleanup: (() => void)[] = [theme.start(), railPosition.start(), lock.start(), dnd.start()];
 
     function track(unlisten: () => void) {
       if (disposed) unlisten();

@@ -7,6 +7,8 @@
   import { Label } from '$lib/components/ui/label';
   import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group';
   import { Switch } from '$lib/components/ui/switch';
+  import { dndUntil, type DndLength } from '$lib/dnd';
+  import { dnd } from '$lib/dnd.svelte';
   import { SaveQueue } from '$lib/saveQueue';
   import { serviceIcon, type Addon, type ConfigurableServiceId, type Service } from '$lib/shell';
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
@@ -133,6 +135,39 @@
   function lockNow() {
     lockError = false;
     void invoke('lock_now').catch(() => (lockError = true));
+  }
+
+  const DND_LENGTHS: { minutes: DndLength; label: string }[] = [
+    { minutes: 30, label: 'For 30 minutes' },
+    { minutes: 60, label: 'For 1 hour' },
+    { minutes: 120, label: 'For 2 hours' },
+    { minutes: 480, label: 'For 8 hours' },
+    { minutes: 'morning', label: 'Until tomorrow morning' },
+    { minutes: null, label: 'Until I turn it off' },
+  ];
+  let dndError = $state<{ message: string; retry: () => void } | null>(null);
+  let muteError = $state('');
+
+  function changeDnd(change: () => Promise<void>) {
+    dndError = null;
+    void change().catch((cause) => {
+      dndError = { message: String(cause), retry: () => changeDnd(change) };
+    });
+  }
+
+  const muteQueue = new SaveQueue<'mute', boolean>({
+    save: (_, enabled) => invoke('set_dnd_mute_services', { enabled }),
+    rollback: (_, saved) => {
+      dnd.current.muteServices = saved;
+      muteError = 'Could not save the sound setting.';
+    },
+  });
+
+  function setMuteServices(enabled: boolean) {
+    const shown = dnd.current.muteServices;
+    dnd.current.muteServices = enabled;
+    muteError = '';
+    void muteQueue.set('mute', enabled, shown);
   }
 
   function openStartupSettings() {
@@ -431,6 +466,41 @@
         {/if}
       </section>
 
+      <section aria-labelledby="dnd-heading">
+        <header>
+          <h2 id="dnd-heading">Do not disturb</h2>
+          <p>Holds back desktop alerts. Badges still count, and one alert at the end says which services had something new.</p>
+        </header>
+        <div class="group">
+          <div class="row choices-row">
+            <p class="label" role="status">{dnd.current.on ? `On ${dndUntil(dnd.current)}` : 'Off'}</p>
+            <div class="buttons" role="group" aria-label={dnd.current.on ? 'Do not disturb' : 'Turn on Do not disturb'}>
+              {#if dnd.current.on}
+                <Button variant="secondary" size="sm" onclick={() => changeDnd(() => dnd.turnOff())}>Turn off</Button>
+              {:else}
+                {#each DND_LENGTHS as { minutes, label } (label)}
+                  <Button variant="secondary" size="sm" onclick={() => changeDnd(() => dnd.turnOn(minutes))}>{label}</Button>
+                {/each}
+              {/if}
+            </div>
+          </div>
+          <div class="row">
+            <div class="text">
+              <Label for="dnd-mute">Also mute sounds inside services</Label>
+              <p id="dnd-mute-help">Silences everything a service plays while Do not disturb is on, including calls.</p>
+            </div>
+            <Switch id="dnd-mute" aria-describedby="dnd-mute-help"
+              bind:checked={() => dnd.current.muteServices, (value) => setMuteServices(value)} />
+          </div>
+        </div>
+        {#if dndError}
+          {@render retry(dndError.message, dndError.retry)}
+        {/if}
+        {#if muteError}
+          <p class="message error" role="alert">{muteError}</p>
+        {/if}
+      </section>
+
       <section aria-labelledby="services-heading" class="services">
         <header>
           <h2 id="services-heading">Services</h2>
@@ -608,6 +678,8 @@
   .row + .row, .service-row + .service-row { border-top: 1px solid var(--border); }
   .text { min-width: 0; }
   .text :global(label), .label { font-size: var(--text-body); font-weight: 500; }
+  .row > .label { margin: 0; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
   /* A question with its answers listed under it. */
   .choices-row { flex-direction: column; align-items: stretch; gap: 10px; }
   .choices-row :global(.choices) {

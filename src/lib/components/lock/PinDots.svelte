@@ -56,6 +56,8 @@
     opacity: 1;
     transform: none;
     animation: dot-in 220ms var(--ease-out);
+    /* A transition here would hide the first part of the animation. */
+    transition: background-color var(--duration-fast) ease;
   }
   @keyframes dot-in {
     from { opacity: 0; transform: scale(0.4); }
