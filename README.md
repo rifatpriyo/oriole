@@ -7,7 +7,7 @@
 <p><strong>Your messaging, mail and classroom services in one calm Windows app.</strong></p>
 
 <p>
-  <a href="CHANGELOG.md#v052"><img alt="Version 0.5.2" src="https://img.shields.io/badge/version-0.5.2-e4dcd0?style=flat-square&labelColor=2b2622"></a>
+  <a href="CHANGELOG.md#v053"><img alt="Version 0.5.3" src="https://img.shields.io/badge/version-0.5.3-e4dcd0?style=flat-square&labelColor=2b2622"></a>
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078d4?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square">
   <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-ff3e00?style=flat-square">
@@ -103,20 +103,18 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
   </tr>
 </table>
 
-## ✨ What's new in v0.5.2
+## ✨ What's new in v0.5.3
 
-**Use less memory, without closing anything.**
+**Find anything on the page, and see what you missed.**
 
 | | |
 | --- | --- |
-| 💤 **Sleep to save memory** | Under **Settings → Sleep to save memory**, choose which services may sleep after 5, 15, 30 or 60 minutes without use. |
-| 📝 **Your place is kept** | The page isn't closed or reloaded. Drafts and open chats are still there when you open the service again. |
-| 🔔 **Alerts wait while it sleeps** | A sleeping service gives no new badges or alerts, so every service stays awake unless you choose otherwise. |
-| 📞 **In use means awake** | A service doesn't sleep while it is open, playing sound, using the microphone, saving a file or showing a pop-up window. |
+| 🔎 **Find in page** | Press **Ctrl+F** in any chat or inbox. Every match is highlighted, and **Enter** steps through them. |
+| 🎯 **Narrow it down** | **Match case** and **Whole word** are in the find bar, next to a count of the matches. |
+| 🕘 **Notification history** | The clock button at the top right lists your last 50 notifications, including those that came during Do not disturb. |
+| 🧹 **Nothing is saved** | The history is kept in memory only. Quitting oriole clears it, and it can't be opened while oriole is locked. |
 
-In a test with four signed-out services loaded, oriole went from 880 MB of memory to 111 MB once all four were asleep. Signed-in services will differ.
-
-See the [changelog](CHANGELOG.md#v052) for the details.
+See the [changelog](CHANGELOG.md#v053) for the details.
 
 ## 🎨 Themes
 
@@ -208,7 +206,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 pnpm tauri build --no-sign
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.2_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
+The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.3_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
 
 ### Publishing a release
 
@@ -321,7 +319,7 @@ Google may block sign-in in embedded browsers, and some schools disable it. Gmai
 
 <br>
 
-Windows startup registration only works in the installed build. Build and install `oriole_0.5.2_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
+Windows startup registration only works in the installed build. Build and install `oriole_0.5.3_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
 
 </details>
 
@@ -337,6 +335,26 @@ oriole moves Messaging's folders the first time it opens, and it can't while Mes
 ## 📜 Release history
 
 The [changelog](CHANGELOG.md) has every release in full, including the original v0.1 milestones. Versions before v0.4.0 were released as Messaging.
+
+<details>
+<summary><strong>v0.5.2</strong> · Sleep to save memory</summary>
+
+<br>
+
+**Use less memory, without closing anything.**
+
+| | |
+| --- | --- |
+| 💤 **Sleep to save memory** | Under **Settings → Sleep to save memory**, choose which services may sleep after 5, 15, 30 or 60 minutes without use. |
+| 📝 **Your place is kept** | The page isn't closed or reloaded. Drafts and open chats are still there when you open the service again. |
+| 🔔 **Alerts wait while it sleeps** | A sleeping service gives no new badges or alerts, so every service stays awake unless you choose otherwise. |
+| 📞 **In use means awake** | A service doesn't sleep while it is open, playing sound, using the microphone, saving a file or showing a pop-up window. |
+
+In a test with four signed-out services loaded, oriole went from 880 MB of memory to 111 MB once all four were asleep. Signed-in services will differ.
+
+See the [changelog](CHANGELOG.md#v052) for the details.
+
+</details>
 
 <details>
 <summary><strong>v0.5.1</strong> · PIN lock, Do not disturb and optional services</summary>
