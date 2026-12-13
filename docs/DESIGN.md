@@ -47,7 +47,7 @@ Both skills were written for other products. Where they clash with oriole or wit
 - **Never** for rail navigation, switching services or panes, moving the rail to another side, opening or closing Settings and Downloads, or anything done from the keyboard. These stay instant. There is no sliding selection marker.
 - **Hover:** colour only, with plain `ease`. The one exception is a service's icon, on the rail and the start screen. It bounces once when the pointer enters its tile: up 4 px at 106 %, then 1 px past rest at 98 %, then still. Only the icon moves, never the tile, badge or marker. It never loops, and never plays on keyboard focus. Do not disturb, Downloads and Settings are not services, so on hover they keep colour only.
 - **Notices, menus and badges:** 120 to 160 ms, ease-out, opacity and at most a few pixels of movement.
-- **Rare moments may move more:** unlocking, and turning Do not disturb on or off. Each plays once, for something the person just did, and never on a timer or when the window opens. See the two sections below.
+- **Rare moments may move more:** unlocking, and turning Do not disturb on or off. Each plays once, when it happens, and never just because the rail appeared. See the two sections below.
 - **Theme changes:** a 200 ms crossfade, only when the brightness flips (Paper to a dark theme or back). Dark to dark is instant, and start-up never fades.
 - Never animate the notice strip's height. Each frame would resize the native service page under it.
 

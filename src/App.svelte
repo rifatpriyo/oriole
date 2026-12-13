@@ -190,7 +190,8 @@
       pendingOverlay = null;
       opening = null;
       filling = null;
-      error = null;
+      // Failing to load the services still matters after unlocking.
+      if (services.length) error = null;
       toast = null;
     });
   });
@@ -199,15 +200,14 @@
   async function afterUnlock() {
     const session = lock.session;
     void invoke('reveal_after_unlock').catch((cause) => console.error('Could not show the pop-up windows again:', cause));
-    if (updateCheckWaiting) {
-      updateCheckWaiting = false;
-      lock.resume = null;
-      await openUpdateCheck();
-      return;
-    }
     const service = services.find((item) => item.id === lock.resume);
     if (service) await activate(service);
-    if (session === lock.session) lock.resume = null;
+    if (session !== lock.session) return;
+    lock.resume = null;
+    if (updateCheckWaiting) {
+      updateCheckWaiting = false;
+      await openUpdateCheck();
+    }
   }
 
   async function activate(service: Service) {
