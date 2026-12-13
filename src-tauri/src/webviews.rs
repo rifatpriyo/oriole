@@ -349,6 +349,39 @@ pub fn preload(app: &AppHandle, chats: Vec<Service>) {
     });
 }
 
+/// Silences every service page and popup, or lets them sound again, to match
+/// Do not disturb. New ones are matched in `restrict_remote`.
+pub fn mute_services(_app: &AppHandle) {
+    #[cfg(windows)]
+    for (label, view) in _app.webviews() {
+        if label.starts_with("svc-") {
+            let app = _app.clone();
+            let _ = view.with_webview(move |platform| unsafe {
+                if let Ok(core) = platform.controller().CoreWebView2() {
+                    set_muted(&core, crate::dnd::mutes_services(&app));
+                }
+            });
+        }
+    }
+}
+
+/// Muting covers everything the page plays, calls included.
+#[cfg(windows)]
+unsafe fn set_muted(
+    core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    muted: bool,
+) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_8;
+    use windows::core::Interface;
+
+    let result = core
+        .cast::<ICoreWebView2_8>()
+        .and_then(|core| core.SetIsMuted(muted));
+    if let Err(error) = result {
+        eprintln!("Could not change a service's sound. {error}");
+    }
+}
+
 /// Closes a removed service's page and popups, and forgets that it was open.
 pub async fn forget(app: &AppHandle, service_id: Service) {
     let views = app.state::<ServiceViews>();
@@ -873,6 +906,9 @@ fn restrict_remote(_webview: &Webview, _block_external_schemes: bool, _popup: bo
             };
             if let Ok(settings) = view.Settings() {
                 let _ = settings.SetIsWebMessageEnabled(false);
+            }
+            if crate::dnd::mutes_services(&app) {
+                set_muted(&view, true);
             }
             if _block_external_schemes {
                 if let Ok(core) = view.cast::<ICoreWebView2_18>() {

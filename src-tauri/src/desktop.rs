@@ -13,7 +13,7 @@ use tauri::{
     App, AppHandle, Manager, State, Window, WindowEvent,
 };
 
-use crate::{lock, notifications, services::Service, settings, taskbar, updates, webviews};
+use crate::{dnd, lock, notifications, services::Service, settings, taskbar, updates, webviews};
 
 const TRAY_ID: &str = "oriole";
 const SETTINGS_FILE: &str = "window-settings.json";
@@ -100,11 +100,12 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         None::<&str>,
     )?;
     let quit_item = MenuItem::with_id(app, "quit", format!("Quit {name}"), true, None::<&str>)?;
-    Menu::with_items(app, &[&show, &lock_item, &check, &quit_item])
+    let dnd_menu = dnd::tray_submenu(app)?;
+    Menu::with_items(app, &[&show, &dnd_menu, &lock_item, &check, &quit_item])
 }
 
-/// Rebuilds the tray menu after something it shows has changed. Waits for the
-/// current callback, which may be a click in the menu being replaced.
+/// Rebuilds the tray menu and tooltip after something they show has changed.
+/// Waits for the current callback, which may be a click in the menu being replaced.
 pub fn refresh_tray(app: &AppHandle) {
     webviews::after_callback(app, |app| {
         let Some(tray) = app.tray_by_id(TRAY_ID) else {
@@ -113,15 +114,19 @@ pub fn refresh_tray(app: &AppHandle) {
         if let Err(error) = tray_menu(app).and_then(|menu| tray.set_menu(Some(menu))) {
             crate::trace::link_trace!("tray menu failed: {error}");
         }
+        set_tray_tooltip(app, taskbar::unread(app));
     });
 }
 
 fn create_tray(app: &App) -> tauri::Result<()> {
-    let name = crate::brand::name(app);
     let menu = tray_menu(app.handle())?;
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(tray_icon(app.handle())?)
-        .tooltip(name)
+        .tooltip(tray_tooltip(
+            crate::brand::name(app),
+            0,
+            dnd::is_on(app.handle()),
+        ))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -135,7 +140,7 @@ fn create_tray(app: &App) -> tauri::Result<()> {
             }
             "lock" => lock::engage_soon(app),
             "quit" => quit(app),
-            _ => {}
+            id => dnd::menu_event(app, id),
         })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
@@ -173,13 +178,23 @@ fn tray_icon(app: &AppHandle) -> tauri::Result<tauri::image::Image<'static>> {
         )))
 }
 
-/// "oriole", or "oriole · 3 unread" for three services with something unread.
+/// "oriole", or "oriole · 3 unread · Do not disturb" for three services with
+/// something unread.
+fn tray_tooltip(name: &str, services: usize, dnd: bool) -> String {
+    let unread = (services > 0).then(|| format!("{services} unread"));
+    let tooltip = crate::brand::caption(name, unread.as_deref());
+    if dnd {
+        format!("{tooltip} · Do not disturb")
+    } else {
+        tooltip
+    }
+}
+
 pub fn set_tray_tooltip(app: &AppHandle, services: usize) {
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;
     };
-    let unread = (services > 0).then(|| format!("{services} unread"));
-    let tooltip = crate::brand::caption(crate::brand::name(app), unread.as_deref());
+    let tooltip = tray_tooltip(crate::brand::name(app), services, dnd::is_on(app));
     if let Err(error) = tray.set_tooltip(Some(tooltip)) {
         crate::trace::link_trace!("tray tooltip failed: {error}");
     }
@@ -384,6 +399,17 @@ pub fn exit(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_tray_tooltip_counts_unread_services_and_mentions_do_not_disturb() {
+        assert_eq!(tray_tooltip("oriole", 0, false), "oriole");
+        assert_eq!(tray_tooltip("oriole", 3, false), "oriole · 3 unread");
+        assert_eq!(tray_tooltip("oriole", 0, true), "oriole · Do not disturb");
+        assert_eq!(
+            tray_tooltip("oriole", 3, true),
+            "oriole · 3 unread · Do not disturb"
+        );
+    }
 
     #[test]
     fn close_to_tray_defaults_off_and_persists_both_choices() {

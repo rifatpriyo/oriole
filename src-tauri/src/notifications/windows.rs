@@ -41,8 +41,8 @@ use windows_sys::Win32::{
 use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 use super::{
-    banner, click_callback, leaves_unread, open_service, route, toast_xml, trusted_origin, Alerts,
-    Icons, Previews, Service,
+    banner, click_callback, leaves_unread, open_service, route, summary_xml, toast_xml,
+    trusted_origin, Alerts, Icons, Previews, Service,
 };
 
 // WebView2 interfaces belong to the window's STA. WinRT callbacks only post an
@@ -50,6 +50,8 @@ use super::{
 thread_local! {
     static HANDLERS: RefCell<HashMap<Service, Registration>> = RefCell::default();
     static TOASTS: RefCell<HashMap<u64, ActiveToast>> = RefCell::default();
+    // Kept so that its click still arrives. The next one replaces it.
+    static SUMMARY: RefCell<Option<(ToastNotifier, ToastNotification)>> = RefCell::default();
 }
 static NEXT_TOAST: AtomicU64 = AtomicU64::new(1);
 
@@ -167,8 +169,12 @@ pub(super) fn attach(view: &Webview, service: Service) {
                             visible,
                             focused,
                         } = chat_focus(parent.0);
+                        let dnd_on = crate::dnd::is_on(&app);
                         if leaves_unread(service, &origin, enabled, foreground && visible) {
                             crate::unread::mark_alerted(&app, service);
+                            if dnd_on {
+                                crate::dnd::missed(&app, service);
+                            }
                         }
                         let page = if enabled && service.has_contextual_signals() {
                             sender.and_then(|core| {
@@ -189,6 +195,7 @@ pub(super) fn attach(view: &Webview, service: Service) {
                             foreground,
                             focused,
                             page.as_ref(),
+                            dnd_on,
                         ) {
                             let notification = args.Notification()?;
                             if let Err(error) = show_toast(&app, service, name, body, notification)
@@ -398,6 +405,26 @@ fn show_toast(
     Ok(())
 }
 
+pub(super) fn show_summary(app: &AppHandle, title: &str, body: &str) -> Result<()> {
+    let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(
+        &app.config().identifier,
+    ))?;
+    let xml = XmlDocument::new()?;
+    xml.LoadXml(&HSTRING::from(summary_xml(title, body)))?;
+    let toast = ToastNotification::CreateToastNotification(&xml)?;
+    let app = app.clone();
+    toast.Activated(&TypedEventHandler::new(move |_, _| {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            crate::desktop::restore(&handle);
+        });
+        Ok(())
+    }))?;
+    notifier.Show(&toast)?;
+    SUMMARY.set(Some((notifier, toast)));
+    Ok(())
+}
+
 /// Takes down one service's toasts and stops listening to its page.
 pub(super) fn detach(service: Service) {
     let toasts: Vec<_> = TOASTS.with_borrow_mut(|toasts| {
@@ -416,6 +443,9 @@ pub(super) fn detach(service: Service) {
 }
 
 pub(super) fn detach_all() {
+    if let Some((notifier, toast)) = SUMMARY.take() {
+        let _ = notifier.Hide(&toast);
+    }
     let toasts = TOASTS.with_borrow_mut(std::mem::take);
     for (_, entry) in toasts {
         let _ = entry.notifier.Hide(&entry.toast);

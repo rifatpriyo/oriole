@@ -1,7 +1,7 @@
 use serde::Deserialize;
-use tauri::{Manager, Window};
+use tauri::{menu::Menu, Manager, Window};
 
-/// The side of its tile a tooltip opens on, always toward the content.
+/// The side of its tile a tooltip or menu opens on, always toward the content.
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum Placement {
@@ -20,6 +20,36 @@ pub struct Tooltip {
     right: f64,
     bottom: f64,
     placement: Placement,
+}
+
+/// The edges of the tile a menu belongs to, in logical pixels.
+#[derive(Deserialize)]
+pub struct Anchor {
+    left: f64,
+    top: f64,
+    right: f64,
+    bottom: f64,
+    placement: Placement,
+}
+
+impl Anchor {
+    pub fn is_finite(&self) -> bool {
+        [self.left, self.top, self.right, self.bottom]
+            .into_iter()
+            .all(f64::is_finite)
+    }
+}
+
+/// Opens a native menu beside its tile and waits for a choice. Returns the
+/// position of the chosen item. Runs on the main thread, outside any WebView2
+/// callback.
+pub fn choose(_window: &Window, _menu: &Menu<tauri::Wry>, _anchor: &Anchor) -> Option<usize> {
+    #[cfg(windows)]
+    {
+        windows::choose(_window, _menu, _anchor)
+    }
+    #[cfg(not(windows))]
+    None
 }
 
 #[tauri::command]
@@ -59,7 +89,10 @@ pub fn style_caption(_window: &Window, _palette: crate::appearance::Palette) {
 mod windows {
     use std::{cell::Cell, ffi::c_void, mem::size_of, ptr::null_mut};
 
-    use tauri::Window;
+    use tauri::{
+        menu::{ContextMenu, Menu},
+        Window,
+    };
     use windows_sys::Win32::{
         Foundation::{HWND, POINT, RECT},
         Graphics::{
@@ -75,17 +108,21 @@ mod windows {
                 InitCommonControlsEx, ICC_WIN95_CLASSES, INITCOMMONCONTROLSEX, TOOLTIPS_CLASSW,
                 TTF_ABSOLUTE, TTF_TRACK, TTM_ADDTOOLW, TTM_GETBUBBLESIZE, TTM_TRACKACTIVATE,
                 TTM_TRACKPOSITION, TTM_UPDATETIPTEXTW, TTS_NOANIMATE, TTS_NOFADE, TTS_NOPREFIX,
-                TTTOOLINFOW,
+                TTTOOLINFOW, WC_STATICW,
             },
+            Input::KeyboardAndMouse::SetFocus,
             WindowsAndMessaging::{
-                CreateWindowExW, DestroyWindow, GetClientRect, GetForegroundWindow, IsIconic,
-                IsWindowVisible, SendMessageW, SystemParametersInfoW, SPI_GETHIGHCONTRAST,
-                WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
+                CreateWindowExW, DestroyWindow, GetClientRect, GetForegroundWindow,
+                GetMenuItemCount, GetMenuItemID, IsIconic, IsWindowVisible, SendMessageW,
+                SetForegroundWindow, SystemParametersInfoW, TrackPopupMenuEx, HMENU,
+                SPI_GETHIGHCONTRAST, TPMPARAMS, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_RETURNCMD,
+                TPM_RIGHTALIGN, TPM_TOPALIGN, WS_CHILD, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+                WS_POPUP,
             },
         },
     };
 
-    use super::{Placement, Tooltip};
+    use super::{Anchor, Placement, Tooltip};
 
     /// Logical pixels between a tile and its tooltip.
     const GAP: f64 = 12.0;
@@ -166,6 +203,112 @@ mod windows {
             Placement::Above => (centred_x, physical(tooltip.top - GAP) - height),
         };
         POINT { x, y }
+    }
+
+    /// Which corner of a menu goes where, in the window's physical pixels. A
+    /// horizontal rail's menu lines up with the tile's far edge, because the
+    /// tile sits at the end of the rail.
+    fn menu_origin(anchor: &Anchor, scale: f64) -> (POINT, u32) {
+        /// Logical pixels between a tile and its menu.
+        const MENU_GAP: f64 = 8.0;
+        let physical = |value: f64| (value * scale).round() as i32;
+        let (x, y, align) = match anchor.placement {
+            Placement::Right => (
+                anchor.right + MENU_GAP,
+                anchor.top,
+                TPM_LEFTALIGN | TPM_TOPALIGN,
+            ),
+            Placement::Left => (
+                anchor.left - MENU_GAP,
+                anchor.top,
+                TPM_RIGHTALIGN | TPM_TOPALIGN,
+            ),
+            Placement::Below => (
+                anchor.right,
+                anchor.bottom + MENU_GAP,
+                TPM_RIGHTALIGN | TPM_TOPALIGN,
+            ),
+            Placement::Above => (
+                anchor.right,
+                anchor.top - MENU_GAP,
+                TPM_RIGHTALIGN | TPM_BOTTOMALIGN,
+            ),
+        };
+        let point = POINT {
+            x: physical(x),
+            y: physical(y),
+        };
+        (point, align)
+    }
+
+    pub(super) fn choose(
+        window: &Window,
+        menu: &Menu<tauri::Wry>,
+        anchor: &Anchor,
+    ) -> Option<usize> {
+        let owner = window.hwnd().ok()?.0;
+        let scale = window.scale_factor().ok()?;
+        let popup = menu.hpopupmenu().ok()? as HMENU;
+        let (mut at, align) = menu_origin(anchor, scale);
+        let physical = |value: f64| (value * scale).round() as i32;
+        // If Windows has to move the menu, it keeps clear of the tile.
+        let mut near = POINT {
+            x: physical(anchor.left),
+            y: physical(anchor.top),
+        };
+        let mut far = POINT {
+            x: physical(anchor.right),
+            y: physical(anchor.bottom),
+        };
+        unsafe {
+            if IsWindowVisible(owner) == 0
+                || IsIconic(owner) != 0
+                || [&mut at, &mut near, &mut far]
+                    .into_iter()
+                    .any(|point| ClientToScreen(owner, point) == 0)
+            {
+                return None;
+            }
+            let params = TPMPARAMS {
+                cbSize: size_of::<TPMPARAMS>() as u32,
+                rcExclude: RECT {
+                    left: near.x,
+                    top: near.y,
+                    right: far.x,
+                    bottom: far.y,
+                },
+            };
+            SetForegroundWindow(owner);
+            // Keys go to the focused window. While that is a WebView2 page, a
+            // menu on this thread never sees them, so a window of our own
+            // holds the keyboard until the menu closes.
+            let keys = CreateWindowExW(
+                0,
+                WC_STATICW,
+                std::ptr::null(),
+                WS_CHILD,
+                0,
+                0,
+                0,
+                0,
+                owner,
+                null_mut(),
+                null_mut(),
+                std::ptr::null::<c_void>(),
+            );
+            if !keys.is_null() {
+                SetFocus(keys);
+            }
+            let chosen = TrackPopupMenuEx(popup, align | TPM_RETURNCMD, at.x, at.y, owner, &params);
+            if !keys.is_null() {
+                DestroyWindow(keys);
+            }
+            // The command is the item's ID, or 0 if nothing was chosen.
+            let chosen = u32::try_from(chosen).ok().filter(|id| *id != 0)?;
+            (0..GetMenuItemCount(popup))
+                .find(|&index| GetMenuItemID(popup, index) == chosen)
+                .and_then(|index| usize::try_from(index).ok())
+        }
     }
 
     pub(super) fn dismiss_tooltip(window: &Window) {

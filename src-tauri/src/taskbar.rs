@@ -40,6 +40,11 @@ pub fn set_unread(app: &AppHandle, services: usize) {
     }
 }
 
+/// How many services have something unread.
+pub fn unread(app: &AppHandle) -> usize {
+    app.state::<Taskbar>().unread.load(Ordering::Acquire)
+}
+
 /// Shows or clears the dot, but only when that changes.
 pub fn refresh(app: &AppHandle) {
     let state = app.state::<Taskbar>();

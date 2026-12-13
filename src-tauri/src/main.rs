@@ -7,6 +7,7 @@ mod brand;
 mod chrome;
 mod clock;
 mod desktop;
+mod dnd;
 mod downloads;
 mod focus;
 mod links;
@@ -57,6 +58,7 @@ fn main() {
         .manage(addons::Addons::default())
         .manage(reset::Reset::default())
         .manage(lock::Lock::default())
+        .manage(dnd::Dnd::default())
         .setup(move |app| {
             // Data from before the rename moves before anything creates Oriole's folders, so
             // the shell window is built here rather than from the config.
@@ -70,6 +72,7 @@ fn main() {
             }
             addons::setup(app.handle());
             lock::setup(app.handle());
+            dnd::setup(app.handle());
             updates::setup(app.handle())?;
             let shell = app
                 .config()
@@ -112,6 +115,11 @@ fn main() {
             lock::reset_pin_and_sign_out,
             lock::lock_settings,
             lock::set_auto_lock,
+            dnd::dnd_state,
+            dnd::set_dnd,
+            dnd::dnd_off,
+            dnd::set_dnd_mute_services,
+            dnd::show_dnd_menu,
             addons::add_service,
             addons::remove_service,
             chrome::set_rail_tooltip,
