@@ -7,7 +7,7 @@
 <p><strong>Your messaging, mail and classroom services in one calm Windows app.</strong></p>
 
 <p>
-  <a href="CHANGELOG.md#v050"><img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-e4dcd0?style=flat-square&labelColor=2b2622"></a>
+  <a href="CHANGELOG.md#v060"><img alt="Version 0.6.0" src="https://img.shields.io/badge/version-0.6.0-e4dcd0?style=flat-square&labelColor=2b2622"></a>
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078d4?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square">
   <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-ff3e00?style=flat-square">
@@ -92,19 +92,18 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
   </tr>
 </table>
 
-## ✨ What's new in v0.5.0
+## ✨ What's new in v0.6.0
 
-**Know what's waiting, and update in place.**
+**Keep oriole to yourself, and quiet when you need it.**
 
 | | |
 | --- | --- |
-| 🟠 **Unread dot** | A small amber dot on the taskbar and tray icons tells you a service has something new. You can turn it off in Settings. |
-| ⬆️ **Check for updates** | Find, verify and install a new version from **Settings → About** or the tray menu. This starts with 0.5.0, so install this version by hand once. |
-| 📐 **A sidebar that moves** | Put it on the left, top, right or bottom under **Settings → Appearance**. |
-| 🎨 **Icons that fill with colour** | A service's icon fills with its colour the first time it opens, and bounces once under the pointer. |
-| 🔡 **oriole, in lowercase** | The name is now written the same way everywhere. Your sign-ins, settings and theme stay as they were. |
+| 🔒 **PIN lock** | oriole asks for a 4-digit PIN when it opens. You create it the first time you open this version. It can also lock from the tray, or after time away. |
+| 🔕 **Do not disturb** | A bell above Downloads holds back alerts and mutes services for as long as you choose. Badges still update. |
+| 📬 **Optional services** | Add Outlook or Messenger under **Settings → Services**. Messenger is no longer in the sidebar by default, but you stay signed in. |
+| 🎨 **Slower colour fill** | A service's icon now takes 2 seconds to fill with its colour the first time it opens. |
 
-See the [changelog](CHANGELOG.md#v050) for the details.
+See the [changelog](CHANGELOG.md#v060) for the details.
 
 ## 🎨 Themes
 
@@ -193,7 +192,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 pnpm tauri build --no-sign
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.0_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
+The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.6.0_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
 
 ### Publishing a release
 
@@ -294,7 +293,7 @@ Google may block sign-in in embedded browsers, and some schools disable it. Gmai
 
 <br>
 
-Windows startup registration only works in the installed build. Build and install `oriole_0.5.0_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
+Windows startup registration only works in the installed build. Build and install `oriole_0.6.0_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
 
 </details>
 
@@ -310,6 +309,25 @@ oriole moves Messaging's folders the first time it opens, and it can't while Mes
 ## 📜 Release history
 
 The [changelog](CHANGELOG.md) has every release in full, including the original v0.1 milestones. Versions before v0.4.0 were released as Messaging.
+
+<details>
+<summary><strong>v0.5.0</strong> · Unread dot, updates and a movable sidebar</summary>
+
+<br>
+
+**Know what's waiting, and update in place.**
+
+| | |
+| --- | --- |
+| 🟠 **Unread dot** | A small amber dot on the taskbar and tray icons tells you a service has something new. You can turn it off in Settings. |
+| ⬆️ **Check for updates** | Find, verify and install a new version from **Settings → About** or the tray menu. This starts with 0.5.0, so install this version by hand once. |
+| 📐 **A sidebar that moves** | Put it on the left, top, right or bottom under **Settings → Appearance**. |
+| 🎨 **Icons that fill with colour** | A service's icon fills with its colour the first time it opens, and bounces once under the pointer. |
+| 🔡 **oriole, in lowercase** | The name is now written the same way everywhere. Your sign-ins, settings and theme stay as they were. |
+
+See the [changelog](CHANGELOG.md#v050) for the details.
+
+</details>
 
 <details>
 <summary><strong>v0.4.1</strong> · Design polish</summary>
