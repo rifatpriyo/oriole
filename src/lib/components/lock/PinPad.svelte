@@ -77,7 +77,8 @@
     height: var(--key);
     padding: 0;
     overflow: hidden;
-    border: 1px solid var(--border);
+    /* A little stronger than --border, which disappears against the glow. */
+    border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
     border-radius: 50%;
     background: transparent;
     color: var(--foreground);

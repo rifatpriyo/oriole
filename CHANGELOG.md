@@ -276,7 +276,7 @@ Covered by new unit tests. Live verification in signed-in Gmail, Slack, Discord 
 - **Milestone 11.** Redesigned the Windows shell with a compact service rail, keyboard and mouse tooltips, a native title that follows the selected service, and a dedicated Settings pane. Existing service views stay loaded while Settings is open.
 - **Milestone 12.** Added Messenger and Gmail in separate persistent profiles, with independent startup and desktop-alert settings. Gmail and Classroom can use separate Google accounts. The two new services show unread counts when the provider title and page match.
 
-See the [v0.2.0 README](https://github.com/rifatpriyo/clustered/blob/v0.2.0/README.md) for the full release overview and screenshot.
+See the [v0.2.0 README](https://github.com/rifatpriyo/oriole/blob/v0.2.0/README.md) for the full release overview and screenshot.
 
 ---
 
@@ -284,7 +284,7 @@ See the [v0.2.0 README](https://github.com/rifatpriyo/clustered/blob/v0.2.0/READ
 
 **2026-12-06** · The first eight-service build.
 
-The original development milestones are reproduced below. The [v0.1 README](https://github.com/rifatpriyo/clustered/blob/0197ffa/README.md) includes the release overview and build instructions.
+The original development milestones are reproduced below. The [v0.1 README](https://github.com/rifatpriyo/oriole/blob/0197ffa/README.md) includes the release overview and build instructions.
 
 1. **Telegram.** Built the Windows shell and sidebar. Telegram was the first native child webview, with a stable profile, one view per service, resize-aware positioning, and retry when creation fails. App commands stayed scoped to the local shell.
 2. **Discord.** Added a separate profile and a shared Rust service registry. Switching started hiding and showing existing views, so a chat or channel could stay open. The activation code ignores stale requests when a newer sidebar click arrives during loading.

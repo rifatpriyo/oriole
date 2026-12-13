@@ -197,7 +197,7 @@ impl Default for Lock {
 }
 
 impl Lock {
-    fn inner(&self) -> MutexGuard<'_, Inner> {
+    fn data(&self) -> MutexGuard<'_, Inner> {
         self.inner
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -242,7 +242,7 @@ pub fn can_lock(app: &AppHandle) -> bool {
 
 pub fn setup(app: &AppHandle) {
     let lock = app.state::<Lock>();
-    let mut inner = lock.inner();
+    let mut inner = lock.data();
     if let Ok(path) = settings::path(app, FILE) {
         inner.pin = settings::read::<SavedPin>(&path).readable();
     }
@@ -260,7 +260,7 @@ fn save_pin(app: &AppHandle, pin: &SavedPin) -> Result<(), String> {
 
 fn state(app: &AppHandle) -> LockState {
     let lock = app.state::<Lock>();
-    let inner = lock.inner();
+    let inner = lock.data();
     let wait_ms = inner.pin.wait(clock::now());
     LockState {
         has_pin: lock.has_pin(),
@@ -285,13 +285,13 @@ pub async fn engage(app: &AppHandle) {
         return;
     }
     {
-        let mut inner = lock.inner();
+        let mut inner = lock.data();
         inner.resume = None;
         inner.may_change_until = None;
     }
     let open = webviews::conceal(app).await;
     {
-        let mut inner = lock.inner();
+        let mut inner = lock.data();
         // An alert clicked in the meantime is the newer wish.
         inner.resume = inner.resume.or(open);
     }
@@ -310,7 +310,7 @@ pub fn engage_soon(app: &AppHandle) {
 fn release(app: &AppHandle) -> Option<Service> {
     let lock = app.state::<Lock>();
     let resume = lock
-        .inner()
+        .data()
         .resume
         .take()
         .filter(|&service| crate::addons::enabled(app, service));
@@ -326,7 +326,7 @@ pub fn hold_for_unlock(app: &AppHandle, service: Service) -> bool {
     if !is_locked(app) {
         return false;
     }
-    app.state::<Lock>().inner().resume = Some(service);
+    app.state::<Lock>().data().resume = Some(service);
     true
 }
 
@@ -334,7 +334,7 @@ pub fn hold_for_unlock(app: &AppHandle, service: Service) -> bool {
 /// its windows is in front. Runs on every foreground change.
 pub fn follow_focus(app: &AppHandle, active: bool) {
     let lock = app.state::<Lock>();
-    let mut inner = lock.inner();
+    let mut inner = lock.data();
     if active {
         lock.away.cancel();
         // The PC may have slept through the deadline and woken straight into oriole.
@@ -360,7 +360,7 @@ pub fn follow_focus(app: &AppHandle, active: bool) {
 /// Windows itself was locked. oriole follows if it locks while away at all.
 #[cfg(windows)]
 fn session_locked(app: &AppHandle) {
-    if app.state::<Lock>().inner().settings.auto_lock.is_some() {
+    if app.state::<Lock>().data().settings.auto_lock.is_some() {
         engage_soon(app);
     }
 }
@@ -437,7 +437,7 @@ pub async fn set_pin(
         return Err("A PIN is 4 digits.".into());
     }
     {
-        let mut inner = lock.inner();
+        let mut inner = lock.data();
         if inner.pin.hash.is_some()
             && !inner
                 .may_change_until
@@ -466,7 +466,7 @@ fn check(app: &AppHandle, lock: &Lock, pin: &str) -> Result<Attempt, String> {
     if !valid_pin(pin) {
         return Err("A PIN is 4 digits.".into());
     }
-    let mut inner = lock.inner();
+    let mut inner = lock.data();
     if inner.pin.hash.is_none() {
         return Err("Create a PIN first.".into());
     }
@@ -512,7 +512,7 @@ pub async fn verify_current_pin(
     require_unlocked(&app)?;
     let attempt = check(&app, &lock, &pin)?;
     if attempt.ok {
-        lock.inner().may_change_until = Some(clock::now() + CHANGE_WINDOW);
+        lock.data().may_change_until = Some(clock::now() + CHANGE_WINDOW);
     }
     Ok(attempt)
 }
@@ -528,7 +528,7 @@ pub async fn reset_pin_and_sign_out(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 pub fn lock_settings(lock: State<'_, Lock>) -> LockSettings {
-    lock.inner().settings
+    lock.data().settings
 }
 
 #[tauri::command]
@@ -541,7 +541,7 @@ pub fn set_auto_lock(
         return Err("Choose one of the listed times.".into());
     }
     let path = settings::path(&app, SETTINGS_FILE)?;
-    let mut inner = lock.inner();
+    let mut inner = lock.data();
     let updated = LockSettings { auto_lock: minutes };
     settings::write(&path, &updated).map_err(|_| "Could not save the lock setting.")?;
     inner.settings = updated;

@@ -41,7 +41,7 @@
   let step = $state<Step>(lock.hasPin ? 'unlock' : 'create');
   let pin = $state('');
   let repeat = $state('');
-  let effect = $state<'idle' | 'error' | 'success'>('idle');
+  let dots = $state<'idle' | 'error' | 'success'>('idle');
   let leaving = $state(false);
   let message = $state('');
   // What a screen reader hears. Kept apart from the text on screen, which
@@ -95,7 +95,7 @@
     else pin = value;
   }
 
-  const accepting = () => entering && !busy && !waiting && effect === 'idle';
+  const accepting = () => entering && !busy && !waiting && dots === 'idle';
 
   function press(digit: string) {
     if (!accepting()) return;
@@ -166,13 +166,13 @@
 
   /** The dots shake, then empty one by one from the right. */
   async function reject() {
-    effect = 'error';
+    dots = 'error';
     await pause(SHAKE);
     while (current()) {
       setCurrent(current().slice(0, -1));
       await pause(DRAIN_STEP);
     }
-    effect = 'idle';
+    dots = 'idle';
   }
 
   // Timers rather than animation events, which never come while the window is
@@ -180,7 +180,7 @@
   // is gone does `done` let a native page in front of it.
   async function succeed() {
     const quiet = reducedMotion();
-    effect = 'success';
+    dots = 'success';
     announcement = 'Unlocked.';
     if (!quiet) await pause(MERGE + RIPPLE);
     // oriole may have locked again meanwhile, with a new lock screen.
@@ -265,7 +265,7 @@
       {message || help}
     {/if}
   </p>
-  <div class="entry"><PinDots {count} {effect} /></div>
+  <div class="entry"><PinDots {count} effect={dots} /></div>
 {/snippet}
 
 <section
@@ -280,7 +280,7 @@
   <div class="glow drift" aria-hidden="true"></div>
 
   <div class="column">
-    <div class="emblem" class:woken={effect === 'success'}>
+    <div class="emblem" class:woken={dots === 'success'}>
       <span class="halo" aria-hidden="true"></span>
       {#if lock.wait}
         <svg class="wait" viewBox="0 0 96 96" aria-hidden="true" focusable="false" transition:fade={{ duration: 160 }}>
@@ -296,7 +296,7 @@
           />
         </svg>
       {/if}
-      {#if effect === 'success'}<span class="ripple" aria-hidden="true"></span>{/if}
+      {#if dots === 'success'}<span class="ripple" aria-hidden="true"></span>{/if}
       <OrioleMark size={56} class="lock-mark" />
     </div>
 

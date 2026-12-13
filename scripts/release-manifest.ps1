@@ -35,7 +35,7 @@ $manifest = [ordered]@{
   platforms = [ordered]@{
     'windows-x86_64' = [ordered]@{
       signature = [IO.File]::ReadAllText($signature).Trim()
-      url       = "https://github.com/rifatpriyo/clustered/releases/download/v$version/$name"
+      url       = "https://github.com/rifatpriyo/oriole/releases/download/v$version/$name"
     }
   }
 }

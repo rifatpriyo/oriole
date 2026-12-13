@@ -21,7 +21,7 @@
   let step = $state<keyof typeof HEADINGS>('current');
   let pin = $state('');
   let chosen = '';
-  let effect = $state<'idle' | 'error'>('idle');
+  let dots = $state<'idle' | 'error'>('idle');
   let message = $state('');
   let announcement = $state('');
   let until = $state<number | null>(null);
@@ -56,7 +56,7 @@
     return () => clearInterval(timer);
   });
 
-  const accepting = () => !busy && until === null && effect === 'idle';
+  const accepting = () => !busy && until === null && dots === 'idle';
 
   function press(digit: string) {
     if (!accepting()) return;
@@ -121,13 +121,13 @@
   }
 
   async function reject() {
-    effect = 'error';
+    dots = 'error';
     await pause(SHAKE);
     while (pin) {
       pin = pin.slice(0, -1);
       await pause(DRAIN_STEP);
     }
-    effect = 'idle';
+    dots = 'idle';
   }
 
   function keydown(event: KeyboardEvent) {
@@ -171,7 +171,7 @@
       {/if}
     </p>
   </div>
-  <PinDots count={pin.length} {effect} compact />
+  <PinDots count={pin.length} effect={dots} compact />
   <PinPad bind:this={pad} {press} {erase} disabled={until !== null} compact />
   <Button variant="ghost" size="sm" onclick={cancel}>Cancel</Button>
   <p class="sr-only" aria-live="polite">{announcement}</p>

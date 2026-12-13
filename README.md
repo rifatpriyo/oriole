@@ -471,7 +471,7 @@ External web links from Discord and the other services open in your Windows defa
 
 <br>
 
-See the [v0.1 milestones in the changelog](CHANGELOG.md#v010) and the [v0.1 README](https://github.com/rifatpriyo/clustered/blob/0197ffa/README.md).
+See the [v0.1 milestones in the changelog](CHANGELOG.md#v010) and the [v0.1 README](https://github.com/rifatpriyo/oriole/blob/0197ffa/README.md).
 
 </details>
 

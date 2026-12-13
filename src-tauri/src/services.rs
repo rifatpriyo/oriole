@@ -41,7 +41,9 @@ pub enum OutlookAccount {
 impl OutlookAccount {
     pub fn url(self) -> &'static str {
         match self {
-            Self::Personal => "https://outlook.live.com/mail/",
+            // Without nlp=1 ("no landing page"), someone who isn't signed in
+            // is sent to a Microsoft advert instead of the sign-in page.
+            Self::Personal => "https://outlook.live.com/mail/?nlp=1",
             Self::Work => "https://outlook.office.com/mail/",
         }
     }
@@ -250,7 +252,7 @@ mod tests {
                 Service::Outlook,
                 "Outlook",
                 "svc-outlook",
-                "https://outlook.live.com/mail/",
+                "https://outlook.live.com/mail/?nlp=1",
             ),
         ] {
             assert_eq!(
