@@ -41,8 +41,8 @@ use windows_sys::Win32::{
 use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 use super::{
-    banner, click_callback, leaves_unread, open_service, route, summary_xml, toast_xml,
-    trusted_origin, Alerts, Icons, Previews, Service,
+    banner, click_callback, clip, is_message, leaves_unread, open_service, route, silenced,
+    summary_xml, toast_xml, trusted_origin, Alerts, Icons, Previews, Service,
 };
 
 // WebView2 interfaces belong to the window's STA. WinRT callbacks only post an
@@ -176,7 +176,7 @@ pub(super) fn attach(view: &Webview, service: Service) {
                                 crate::dnd::missed(&app, service);
                             }
                         }
-                        let page = if enabled && service.has_contextual_signals() {
+                        let page = if service.has_contextual_signals() {
                             sender.and_then(|core| {
                                 let mut source = PWSTR::null();
                                 core.Source(&mut source).ok()?;
@@ -188,6 +188,23 @@ pub(super) fn attach(view: &Webview, service: Service) {
                         crate::trace::link_trace!(
                             "notification {service:?} origin={origin} enabled={enabled} foreground={foreground} focused={focused}"
                         );
+                        if is_message(service, &origin, page.as_ref()) {
+                            // Kept in memory only, and shown only while oriole is unlocked.
+                            let previews = app.state::<Previews>().shown();
+                            let text = crate::history::Text::new(previews, || {
+                                args.Notification()
+                                    .map(|notification| page_text(&notification))
+                                    .map(|(sender, text)| (clip(&sender), clip(&text)))
+                                    .unwrap_or_default()
+                            });
+                            crate::history::record(
+                                &app,
+                                service,
+                                text,
+                                silenced(enabled, dnd_on, foreground && focused),
+                                foreground && visible,
+                            );
+                        }
                         if let Some((name, body)) = route(
                             service,
                             &origin,
@@ -287,6 +304,14 @@ impl Drop for ActiveToast {
     }
 }
 
+/// The sender and the message, as the page wrote them.
+unsafe fn page_text(page: &ICoreWebView2Notification) -> (String, String) {
+    let (mut sender, mut text) = (PWSTR::null(), PWSTR::null());
+    let _ = page.Title(&mut sender);
+    let _ = page.Body(&mut text);
+    (take_pwstr(sender), take_pwstr(text))
+}
+
 fn take_toast(id: u64) -> Option<ActiveToast> {
     TOASTS.with_borrow_mut(|toasts| toasts.remove(&id))
 }
@@ -312,12 +337,7 @@ fn show_toast(
     // Without previews, only the service's name and a generic body reach Windows.
     // While oriole is locked there is never a preview.
     let previews = app.state::<Previews>().shown() && !crate::lock::is_locked(app);
-    let preview = previews.then(|| unsafe {
-        let (mut sender, mut text) = (PWSTR::null(), PWSTR::null());
-        let _ = page.Title(&mut sender);
-        let _ = page.Body(&mut text);
-        (take_pwstr(sender), take_pwstr(text))
-    });
+    let preview = previews.then(|| unsafe { page_text(&page) });
     let shown = banner(
         service,
         (title, body),

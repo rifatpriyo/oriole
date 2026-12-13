@@ -12,6 +12,8 @@ use crate::services::Service;
 pub enum Overlay {
     Settings,
     Downloads,
+    /// The notification history, only while it has no room beside the service.
+    History,
 }
 
 #[derive(Default)]
@@ -29,6 +31,7 @@ pub struct ActivationResult {
     pub active: Option<Service>,
     pub settings_open: bool,
     pub downloads_open: bool,
+    pub history_open: bool,
     pub error: Option<String>,
 }
 
@@ -46,6 +49,7 @@ impl Activation {
             active: self.active,
             settings_open: self.overlay == Some(Overlay::Settings),
             downloads_open: self.overlay == Some(Overlay::Downloads),
+            history_open: self.overlay == Some(Overlay::History),
             error: None,
         }
     }
@@ -356,5 +360,29 @@ mod tests {
         });
         assert!(!restored.downloads_open && !restored.settings_open);
         assert_eq!(restored.active, Some(Telegram));
+    }
+
+    #[test]
+    fn the_history_covers_a_service_until_it_closes_or_another_one_opens() {
+        let mut activation = Activation::default();
+        activation.request(1);
+        activation.finish(1, Telegram, |_| Ok(()));
+        let covered = activation.set_overlay(2, Overlay::History, true, |_, _| Ok(()));
+        assert!(covered.history_open && !covered.settings_open && !covered.downloads_open);
+        assert_eq!(activation.visible(), None);
+
+        activation.set_overlay(3, Overlay::History, false, |_, _| Ok(()));
+        assert_eq!(activation.visible(), Some(Telegram));
+
+        activation.set_overlay(4, Overlay::History, true, |_, _| Ok(()));
+        activation.request(5);
+        let opened = activation.finish(5, Discord, |_| Ok(()));
+        assert!(!opened.history_open);
+        assert_eq!(activation.visible(), Some(Discord));
+        // The shell's own request to uncover may come after that.
+        let late = activation.set_overlay(6, Overlay::History, false, |_, _| {
+            panic!("nothing left to uncover")
+        });
+        assert_eq!(late.active, Some(Discord));
     }
 }

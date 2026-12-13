@@ -188,8 +188,9 @@ pub async fn activate_service(
     Ok(result)
 }
 
-/// Clears the alert mark of the service on screen, if someone can see it:
-/// oriole is the active window and no pane covers the service.
+/// Clears the alert mark of the service on screen and marks its notifications
+/// read, if someone can see it: oriole is the active window and no pane covers
+/// the service.
 pub async fn see_visible(app: &AppHandle) {
     let visible = {
         let views = app.state::<ServiceViews>();
@@ -198,6 +199,7 @@ pub async fn see_visible(app: &AppHandle) {
     };
     if let Some(service) = visible.filter(|_| crate::focus::window_active(app)) {
         crate::unread::seen(app, service);
+        crate::history::seen(app, service);
     }
 }
 
@@ -210,6 +212,19 @@ pub async fn set_settings_open(
     bounds: ContentBounds,
 ) -> Result<ActivationResult, String> {
     set_overlay(shell, &views, Overlay::Settings, request_id, open, bounds).await
+}
+
+/// The notification history covers the service page in a narrow window, as
+/// Settings and Downloads do. Beside the page it needs nothing from here.
+#[tauri::command]
+pub async fn set_history_open(
+    shell: Webview,
+    views: State<'_, ServiceViews>,
+    request_id: u64,
+    open: bool,
+    bounds: ContentBounds,
+) -> Result<ActivationResult, String> {
+    set_overlay(shell, &views, Overlay::History, request_id, open, bounds).await
 }
 
 #[tauri::command]
@@ -250,12 +265,17 @@ async fn set_overlay(
             if target.is_some() {
                 crate::find::halt(shell.app_handle());
                 let _ = focus_if_foreground(&shell);
+            } else if overlay == Overlay::History {
+                // The history button takes the keyboard back, as it does when
+                // the panel closes beside the page.
+                let _ = focus_if_foreground(&shell);
             }
             set_caption(
                 &shell,
                 match target {
                     Some(Overlay::Settings) => Some("Settings"),
                     Some(Overlay::Downloads) => Some("Downloads"),
+                    Some(Overlay::History) => Some("Notifications"),
                     None => active.map(|id| id.spec().name),
                 },
             );
@@ -630,6 +650,7 @@ pub async fn forget(app: &AppHandle, service_id: Service) {
         .await;
     }
     crate::unread::forget(app, service_id);
+    crate::history::forget(app, service_id);
 }
 
 /// Whether `label` is a popup that belongs to the service view `owner`.

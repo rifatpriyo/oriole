@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{App, AppHandle, Emitter, EventTarget, Manager, State, Webview};
 use url::Url;
 
-use crate::{desktop, services::Service, settings};
+use crate::{desktop, history::Silenced, services::Service, settings};
 
 const SETTINGS_FILE: &str = "desktop-alerts.json";
 const PREVIEW_FILE: &str = "alert-previews.json";
@@ -220,6 +220,27 @@ fn route(
 /// active window.
 fn leaves_unread(service: Service, origin: &str, enabled: bool, in_view: bool) -> bool {
     service.supports_preferences() && enabled && !in_view && trusted_origin(service, origin)
+}
+
+/// Whether a notification is a message or an email from the service itself,
+/// and so belongs in the history. Unlike `leaves_unread`, this also holds
+/// while the service's alerts are off, and while it is on screen.
+fn is_message(service: Service, origin: &str, page: Option<&Url>) -> bool {
+    service.supports_preferences()
+        && trusted_origin(service, origin)
+        && (!service.has_contextual_signals()
+            || page.is_some_and(|url| service.is_service_page(url)))
+}
+
+/// Why `route` shows no banner for a message, if it doesn't.
+fn silenced(enabled: bool, dnd_on: bool, looking: bool) -> Option<Silenced> {
+    if !enabled {
+        Some(Silenced::AlertsOff)
+    } else if dnd_on {
+        Some(Silenced::Dnd)
+    } else {
+        looking.then_some(Silenced::Focused)
+    }
 }
 
 /// What a banner says. Without a preview it names only the service.
@@ -484,6 +505,42 @@ mod tests {
             true,
             false
         ));
+    }
+
+    #[test]
+    fn the_history_takes_every_message_and_says_why_it_was_quiet() {
+        let origin = "https://discord.com";
+        assert!(is_message(Discord, origin, None));
+        assert!(!is_message(Discord, "https://example.test", None));
+        assert!(!is_message(
+            Service::Classroom,
+            "https://classroom.google.com",
+            None
+        ));
+        // Facebook's own notifications are not messages.
+        let facebook = "https://www.facebook.com";
+        for (page, message) in [("/messages/t/test/", true), ("/notifications/", false)] {
+            let page = Url::parse(&format!("{facebook}{page}")).unwrap();
+            assert_eq!(
+                is_message(Service::Messenger, facebook, Some(&page)),
+                message
+            );
+        }
+        assert!(!is_message(Service::Messenger, facebook, None));
+
+        // It names a reason exactly when no banner is shown.
+        for (enabled, dnd_on, looking, reason) in [
+            (true, false, false, None),
+            (true, false, true, Some(Silenced::Focused)),
+            (true, true, true, Some(Silenced::Dnd)),
+            (false, true, false, Some(Silenced::AlertsOff)),
+        ] {
+            assert_eq!(silenced(enabled, dnd_on, looking), reason);
+            assert_eq!(
+                route(Discord, origin, enabled, looking, looking, None, dnd_on).is_none(),
+                reason.is_some()
+            );
+        }
     }
 
     #[test]
