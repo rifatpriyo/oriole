@@ -11,9 +11,9 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 | [v0.3.3](#v033) | 2026-12-11 | Desktop notifications arrive, with logos, sounds and optional previews |
 | [v0.3.2](#v032) | 2026-12-10 | Unread badges for Discord, Gmail work and school accounts, and Slack |
 | [v0.3.1](#v031) | 2026-12-10 | Attachments download when clicked · five themes and a redesigned shell |
-| [v0.3.0](#v030) | 2026-12-10 | Downloads inside Messaging, with a Downloads pane and history |
+| [v0.3.0](#v030) | 2026-12-10 | Downloads inside Messaging, with a Downloads panel and history |
 | [v0.2.1](#v021) | 2026-12-06 | External links open in the default browser |
-| [v0.2.0](#v020) | 2026-12-06 | New shell and Settings pane · Messenger and Gmail |
+| [v0.2.0](#v020) | 2026-12-06 | New shell and Settings panel · Messenger and Gmail |
 | [v0.1.0](#v010) | 2026-12-06 | The first eight-service build |
 
 ---
