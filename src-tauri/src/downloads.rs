@@ -17,7 +17,7 @@ use crate::services::Service;
 use crate::trace::link_trace;
 
 const EVENT: &str = "downloads-changed";
-const HISTORY_FILE: &str = "downloads.json";
+pub(crate) const HISTORY_FILE: &str = "downloads.json";
 const HISTORY_LIMIT: usize = 200;
 const NAME_LIMIT: usize = 180;
 const URL_LIMIT: usize = 2048;
@@ -505,6 +505,7 @@ pub fn open_download(
     downloads: State<'_, Downloads>,
     id: String,
 ) -> Result<(), String> {
+    crate::lock::require_unlocked(&app)?;
     let (path, executable) = saved_file(&downloads, &id)?;
     let opener = app.opener();
     if executable {
@@ -521,6 +522,7 @@ pub fn reveal_download(
     downloads: State<'_, Downloads>,
     id: String,
 ) -> Result<(), String> {
+    crate::lock::require_unlocked(&app)?;
     let (path, _) = saved_file(&downloads, &id)?;
     app.opener()
         .reveal_item_in_dir(&path)

@@ -13,7 +13,7 @@ use tauri::{
     App, AppHandle, Manager, State, Window, WindowEvent,
 };
 
-use crate::{notifications, services::Service, settings, taskbar, updates, webviews};
+use crate::{dnd, lock, notifications, services::Service, settings, taskbar, updates, webviews};
 
 const TRAY_ID: &str = "oriole";
 const SETTINGS_FILE: &str = "window-settings.json";
@@ -76,7 +76,7 @@ pub fn setup(app: &App) -> bool {
     }
 }
 
-fn create_tray(app: &App) -> tauri::Result<()> {
+fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let name = crate::brand::name(app);
     let show = MenuItem::with_id(
         app,
@@ -92,11 +92,41 @@ fn create_tray(app: &App) -> tauri::Result<()> {
         true,
         None::<&str>,
     )?;
+    let lock_item = MenuItem::with_id(
+        app,
+        "lock",
+        format!("Lock {name}"),
+        lock::can_lock(app),
+        None::<&str>,
+    )?;
     let quit_item = MenuItem::with_id(app, "quit", format!("Quit {name}"), true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&show, &check, &quit_item])?;
+    let dnd_menu = dnd::tray_submenu(app)?;
+    Menu::with_items(app, &[&show, &dnd_menu, &lock_item, &check, &quit_item])
+}
+
+/// Rebuilds the tray menu and tooltip after something they show has changed.
+/// Waits for the current callback, which may be a click in the menu being replaced.
+pub fn refresh_tray(app: &AppHandle) {
+    webviews::after_callback(app, |app| {
+        let Some(tray) = app.tray_by_id(TRAY_ID) else {
+            return;
+        };
+        if let Err(error) = tray_menu(app).and_then(|menu| tray.set_menu(Some(menu))) {
+            crate::trace::link_trace!("tray menu failed: {error}");
+        }
+        set_tray_tooltip(app, taskbar::unread(app));
+    });
+}
+
+fn create_tray(app: &App) -> tauri::Result<()> {
+    let menu = tray_menu(app.handle())?;
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(tray_icon(app.handle())?)
-        .tooltip(name)
+        .tooltip(tray_tooltip(
+            crate::brand::name(app),
+            0,
+            dnd::is_on(app.handle()),
+        ))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -108,8 +138,9 @@ fn create_tray(app: &App) -> tauri::Result<()> {
                     updates::open_check(app);
                 }
             }
+            "lock" => lock::engage_soon(app),
             "quit" => quit(app),
-            _ => {}
+            id => dnd::menu_event(app, id),
         })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
@@ -147,13 +178,23 @@ fn tray_icon(app: &AppHandle) -> tauri::Result<tauri::image::Image<'static>> {
         )))
 }
 
-/// "oriole", or "oriole · 3 unread" for three services with something unread.
+/// "oriole", or "oriole · 3 unread · Do not disturb" for three services with
+/// something unread.
+fn tray_tooltip(name: &str, services: usize, dnd: bool) -> String {
+    let unread = (services > 0).then(|| format!("{services} unread"));
+    let tooltip = crate::brand::caption(name, unread.as_deref());
+    if dnd {
+        format!("{tooltip} · Do not disturb")
+    } else {
+        tooltip
+    }
+}
+
 pub fn set_tray_tooltip(app: &AppHandle, services: usize) {
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;
     };
-    let unread = (services > 0).then(|| format!("{services} unread"));
-    let tooltip = crate::brand::caption(crate::brand::name(app), unread.as_deref());
+    let tooltip = tray_tooltip(crate::brand::name(app), services, dnd::is_on(app));
     if let Err(error) = tray.set_tooltip(Some(tooltip)) {
         crate::trace::link_trace!("tray tooltip failed: {error}");
     }
@@ -241,6 +282,7 @@ pub fn set_preload_chat(
     if !service_id.supports_preferences() {
         return Err("Choose a service that supports preloading.".into());
     }
+    crate::addons::require(&app, service_id)?;
     let mut preferences = state.preferences.lock().expect("window settings");
     let mut updated = preferences.clone();
     if enabled {
@@ -255,12 +297,14 @@ pub fn set_preload_chat(
 }
 
 pub fn preload_startup_chats(app: &AppHandle) {
-    let chats = app
+    let mut chats = app
         .state::<Desktop>()
         .preferences
         .lock()
         .expect("window settings")
         .startup_chats();
+    // The file keeps the choice for a removed add-on, for if it is added again.
+    chats.retain(|&service| crate::addons::enabled(app, service));
     if !chats.is_empty() {
         webviews::preload(app, chats);
     }
@@ -357,6 +401,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_tray_tooltip_counts_unread_services_and_mentions_do_not_disturb() {
+        assert_eq!(tray_tooltip("oriole", 0, false), "oriole");
+        assert_eq!(tray_tooltip("oriole", 3, false), "oriole · 3 unread");
+        assert_eq!(tray_tooltip("oriole", 0, true), "oriole · Do not disturb");
+        assert_eq!(
+            tray_tooltip("oriole", 3, true),
+            "oriole · 3 unread · Do not disturb"
+        );
+    }
+
+    #[test]
     fn close_to_tray_defaults_off_and_persists_both_choices() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join(SETTINGS_FILE);
@@ -415,6 +470,7 @@ mod tests {
         for (json, service) in [
             (r#"{"preloadChats":["messenger"]}"#, Service::Messenger),
             (r#"{"preloadChats":["gmail"]}"#, Service::Gmail),
+            (r#"{"preloadChats":["outlook"]}"#, Service::Outlook),
         ] {
             let settings: WindowSettings = serde_json::from_str(json).unwrap();
             assert_eq!(settings.startup_chats(), [service]);

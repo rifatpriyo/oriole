@@ -1,15 +1,21 @@
 <script lang="ts">
   import { getVersion } from '@tauri-apps/api/app';
   import { invoke } from '@tauri-apps/api/core';
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { APP_NAME, TAGLINE } from '$lib/brand';
   import { Button } from '$lib/components/ui/button';
   import { Label } from '$lib/components/ui/label';
+  import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group';
   import { Switch } from '$lib/components/ui/switch';
+  import { dndUntil, type DndLength } from '$lib/dnd';
+  import { dnd } from '$lib/dnd.svelte';
   import { SaveQueue } from '$lib/saveQueue';
-  import { serviceIcon, type ConfigurableServiceId, type Service } from '$lib/shell';
+  import { serviceIcon, type Addon, type ConfigurableServiceId, type Service } from '$lib/shell';
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
+  import ChangePin from './ChangePin.svelte';
+  import MoreServices from './MoreServices.svelte';
   import RailPositionPicker from './RailPositionPicker.svelte';
+  import RemoveService from './RemoveService.svelte';
   import ThemePicker from './ThemePicker.svelte';
   import UpdateCheck from './UpdateCheck.svelte';
 
@@ -17,7 +23,7 @@
   type TraySettings = { closeToTray: boolean; trayAvailable: boolean; preloadChats: ConfigurableServiceId[]; taskbarDot: boolean };
   type StartupRegistration = { enabled: boolean | null; error: string | null };
 
-  let { open, services }: { open: boolean; services: Service[] } = $props();
+  let { open, services, addons }: { open: boolean; services: Service[]; addons: Addon[] } = $props();
   let heading: HTMLHeadingElement | undefined = $state();
   let alerts = $state<AlertSettings>({});
   let loadingAlerts = $state(true);
@@ -43,6 +49,7 @@
     loadAlerts();
     loadPreviews();
     loadTray();
+    loadAutoLock();
     void getVersion().then((value) => (version = value)).catch(() => {});
   });
 
@@ -75,6 +82,94 @@
     });
   }
 
+  // Minutes away before oriole locks itself. Null: only when it starts.
+  type AutoLock = 1 | 5 | 15 | 60 | null;
+  const AUTO_LOCK: { minutes: AutoLock; label: string }[] = [
+    { minutes: null, label: `Only when ${APP_NAME} starts` },
+    { minutes: 1, label: 'After 1 minute away' },
+    { minutes: 5, label: 'After 5 minutes away' },
+    { minutes: 15, label: 'After 15 minutes away' },
+    { minutes: 60, label: 'After 1 hour away' },
+  ];
+  let autoLock = $state<AutoLock>();
+  let autoLockError = $state('');
+  let autoLockLoadFailed = $state(false);
+  let changingPin = $state(false);
+  let pinChanged = $state(false);
+  let lockError = $state(false);
+  let changePinButton = $state<HTMLElement | null>(null);
+
+  function loadAutoLock() {
+    autoLockLoadFailed = false;
+    void invoke<{ autoLock: AutoLock }>('lock_settings').then((settings) => {
+      autoLock = settings.autoLock;
+    }).catch(() => {
+      autoLockLoadFailed = true;
+    });
+  }
+
+  const lockQueue = new SaveQueue<'autoLock', AutoLock>({
+    save: (_, minutes) => invoke('set_auto_lock', { minutes }),
+    rollback: (_, saved) => {
+      autoLock = saved;
+      autoLockError = 'Could not save the lock setting.';
+    },
+  });
+
+  function setAutoLock(value: string) {
+    const option = AUTO_LOCK.find(({ minutes }) => String(minutes) === value);
+    if (!option || autoLock === undefined) return;
+    const shown = autoLock;
+    autoLock = option.minutes;
+    autoLockError = '';
+    void lockQueue.set('autoLock', option.minutes, shown);
+  }
+
+  async function closeChangePin(changed: boolean) {
+    changingPin = false;
+    pinChanged = changed;
+    await tick();
+    changePinButton?.focus({ preventScroll: true });
+  }
+
+  function lockNow() {
+    lockError = false;
+    void invoke('lock_now').catch(() => (lockError = true));
+  }
+
+  const DND_LENGTHS: { minutes: DndLength; label: string }[] = [
+    { minutes: 30, label: 'For 30 minutes' },
+    { minutes: 60, label: 'For 1 hour' },
+    { minutes: 120, label: 'For 2 hours' },
+    { minutes: 480, label: 'For 8 hours' },
+    { minutes: 'morning', label: 'Until tomorrow morning' },
+    { minutes: null, label: 'Until I turn it off' },
+  ];
+  let dndError = $state<{ message: string; retry: () => void } | null>(null);
+  let muteError = $state('');
+
+  function changeDnd(change: () => Promise<void>) {
+    dndError = null;
+    void change().catch((cause) => {
+      dndError = { message: String(cause), retry: () => changeDnd(change) };
+    });
+  }
+
+  const muteQueue = new SaveQueue<'mute', boolean>({
+    save: (_, enabled) => invoke('set_dnd_mute_services', { enabled }),
+    rollback: (_, saved) => {
+      dnd.current.muteServices = saved;
+      muteError = 'Could not save the sound setting.';
+    },
+  });
+
+  function setMuteServices(enabled: boolean) {
+    const shown = dnd.current.muteServices;
+    dnd.current.muteServices = enabled;
+    muteError = '';
+    void muteQueue.set('mute', enabled, shown);
+  }
+
   function openStartupSettings() {
     void invoke('open_startup_settings').catch(console.error);
   }
@@ -83,6 +178,8 @@
     if (!open) return;
     untrack(() => {
       if (!startupQueue.busy) startupChangeFailed = false;
+      changingPin = false;
+      pinChanged = false;
       void readStartupRegistration();
     });
   });
@@ -200,6 +297,28 @@
     void startupQueue.set('startup', enabled, shown);
   }
 
+  // Taking an add-on out of the sidebar. Rust tells the shell, which drops the row.
+  let confirming = $state<ConfigurableServiceId | null>(null);
+  let removing = $state(false);
+  let removeError = $state<{ message: string; retry: () => void } | null>(null);
+  let moreServices: MoreServices | undefined = $state();
+
+  async function removeService(serviceId: ConfigurableServiceId, signOut: boolean) {
+    if (removing) return;
+    removing = true;
+    removeError = null;
+    try {
+      await invoke('remove_service', { serviceId, signOut });
+      confirming = null;
+      await tick();
+      moreServices?.focus();
+    } catch (cause) {
+      removeError = { message: String(cause), retry: () => void removeService(serviceId, signOut) };
+    } finally {
+      removing = false;
+    }
+  }
+
   async function readStartupRegistration() {
     if (startupQueue.busy) return;
     let next: StartupRegistration;
@@ -292,6 +411,96 @@
         {/if}
       </section>
 
+      <section aria-labelledby="privacy-heading">
+        <header>
+          <h2 id="privacy-heading">Privacy and security</h2>
+          <p>Asks for your PIN when {APP_NAME} opens, so people using this PC can't read your messages.</p>
+        </header>
+        <div class="group">
+          <div class="row">
+            <div class="text">
+              <span class="label">PIN</span>
+              <p role="status">{pinChanged ? 'PIN changed.' : `You enter it each time ${APP_NAME} is locked.`}</p>
+            </div>
+            <Button bind:ref={changePinButton} variant="secondary" size="sm" disabled={changingPin}
+              onclick={() => { changingPin = true; pinChanged = false; }}>Change PIN</Button>
+          </div>
+          {#if changingPin}
+            <ChangePin done={() => closeChangePin(true)} cancel={() => closeChangePin(false)} />
+          {/if}
+          <div class="row">
+            <div class="text">
+              <span class="label">Lock now</span>
+              <p>Hides every service until you enter your PIN.</p>
+            </div>
+            <Button variant="secondary" size="sm" onclick={lockNow}>Lock now</Button>
+          </div>
+          <div class="row choices-row">
+            <div class="text">
+              <span class="label" id="auto-lock-label">Lock automatically</span>
+              <p id="auto-lock-help">
+                Away means another app is in front, or {APP_NAME} is minimised or in the tray. If you choose a time,
+                {APP_NAME} also locks when you lock Windows.
+              </p>
+            </div>
+            <RadioGroup class="choices" aria-labelledby="auto-lock-label" aria-describedby="auto-lock-help"
+              disabled={autoLock === undefined}
+              bind:value={() => (autoLock === undefined ? '' : String(autoLock)), (value) => setAutoLock(value)}>
+              {#each AUTO_LOCK as { minutes, label } (label)}
+                <span class="choice">
+                  <RadioGroupItem value={String(minutes)} id={`auto-lock-${minutes}`} />
+                  <Label for={`auto-lock-${minutes}`}>{label}</Label>
+                </span>
+              {/each}
+            </RadioGroup>
+          </div>
+        </div>
+        {#if lockError}
+          {@render retry(`Could not lock ${APP_NAME}.`, lockNow)}
+        {/if}
+        {#if autoLockLoadFailed}
+          {@render retry('Could not load the lock setting.', loadAutoLock)}
+        {/if}
+        {#if autoLockError}
+          <p class="message error" role="alert">{autoLockError}</p>
+        {/if}
+      </section>
+
+      <section aria-labelledby="dnd-heading">
+        <header>
+          <h2 id="dnd-heading">Do not disturb</h2>
+          <p>Holds back desktop alerts. Badges still count, and one alert at the end says which services had something new.</p>
+        </header>
+        <div class="group">
+          <div class="row choices-row">
+            <p class="label" role="status">{dnd.current.on ? `On ${dndUntil(dnd.current)}` : 'Off'}</p>
+            <div class="buttons" role="group" aria-label={dnd.current.on ? 'Do not disturb' : 'Turn on Do not disturb'}>
+              {#if dnd.current.on}
+                <Button variant="secondary" size="sm" onclick={() => changeDnd(() => dnd.turnOff())}>Turn off</Button>
+              {:else}
+                {#each DND_LENGTHS as { minutes, label } (label)}
+                  <Button variant="secondary" size="sm" onclick={() => changeDnd(() => dnd.turnOn(minutes))}>{label}</Button>
+                {/each}
+              {/if}
+            </div>
+          </div>
+          <div class="row">
+            <div class="text">
+              <Label for="dnd-mute">Also mute sounds inside services</Label>
+              <p id="dnd-mute-help">Silences everything a service plays while Do not disturb is on, including calls.</p>
+            </div>
+            <Switch id="dnd-mute" aria-describedby="dnd-mute-help"
+              bind:checked={() => dnd.current.muteServices, (value) => setMuteServices(value)} />
+          </div>
+        </div>
+        {#if dndError}
+          {@render retry(dndError.message, dndError.retry)}
+        {/if}
+        {#if muteError}
+          <p class="message error" role="alert">{muteError}</p>
+        {/if}
+      </section>
+
       <section aria-labelledby="services-heading" class="services">
         <header>
           <h2 id="services-heading">Services</h2>
@@ -309,6 +518,12 @@
               <span class="service-name">
                 <img src={serviceIcon(id)} alt="" width="20" height="20" />
                 {service.name}
+                {#if addons.some((addon) => addon.id === id) && confirming !== id}
+                  <span class="remove">
+                    <Button variant="ghost" size="xs" aria-label={`Remove ${service.name}`} disabled={removing}
+                      onclick={() => { confirming = id; removeError = null; }}>Remove</Button>
+                  </span>
+                {/if}
               </span>
               <span class="service-option">
                 <span class="option-label" aria-hidden="true">Load at sign-in</span>
@@ -322,9 +537,16 @@
                   bind:checked={() => !!alerts[id], (value) => setDesktopAlert(id, value)}
                   disabled={loadingAlerts} />
               </span>
+              {#if confirming === id}
+                <RemoveService name={service.name} busy={removing}
+                  remove={(signOut) => removeService(id, signOut)} cancel={() => (confirming = null)} />
+              {/if}
             </div>
           {/each}
         </div>
+        {#if removeError}
+          {@render retry(removeError.message, removeError.retry)}
+        {/if}
         {#if preloadError}
           <p class="message error" role="alert">{preloadError}</p>
         {/if}
@@ -358,6 +580,7 @@
         {#if unconfigurable.length}
           <p class="message">{unconfigurable.join(' and ')} has no options yet.</p>
         {/if}
+        <MoreServices {addons} bind:this={moreServices} />
       </section>
 
       <section aria-labelledby="about-heading">
@@ -454,7 +677,23 @@
   }
   .row + .row, .service-row + .service-row { border-top: 1px solid var(--border); }
   .text { min-width: 0; }
-  .text :global(label) { font-size: var(--text-body); font-weight: 500; }
+  .text :global(label), .label { font-size: var(--text-body); font-weight: 500; }
+  .row > .label { margin: 0; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* A question with its answers listed under it. */
+  .choices-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .choices-row :global(.choices) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 6px 16px;
+  }
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+  }
+  .choice :global(label) { font-weight: 400; }
 
   .service-row {
     display: grid;
@@ -480,6 +719,7 @@
     min-width: 0;
   }
   .service-name img { flex: none; width: 20px; height: 20px; }
+  .remove { margin-inline-start: auto; color: var(--muted-foreground); font-weight: 400; }
   .service-option {
     display: flex;
     align-items: center;

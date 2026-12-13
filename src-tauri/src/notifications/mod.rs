@@ -58,6 +58,7 @@ fn service_icon(service: Service) -> &'static [u8] {
         Service::Teams => include_bytes!("../../icons/services/teams.png"),
         Service::Messenger => include_bytes!("../../icons/services/messenger.png"),
         Service::Gmail => include_bytes!("../../icons/services/gmail.png"),
+        Service::Outlook => include_bytes!("../../icons/services/outlook.png"),
     }
 }
 
@@ -153,6 +154,7 @@ pub fn set_desktop_alert(
     if !service_id.supports_preferences() {
         return Err("Choose a service that supports desktop alerts.".into());
     }
+    crate::addons::require(&app, service_id)?;
     let path = settings::path(&app, SETTINGS_FILE)?;
     let mut preferences = state.0.lock().expect("desktop alert settings");
     let mut updated = preferences.clone();
@@ -168,11 +170,11 @@ fn trusted_origin(service: Service, origin: &str) -> bool {
         return false;
     };
     let expected = Url::parse(spec.url).expect("trusted service URL");
-    let trusted_host = if service.is_work_chat() {
+    let trusted_host = if service.is_work_chat() || service == Service::Outlook {
         origin.port().is_none()
             && origin
                 .host_str()
-                .is_some_and(|host| service.is_chat_host(host))
+                .is_some_and(|host| service.is_app_host(host))
     } else {
         origin.origin() == expected.origin()
     };
@@ -192,8 +194,10 @@ fn route(
     app_foreground: bool,
     view_focused: bool,
     page: Option<&Url>,
+    dnd_on: bool,
 ) -> Option<(&'static str, &'static str)> {
-    if !service.supports_preferences()
+    if dnd_on
+        || !service.supports_preferences()
         || !enabled
         || !trusted_origin(service, origin)
         || (app_foreground && view_focused)
@@ -202,7 +206,7 @@ fn route(
     {
         return None;
     }
-    let body = if service == Service::Gmail {
+    let body = if service.is_mail() {
         "New email"
     } else {
         "New message"
@@ -211,8 +215,9 @@ fn route(
 }
 
 /// Whether a notification leaves the service marked as unread until someone
-/// looks at it. Unlike `route`, this holds even if no banner is shown, unless
-/// the service is already on screen in the active window.
+/// looks at it. Unlike `route`, this holds even if no banner is shown, as
+/// during Do not disturb, unless the service is already on screen in the
+/// active window.
 fn leaves_unread(service: Service, origin: &str, enabled: bool, in_view: bool) -> bool {
     service.supports_preferences() && enabled && !in_view && trusted_origin(service, origin)
 }
@@ -300,7 +305,7 @@ fn toast_xml(service: Service, banner: &Banner, icon: Option<&Path>, silent: boo
         .unwrap_or_default();
     let audio = if silent {
         r#"<audio silent="true"/>"#
-    } else if service == Service::Gmail {
+    } else if service.is_mail() {
         r#"<audio src="ms-winsoundevent:Notification.Mail"/>"#
     } else {
         r#"<audio src="ms-winsoundevent:Notification.IM"/>"#
@@ -310,6 +315,30 @@ fn toast_xml(service: Service, banner: &Banner, icon: Option<&Path>, silent: boo
         xml_text(&banner.title),
         xml_text(&banner.body),
     )
+}
+
+/// The banner after Do not disturb. It names services, never people or messages.
+fn summary_xml(title: &str, body: &str) -> String {
+    format!(
+        r#"<toast><visual><binding template="ToastGeneric"><text hint-maxLines="1">{}</text><text>{}</text></binding></visual></toast>"#,
+        xml_text(title),
+        xml_text(body),
+    )
+}
+
+/// Shows one banner from oriole itself. Clicking it opens the window.
+pub fn show_summary(app: &AppHandle, title: &'static str, body: String) {
+    crate::webviews::after_callback(app, move |_app| {
+        #[cfg(windows)]
+        if let Err(error) = windows::show_summary(_app, title, &body) {
+            eprintln!(
+                "Windows could not deliver a desktop alert (0x{:08X}).",
+                error.code().0 as u32
+            );
+        }
+        #[cfg(not(windows))]
+        let _ = (title, body);
+    });
 }
 
 fn click_callback(service: Service, select: impl Fn(Service)) -> impl Fn() {
@@ -322,7 +351,8 @@ fn click_callback(service: Service, select: impl Fn(Service)) -> impl Fn() {
 }
 
 fn open_service(app: &AppHandle, service: Service) {
-    if desktop::restore(app) {
+    // While locked the window shows the lock screen, and the service waits.
+    if desktop::restore(app) && !crate::lock::hold_for_unlock(app, service) {
         let _ = app.emit_to(EventTarget::webview("shell"), "desktop-alert-open", service);
     }
 }
@@ -332,6 +362,15 @@ pub fn attach(webview: &Webview, service: Service) {
     windows::attach(webview, service);
     #[cfg(not(windows))]
     let _ = (webview, service);
+}
+
+/// Lets go of a service's page before its view closes, so adding the service
+/// again can attach to the new one. Runs on the main thread.
+pub fn detach(service: Service) {
+    #[cfg(windows)]
+    windows::detach(service);
+    #[cfg(not(windows))]
+    let _ = service;
 }
 
 pub fn detach_all() {
@@ -361,11 +400,12 @@ mod tests {
                     false,
                     false,
                     None,
+                    false,
                 ),
                 None
             );
             assert_eq!(
-                route(service, origin, true, false, false, None),
+                route(service, origin, true, false, false, None, false),
                 Some((service.spec().name, "New message"))
             );
         }
@@ -381,6 +421,21 @@ mod tests {
     }
 
     #[test]
+    fn outlook_alerts_come_from_any_of_its_hosts_and_say_new_email() {
+        for origin in [
+            "https://outlook.live.com",
+            "https://outlook.office.com",
+            "https://outlook.cloud.microsoft",
+        ] {
+            assert_eq!(
+                route(Service::Outlook, origin, true, false, false, None, false),
+                Some(("Outlook", "New email"))
+            );
+        }
+        assert!(!trusted_origin(Service::Outlook, "https://login.live.com"));
+    }
+
+    #[test]
     fn first_banner_keeps_its_service_after_a_second_banner_arrives() {
         let selections = Mutex::new(Vec::new());
         assert!(route(
@@ -389,11 +444,12 @@ mod tests {
             true,
             true,
             false,
-            None
+            None,
+            false
         )
         .is_some());
         let first = click_callback(WhatsApp, |service| selections.lock().unwrap().push(service));
-        assert!(route(Discord, "https://discord.com/", true, true, false, None).is_some());
+        assert!(route(Discord, "https://discord.com/", true, true, false, None, false).is_some());
         let _second = click_callback(Discord, |service| selections.lock().unwrap().push(service));
         first();
         first();
@@ -403,16 +459,16 @@ mod tests {
     #[test]
     fn focused_chat_is_suppressed_and_minimized_or_background_app_can_show() {
         let origin = "https://web.whatsapp.com/";
-        assert_eq!(route(WhatsApp, origin, true, true, true, None), None);
+        assert_eq!(route(WhatsApp, origin, true, true, true, None, false), None);
         assert_eq!(
-            route(WhatsApp, origin, true, false, true, None),
+            route(WhatsApp, origin, true, false, true, None, false),
             Some(("WhatsApp", "New message"))
         );
         assert_eq!(
-            route(WhatsApp, origin, true, true, false, None),
+            route(WhatsApp, origin, true, true, false, None, false),
             Some(("WhatsApp", "New message"))
         );
-        assert_eq!(route(WhatsApp, origin, false, false, false, None), None);
+        assert_eq!(route(WhatsApp, origin, false, false, false, None, false), None);
     }
 
     #[test]
@@ -456,16 +512,16 @@ mod tests {
             let other = Url::parse(other).unwrap();
             assert!(!legacy.contains_key(&service));
             assert_eq!(
-                route(service, origin, false, false, false, Some(&page)),
+                route(service, origin, false, false, false, Some(&page), false),
                 None
             );
             assert_eq!(
-                route(service, origin, true, false, false, Some(&page)),
+                route(service, origin, true, false, false, Some(&page), false),
                 Some((service.spec().name, body))
             );
-            assert_eq!(route(service, origin, true, true, true, Some(&page)), None);
+            assert_eq!(route(service, origin, true, true, true, Some(&page), false), None);
             assert_eq!(
-                route(service, origin, true, false, false, Some(&other)),
+                route(service, origin, true, false, false, Some(&other), false),
                 None
             );
             assert_eq!(
@@ -475,11 +531,12 @@ mod tests {
                     true,
                     false,
                     false,
-                    Some(&page)
+                    Some(&page),
+                    false
                 ),
                 None
             );
-            assert_eq!(route(service, origin, true, false, false, None), None);
+            assert_eq!(route(service, origin, true, false, false, None, false), None);
         }
     }
     #[test]
@@ -540,6 +597,15 @@ mod tests {
         assert!(gmail.contains("Notification.Mail") && !gmail.contains("<image"));
         assert!(!gmail.contains("attribution"));
         assert!(toast_xml(Discord, &shown, None, true).contains(r#"<audio silent="true"/>"#));
+    }
+
+    #[test]
+    fn do_not_disturb_holds_back_the_banner_but_not_the_unread_mark() {
+        let origin = "https://discord.com";
+        assert!(route(Discord, origin, true, false, false, None, false).is_some());
+        assert_eq!(route(Discord, origin, true, false, false, None, true), None);
+        assert!(leaves_unread(Discord, origin, true, false));
+        assert!(summary_xml("A & B", "<b>").contains("<text>&lt;b&gt;</text>"));
     }
 
     #[test]

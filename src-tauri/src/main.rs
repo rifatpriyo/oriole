@@ -1,16 +1,21 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod activation;
+mod addons;
 mod appearance;
 mod brand;
 mod chrome;
+mod clock;
 mod desktop;
+mod dnd;
 mod downloads;
 mod focus;
 mod links;
+mod lock;
 mod migrate;
 mod notifications;
 mod profile;
+mod reset;
 mod services;
 mod settings;
 mod startup;
@@ -19,6 +24,8 @@ mod trace;
 mod unread;
 mod updates;
 mod webviews;
+
+use tauri::Manager;
 
 fn main() {
     let minimized = startup::minimized_launch(std::env::args_os());
@@ -48,12 +55,24 @@ fn main() {
         .manage(downloads::Downloads::default())
         .manage(appearance::Appearance::default())
         .manage(updates::Updates::default())
+        .manage(addons::Addons::default())
+        .manage(reset::Reset::default())
+        .manage(lock::Lock::default())
+        .manage(dnd::Dnd::default())
         .setup(move |app| {
             // Data from before the rename moves before anything creates Oriole's folders, so
             // the shell window is built here rather than from the config.
             if !migrate::run(app) {
                 std::process::exit(0);
             }
+            // Old sign-ins go before any webview exists to lock or use them.
+            let reset = reset::run(app.handle());
+            if reset {
+                app.state::<startup::LaunchState>().show();
+            }
+            addons::setup(app.handle());
+            lock::setup(app.handle());
+            dnd::setup(app.handle());
             updates::setup(app.handle())?;
             let shell = app
                 .config()
@@ -71,9 +90,10 @@ fn main() {
             downloads::setup(app.handle());
             focus::watch(app.handle());
             taskbar::watch(app.handle());
+            lock::watch(app.handle());
             let tray_available = desktop::setup(app);
             startup::ready(app.handle(), tray_available);
-            if minimized && tray_available {
+            if minimized && tray_available && !reset {
                 desktop::preload_startup_chats(app.handle());
             }
             Ok(())
@@ -86,6 +106,22 @@ fn main() {
             webviews::set_settings_open,
             webviews::set_downloads_open,
             webviews::set_content_bounds,
+            webviews::reveal_after_unlock,
+            lock::lock_state,
+            lock::set_pin,
+            lock::unlock,
+            lock::lock_now,
+            lock::verify_current_pin,
+            lock::reset_pin_and_sign_out,
+            lock::lock_settings,
+            lock::set_auto_lock,
+            dnd::dnd_state,
+            dnd::set_dnd,
+            dnd::dnd_off,
+            dnd::set_dnd_mute_services,
+            dnd::show_dnd_menu,
+            addons::add_service,
+            addons::remove_service,
             chrome::set_rail_tooltip,
             unread::sync_unread,
             notifications::desktop_alerts,

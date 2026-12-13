@@ -88,7 +88,9 @@ fn service_name(service: Service, name: &str) -> bool {
                 || (name.starts_with("Chat | ") || name.starts_with("Chat and channels | "))
                     && name.ends_with(" | Microsoft Teams")
         }
-        Service::Classroom | Service::Gmail => false,
+        // Outlook's title names the folder or the account and has no dependable
+        // count, so only its notifications mark it unread.
+        Service::Classroom | Service::Gmail | Service::Outlook => false,
     }
 }
 
@@ -223,7 +225,7 @@ pub fn title_handler(service_id: Service) -> impl Fn(Webview, String) + Send + '
 // Title shape for traces: service words, digits and punctuation stay, while
 // conversation, contact and account names become runs of x.
 fn masked(title: &str) -> String {
-    const KEEP: [&str; 16] = [
+    const KEEP: [&str; 17] = [
         "Discord",
         "Slack",
         "Telegram",
@@ -235,6 +237,7 @@ fn masked(title: &str) -> String {
         "Chat",
         "Inbox",
         "Gmail",
+        "Outlook",
         "Google",
         "Classroom",
         "Facebook",
@@ -285,7 +288,7 @@ pub fn is_teams_chat_page(url: &Url) -> bool {
     url.scheme() == "https"
         && url
             .host_str()
-            .is_some_and(|host| Service::Teams.is_chat_host(host))
+            .is_some_and(|host| Service::Teams.is_app_host(host))
         && !url.path().split('/').any(|part| {
             matches!(
                 part,
@@ -296,6 +299,11 @@ pub fn is_teams_chat_page(url: &Url) -> bool {
 
 pub fn clear(webview: &Webview, service: Service) {
     update(webview.app_handle(), move |counts| counts.clear(service));
+}
+
+/// The service was taken out of the sidebar.
+pub fn forget(app: &AppHandle, service: Service) {
+    update(app, move |counts| counts.clear(service));
 }
 
 /// The service raised a notification while nobody was looking at it.

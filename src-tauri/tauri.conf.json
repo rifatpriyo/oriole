@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "oriole",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "identifier": "app.oriole",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -37,8 +37,8 @@
     "icon": ["icons/icon.ico"],
     "publisher": "oriole",
     "copyright": "Copyright (c) 2026 Rifat Sadeq Priyo",
-    "shortDescription": "Eight messaging, mail and classroom services in one calm Windows app.",
-    "homepage": "https://github.com/rifatpriyo/clustered",
+    "shortDescription": "Your messaging, mail and classroom services in one calm Windows app.",
+    "homepage": "https://github.com/rifatpriyo/oriole",
     "windows": {
       "nsis": {
         "installerHooks": "windows/installer-hooks.nsh",
@@ -51,7 +51,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFGNTc1NEJBRkYwQzU0NTEKUldSUlZBei91bFJYcjVscy9FZjUyL0hwZHg4ZkZjR29QS2FnRnZUNUluSmRQYllxSUU5cHZqaDIK",
-      "endpoints": ["https://github.com/rifatpriyo/clustered/releases/latest/download/latest.json"],
+      "endpoints": ["https://github.com/rifatpriyo/oriole/releases/latest/download/latest.json"],
       "windows": {
         "installMode": "passive"
       }

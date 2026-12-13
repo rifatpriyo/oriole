@@ -65,6 +65,21 @@ pub fn window_active(app: &AppHandle) -> bool {
     shell.is_focused().unwrap_or(true)
 }
 
+/// Whether any of oriole's windows is in front, a service popup included.
+fn app_in_front(app: &AppHandle) -> bool {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            GetForegroundWindow, GetWindowThreadProcessId,
+        };
+        let mut process = 0;
+        unsafe { GetWindowThreadProcessId(GetForegroundWindow(), &mut process) };
+        process == std::process::id() || window_active(app)
+    }
+    #[cfg(not(windows))]
+    window_active(app)
+}
+
 /// The shell's starting value for `window-active`.
 #[tauri::command]
 pub fn is_window_active(app: AppHandle) -> bool {
@@ -79,10 +94,18 @@ pub fn sync_all(app: &AppHandle) {
         // 0 unknown, 1 away, 2 active: other apps' foreground changes repeat a state.
         static LAST: AtomicU8 = AtomicU8::new(0);
         let active = window_active(app);
+        // Before the check below: going from a popup to another app changes
+        // nothing for the pages, but it does mean the person has left.
+        crate::lock::follow_focus(app, app_in_front(app));
         if LAST.swap(1 + u8::from(active), Ordering::AcqRel) == 1 + u8::from(active) {
             return;
         }
         crate::trace::link_trace!("focus window active={active}");
+        // Coming back gives the keyboard to the page that had it last, which
+        // the lock screen has hidden. Typing the PIN must work at once.
+        if active && crate::lock::is_locked(app) {
+            crate::webviews::focus_shell(app);
+        }
         for service in Service::ALL {
             if let Some(view) = app.get_webview(service.spec().label) {
                 sync(&view, active);

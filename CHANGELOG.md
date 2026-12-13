@@ -4,6 +4,7 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 | Version | Date | Highlights |
 | --- | --- | --- |
+| [v0.5.1](#v051) | 2026-12-13 | A PIN lock, Do not disturb, and optional services including Outlook |
 | [v0.5.0](#v050) | 2026-12-12 | Unread dot on the taskbar, updates from inside the app, a movable sidebar and colour-fill loading |
 | [v0.4.1](#v041) | 2026-12-12 | Design polish: calmer motion, one loading ring, switches that never drop a click |
 | [v0.4.0](#v040) | 2026-12-11 | Messaging is now Oriole: new name, icon and default theme, with your data carried over |
@@ -14,6 +15,36 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 | [v0.2.1](#v021) | 2026-12-06 | External links open in the default browser |
 | [v0.2.0](#v020) | 2026-12-06 | New shell and Settings pane · Messenger and Gmail |
 | [v0.1.0](#v010) | 2026-12-06 | The first eight-service build |
+
+---
+
+## v0.5.1
+
+**2026-12-13** · A PIN lock, Do not disturb, and optional services.
+
+> [!IMPORTANT]
+> You'll be asked to create a PIN the first time you open this version.
+>
+> Messenger is no longer in the sidebar by default. Add it back in Settings → Services → Add a service; you'll still be signed in.
+
+### ✨ What you'll notice
+
+| Where | What changed |
+| --- | --- |
+| **PIN lock** | oriole opens on a lock screen and asks for your 4-digit PIN. Five wrong PINs in a row start a wait of 30 seconds, which doubles each time up to 15 minutes. While oriole is locked, alerts never show who wrote or what they said. |
+| **Forgot PIN?** | Hold the button to reset it. This signs you out of every service and restarts oriole. Your settings and downloaded files stay. |
+| **Privacy and security** | A new section in Settings: change your PIN, lock now, or lock after 1, 5, 15 or 60 minutes away. If you choose a time, oriole also locks when you lock Windows. The tray menu has **Lock oriole** too. |
+| **Do not disturb** | A bell above Downloads holds back alerts for a set time, until tomorrow morning, or until you turn it off. An arc around it shows the time left. Sounds inside services are muted too, including calls, unless you turn that off in Settings. Badges and the unread dot still update, and one alert at the end says which services had something new. |
+| **Optional services** | **Settings → Services → Add a service** adds Messenger or Outlook, with a personal or a work or school account. Removing one keeps its sign-in unless you also delete its data. |
+| **Sidebar order** | Discord, WhatsApp, Classroom, Slack, Microsoft Teams, Gmail, then any optional services, and Telegram last. The start screen, Settings and Downloads use the same order. |
+| **Loading** | A service's icon now takes 2 seconds to fill with its colour, instead of 1. |
+
+### 🔧 Under the hood
+
+- Rust enforces the lock: it stores only a salted Argon2id hash, checks and counts the attempts, hides every service page and popup, and refuses to show anything while locked. The lock keeps people who use your PC out of oriole. It does not encrypt your profile folders.
+- A reset deletes the sign-ins on the next launch, before any page opens. Only folders directly inside oriole's `profiles` folder are ever deleted.
+- New settings files: `pin.json`, `lock-settings.json`, `dnd.json` and `services.json`.
+- New dependency: the `argon2` crate.
 
 ---
 
@@ -246,7 +277,7 @@ Covered by new unit tests. Live verification in signed-in Gmail, Slack, Discord 
 - **Milestone 11.** Redesigned the Windows shell with a compact service rail, keyboard and mouse tooltips, a native title that follows the selected service, and a dedicated Settings pane. Existing service views stay loaded while Settings is open.
 - **Milestone 12.** Added Messenger and Gmail in separate persistent profiles, with independent startup and desktop-alert settings. Gmail and Classroom can use separate Google accounts. The two new services show unread counts when the provider title and page match.
 
-See the [v0.2.0 README](https://github.com/rifatpriyo/clustered/blob/v0.2.0/README.md) for the full release overview and screenshot.
+See the [v0.2.0 README](https://github.com/rifatpriyo/oriole/blob/v0.2.0/README.md) for the full release overview and screenshot.
 
 ---
 
@@ -254,7 +285,7 @@ See the [v0.2.0 README](https://github.com/rifatpriyo/clustered/blob/v0.2.0/READ
 
 **2026-12-06** · The first eight-service build.
 
-The original development milestones are reproduced below. The [v0.1 README](https://github.com/rifatpriyo/clustered/blob/0197ffa/README.md) includes the release overview and build instructions.
+The original development milestones are reproduced below. The [v0.1 README](https://github.com/rifatpriyo/oriole/blob/0197ffa/README.md) includes the release overview and build instructions.
 
 1. **Telegram.** Built the Windows shell and sidebar. Telegram was the first native child webview, with a stable profile, one view per service, resize-aware positioning, and retry when creation fails. App commands stayed scoped to the local shell.
 2. **Discord.** Added a separate profile and a shared Rust service registry. Switching started hiding and showing existing views, so a chat or channel could stay open. The activation code ignores stale requests when a newer sidebar click arrives during loading.

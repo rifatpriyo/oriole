@@ -1,7 +1,10 @@
 <script lang="ts">
   import { invoke } from '@tauri-apps/api/core';
   import { getCurrentWebview } from '@tauri-apps/api/webview';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
+  import { fade } from 'svelte/transition';
+  import { APP_NAME } from '$lib/brand';
+  import LockScreen from '$lib/components/lock/LockScreen.svelte';
   import ContentArea from '$lib/components/shell/ContentArea.svelte';
   import DownloadToast from '$lib/components/shell/DownloadToast.svelte';
   import ErrorNotice from '$lib/components/shell/ErrorNotice.svelte';
@@ -10,21 +13,29 @@
   import TitleBar from '$lib/components/shell/TitleBar.svelte';
   import Welcome from '$lib/components/shell/Welcome.svelte';
   import Settings from '$lib/components/settings/Settings.svelte';
-  import type { Download, Overlay, Selection, Service, ServiceId } from '$lib/shell';
+  import { Button } from '$lib/components/ui/button';
+  import { dnd } from '$lib/dnd.svelte';
+  import { lock } from '$lib/lock.svelte';
+  import { easeOut } from '$lib/motion';
+  import type { Addon, Download, Overlay, Selection, Service, ServiceId } from '$lib/shell';
   import { railPosition } from '$lib/rail.svelte';
   import { theme } from '$lib/theme.svelte';
   import { updates, type UpdateProgress } from '$lib/updates.svelte';
 
-  type ShellState = { selection: Selection; services: Service[] };
+  type ShellState = { selection: Selection; services: Service[]; addons: Addon[] };
   type UnreadUpdate = { serviceId: ServiceId; count: string | null };
 
   let content: ContentArea | undefined = $state();
   let rail: ServiceRail | undefined = $state();
   let services = $state<Service[]>([]);
+  let addons = $state<Addon[]>([]);
+  // The service added last, whose rail tile appears with a small animation.
+  let added = $state<ServiceId | null>(null);
   let selection = $state<Selection>({ active: null, settingsOpen: false, downloadsOpen: false, error: null });
   // What the title bar names after "oriole", as the Windows caption does.
   let titlePane = $derived(
-    selection.settingsOpen ? 'Settings'
+    !lock.shellVisible ? null
+      : selection.settingsOpen ? 'Settings'
       : selection.downloadsOpen ? 'Downloads'
       : (services.find((service) => service.id === selection.active)?.name ?? null),
   );
@@ -55,6 +66,16 @@
     // Newest first, so the first transition is the most recent finish.
     const done = next.find((item) => item.state !== 'saving' && previous.get(item.id) === 'saving');
     if (done) showToast(done);
+  }
+
+  /** An add-on was added or removed. Rust has already dropped a removed service from its selection. */
+  function updateServices(next: Service[]) {
+    const has = (id: ServiceId | null) => next.some((service) => service.id === id);
+    added = next.find((service) => !services.some((old) => old.id === service.id))?.id ?? null;
+    services = next;
+    addons = addons.map((addon) => ({ ...addon, added: has(addon.id) }));
+    if (selection.active && !has(selection.active)) selection = { ...selection, active: null };
+    if (filling && !has(filling)) filling = null;
   }
 
   function showToast(item: Download) {
@@ -90,7 +111,7 @@
 
   onMount(() => {
     let disposed = false;
-    const cleanup: (() => void)[] = [theme.start(), railPosition.start()];
+    const cleanup: (() => void)[] = [theme.start(), railPosition.start(), lock.start(), dnd.start()];
 
     function track(unlisten: () => void) {
       if (disposed) unlisten();
@@ -100,6 +121,7 @@
     const ready = invoke<ShellState>('shell_state').then((state) => {
       if (disposed) return;
       services = state.services;
+      addons = state.addons;
       selection = state.selection;
     }).catch(() => {
       // The native session survives a reload of the shell, so reloading is a safe retry.
@@ -111,7 +133,14 @@
       track(await shell.listen<ServiceId>('desktop-alert-open', async ({ payload }) => {
         await ready;
         const service = services.find((item) => item.id === payload);
-        if (!disposed && service) void activate(service);
+        if (disposed || !service) return;
+        // Clicked while the lock screen clears: it opens right after.
+        if (lock.phase === 'open') void activate(service);
+        else lock.resume = service.id;
+      }));
+      track(await shell.listen<Service[]>('services-changed', async ({ payload }) => {
+        await ready;
+        if (!disposed) updateServices(payload);
       }));
       track(await shell.listen<UnreadUpdate>('unread-count', ({ payload }) => {
         if (!disposed) unread[payload.serviceId] = payload.count;
@@ -123,7 +152,9 @@
       track(await shell.listen('update-installing', () => updates.installing()));
       track(await shell.listen('open-update-check', async () => {
         await ready;
-        if (!disposed) void openUpdateCheck();
+        if (disposed) return;
+        if (lock.phase === 'open') void openUpdateCheck();
+        else updateCheckWaiting = true;
       }));
       if (!disposed) downloads = await invoke<Download[]>('list_downloads');
       if (!disposed) await invoke('sync_unread');
@@ -145,6 +176,39 @@
     void railPosition.current;
     void tick().then(() => content?.report());
   });
+
+  // Check for updates was chosen while oriole was locked.
+  let updateCheckWaiting = false;
+
+  // Rust closed everything when it locked, so the shell forgets what was open
+  // and ignores any answer still on its way.
+  $effect(() => {
+    if (lock.phase !== 'locked') return;
+    untrack(() => {
+      nextRequest();
+      selection = { active: null, settingsOpen: false, downloadsOpen: false, error: null };
+      pendingOverlay = null;
+      opening = null;
+      filling = null;
+      // Failing to load the services still matters after unlocking.
+      if (services.length) error = null;
+      toast = null;
+    });
+  });
+
+  /** The lock screen has cleared, so native pages may come to the front again. */
+  async function afterUnlock() {
+    const session = lock.session;
+    void invoke('reveal_after_unlock').catch((cause) => console.error('Could not show the pop-up windows again:', cause));
+    const service = services.find((item) => item.id === lock.resume);
+    if (service) await activate(service);
+    if (session !== lock.session) return;
+    lock.resume = null;
+    if (updateCheckWaiting) {
+      updateCheckWaiting = false;
+      await openUpdateCheck();
+    }
+  }
 
   async function activate(service: Service) {
     const bounds = content?.getBounds();
@@ -226,7 +290,7 @@
   }
 
   function handleKeydown(event: KeyboardEvent) {
-    if (event.key !== 'Escape') return;
+    if (event.key !== 'Escape' || lock.phase !== 'open') return;
     // Esc inside a menu closes only the menu, not the pane behind it.
     const target = event.target instanceof Element ? event.target : null;
     if (event.defaultPrevented || target?.closest('[role="menu"], [data-slot="dropdown-menu-content"]')) return;
@@ -242,11 +306,15 @@
 
 <div class="window">
 <TitleBar pane={titlePane} />
-<div class="shell">
+<div class="stage">
+{#if lock.shellVisible}
+<!-- Fades in under the clearing lock screen, and can't be used until that has gone. -->
+<div class="shell" inert={lock.phase !== 'open'} in:fade={{ duration: 320, easing: easeOut }}>
   <ServiceRail
     bind:this={rail}
     {services}
-    active={selection.active}
+    {added}
+    active={selection.active ?? lock.resume}
     opening={opening?.id ?? null}
     {filling}
     {unread}
@@ -268,13 +336,25 @@
       {/if}
     </div>
     <ContentArea bind:this={content}>
-      <Settings open={selection.settingsOpen} {services} />
-      <Downloads open={selection.downloadsOpen} {downloads} {services} />
-      {#if !selection.settingsOpen && !selection.downloadsOpen && !selection.active}
+      <Settings open={selection.settingsOpen} {services} {addons} />
+      <Downloads open={selection.downloadsOpen} {downloads} {services} {addons} />
+      {#if !selection.settingsOpen && !selection.downloadsOpen && !selection.active && (!lock.resume || filling)}
         <Welcome {services} {opening} {filling} select={activate} />
       {/if}
     </ContentArea>
   </div>
+</div>
+{/if}
+{#if lock.phase === 'locked' || lock.phase === 'revealing'}
+  {#key lock.session}
+    <LockScreen {services} done={afterUnlock} />
+  {/key}
+{:else if lock.phase === 'failed'}
+  <div class="failed" role="alert">
+    <p>Could not check whether {APP_NAME} is locked.</p>
+    <Button variant="secondary" size="sm" onclick={() => location.reload()}>Try again</Button>
+  </div>
+{/if}
 </div>
 </div>
 
@@ -284,6 +364,22 @@
     grid-template-rows: auto minmax(0, 1fr);
     height: 100vh;
   }
+  .stage {
+    position: relative;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .failed {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .failed p { margin: 0; color: var(--muted-foreground); }
   .shell {
     display: grid;
     grid-template: 'rail main' minmax(0, 1fr) / var(--rail-width) minmax(0, 1fr);

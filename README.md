@@ -4,10 +4,10 @@
 
 <h1>oriole</h1>
 
-<p><strong>Eight messaging, mail and classroom services in one calm Windows app.</strong></p>
+<p><strong>Your messaging, mail and classroom services in one calm Windows app.</strong></p>
 
 <p>
-  <a href="CHANGELOG.md#v050"><img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-e4dcd0?style=flat-square&labelColor=2b2622"></a>
+  <a href="CHANGELOG.md#v051"><img alt="Version 0.5.1" src="https://img.shields.io/badge/version-0.5.1-e4dcd0?style=flat-square&labelColor=2b2622"></a>
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078d4?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square">
   <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-ff3e00?style=flat-square">
@@ -16,14 +16,15 @@
 </p>
 
 <p>
-  <img src="public/service-icons/telegram.svg" width="28" alt="Telegram" title="Telegram">&nbsp;
   <img src="public/service-icons/discord.svg" width="28" alt="Discord" title="Discord">&nbsp;
   <img src="public/service-icons/whatsapp.svg" width="28" alt="WhatsApp" title="WhatsApp">&nbsp;
   <img src="public/service-icons/classroom.svg" width="28" alt="Google Classroom" title="Google Classroom">&nbsp;
   <img src="public/service-icons/slack.svg" width="28" alt="Slack" title="Slack">&nbsp;
   <img src="public/service-icons/teams.svg" width="28" alt="Microsoft Teams" title="Microsoft Teams">&nbsp;
+  <img src="public/service-icons/gmail.svg" width="28" alt="Gmail" title="Gmail">&nbsp;
   <img src="public/service-icons/messenger.svg" width="28" alt="Messenger" title="Messenger">&nbsp;
-  <img src="public/service-icons/gmail.svg" width="28" alt="Gmail" title="Gmail">
+  <img src="public/service-icons/outlook.svg" width="28" alt="Outlook" title="Outlook">&nbsp;
+  <img src="public/service-icons/telegram.svg" width="28" alt="Telegram" title="Telegram">
 </p>
 
 <p>
@@ -44,12 +45,12 @@
 > [!NOTE]
 > **Messaging is now oriole.** Install oriole and it offers to remove Messaging. Your sign-ins, settings, theme and downloads come with you the first time oriole opens.
 
-oriole puts the official web apps for Telegram, Discord, WhatsApp, Google Classroom, Slack, Microsoft Teams, Messenger and Gmail side by side in one window. Each service keeps its own sign-in and stays loaded while you switch, so a draft or an open chat is still there when you come back. There are no API keys and no developer accounts. You sign in on each provider's own page, exactly as you would in a browser.
+oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack, Microsoft Teams, Gmail and Telegram side by side in one window. Messenger and Outlook are optional: add them in Settings. Each service keeps its own sign-in and stays loaded while you switch, so a draft or an open chat is still there when you come back. There are no API keys and no developer accounts. You sign in on each provider's own page, exactly as you would in a browser.
 
 <table>
   <tr>
     <td width="33%" valign="top">
-      <h3>🧭 One rail, eight services</h3>
+      <h3>🧭 One rail, every service</h3>
       Switch with a click. Pages stay loaded, with unread badges where the service reports a count. Put the sidebar on the left, top, right or bottom.
     </td>
     <td width="33%" valign="top">
@@ -75,21 +76,34 @@ oriole puts the official web apps for Telegram, Discord, WhatsApp, Google Classr
       Close to the tray, start quietly when you sign in to Windows, and preload the chats you choose.
     </td>
   </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>🔢 PIN lock</h3>
+      A 4-digit PIN each time oriole opens, so people using your PC can't read your messages. Lock it by hand or after time away.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🌙 Do not disturb</h3>
+      Hold back alerts and service sounds for a while, or until you turn it off. One alert at the end says what you missed.
+    </td>
+    <td width="33%" valign="top">
+      <h3>➕ Optional services</h3>
+      Add Messenger or Outlook from Settings. Neither is in the app unless you want it.
+    </td>
+  </tr>
 </table>
 
-## ✨ What's new in v0.5.0
+## ✨ What's new in v0.5.1
 
-**Know what's waiting, and update in place.**
+**Keep oriole to yourself, and quiet when you need it.**
 
 | | |
 | --- | --- |
-| 🟠 **Unread dot** | A small amber dot on the taskbar and tray icons tells you a service has something new. You can turn it off in Settings. |
-| ⬆️ **Check for updates** | Find, verify and install a new version from **Settings → About** or the tray menu. This starts with 0.5.0, so install this version by hand once. |
-| 📐 **A sidebar that moves** | Put it on the left, top, right or bottom under **Settings → Appearance**. |
-| 🎨 **Icons that fill with colour** | A service's icon fills with its colour the first time it opens, and bounces once under the pointer. |
-| 🔡 **oriole, in lowercase** | The name is now written the same way everywhere. Your sign-ins, settings and theme stay as they were. |
+| 🔒 **PIN lock** | oriole asks for a 4-digit PIN when it opens. You create it the first time you open this version. It can also lock from the tray, or after time away. |
+| 🔕 **Do not disturb** | A bell above Downloads holds back alerts and mutes services for as long as you choose. Badges still update. |
+| 📬 **Optional services** | Add Outlook or Messenger under **Settings → Services**. Messenger is no longer in the sidebar by default, but you stay signed in. |
+| 🎨 **Slower colour fill** | A service's icon now takes 2 seconds to fill with its colour the first time it opens. |
 
-See the [changelog](CHANGELOG.md#v050) for the details.
+See the [changelog](CHANGELOG.md#v051) for the details.
 
 ## 🎨 Themes
 
@@ -137,16 +151,21 @@ Pick a theme under **Settings → Appearance**. It applies instantly, recolours 
 | **Sign in on the provider's page** | oriole shows the official websites in Microsoft Edge WebView2. It needs no developer account, API key or OAuth client file. Google may limit sign-in in embedded browsers ([Google Account Help](https://support.google.com/accounts/answer/7675428)). |
 | **Switch freely** | Service pages stay loaded while you move between them or open Settings. A valid provider session survives a full app restart. |
 | **Download files in place** | Downloads save to your Windows Downloads folder. The download button on the rail lists them, newest first, with **Open**, **Show in folder** and **Remove from list**. |
-| **Keep it running** | Turn on **Close to system tray** to keep oriole running when the window closes. The tray menu offers **Open oriole**, **Check for updates** and **Quit oriole**. |
+| **Keep it running** | Turn on **Close to system tray** to keep oriole running when the window closes. The tray menu offers **Open oriole**, **Do not disturb**, **Lock oriole**, **Check for updates** and **Quit oriole**. |
 | **See what's unread** | A small dot sits on the taskbar and tray icons while any service has something new. Turn it off under **Settings → Windows startup and tray**. |
 | **Stay up to date** | **Settings → About → Check for updates** finds, verifies and installs a new version. oriole never checks on its own. |
 | **Start with Windows** | **Start in the tray when I sign in to Windows** launches oriole quietly, and **Load at sign-in** chooses which services preload. This needs the installed build. |
 | **Opt in to alerts** | Turn on **Desktop alerts** per service in Settings. Banners say "New message" unless you turn on **Show sender and message in alerts**. Selecting one restores oriole and opens that service. The service's own notification setting and Windows notification settings must also allow it. |
+| **Lock it with a PIN** | You create a 4-digit PIN the first time oriole opens, and enter it each time after that. Under **Settings → Privacy and security** you can change it, lock at once, or lock after 1, 5, 15 or 60 minutes away. Five wrong PINs start a short wait. |
+| **If you forget the PIN** | Choose **Forgot PIN?** on the lock screen. Resetting it signs you out of every service. Your settings and downloaded files stay. |
+| **Take a break** | The bell above Downloads turns on **Do not disturb** for 30 minutes, 1, 2 or 8 hours, until tomorrow morning, or until you turn it off. Badges still count. |
+| **Add Messenger or Outlook** | **Settings → Services → Add a service**. Removing one keeps its sign-in unless you also choose to delete its data. |
 | **Make it yours** | Choose Match Windows, oriole, Paper, Lamplight, Graphite or Midnight in **Settings → Appearance**, and place the sidebar on the left, top, right or bottom. |
 
 ## 🛡️ Privacy and safety
 
 - **Your sessions stay on your PC.** Each service has its own WebView2 profile in your local app data folder. oriole has no server and sends nothing about you anywhere. It contacts GitHub only when you check for updates.
+- **The PIN is a privacy lock, not encryption.** It keeps people who use your PC from reading messages in oriole. It does not protect the files in your Windows account. oriole stores only a salted hash of the PIN.
 - **Links leave only when you click them.** An external link you click opens in your default browser with the full URL. A page cannot open your browser on its own, and a popup it opens without a click is blocked unless it belongs to the service, such as a sign-in window.
 - **Programs are never launched.** `.exe`, `.msi`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.scr`, `.lnk` and similar downloads only ever open in their folder.
 - **Clean file names.** Characters Windows rejects, reserved names such as `CON`, trailing dots and hidden text-direction characters that could disguise an extension are removed. A second copy becomes `report (1).pdf`.
@@ -173,7 +192,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 pnpm tauri build --no-sign
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.0_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
+The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.1_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
 
 ### Publishing a release
 
@@ -221,7 +240,11 @@ Versions before 0.5.0 have no updater, so install 0.5.0 by hand once.
 | `src-tauri/src/webviews.rs` | Creating, showing and placing service views, and their popups |
 | `src-tauri/src/links.rs`, `src-tauri/src/links/windows.rs` | Which links stay in a service, open a file window or go to the browser |
 | `src-tauri/src/downloads.rs` | Download naming, history, completion and the Downloads commands |
-| `src-tauri/src/services.rs` | The eight services, their URLs and profiles |
+| `src-tauri/src/services.rs` | The services, their order, URLs and profiles |
+| `src-tauri/src/addons.rs` | The optional services, Messenger and Outlook |
+| `src-tauri/src/lock.rs`, `src-tauri/src/reset.rs` | The PIN lock, and signing out of everything when a PIN is forgotten |
+| `src-tauri/src/dnd.rs`, `src-tauri/src/clock.rs` | Do not disturb, and deadlines that survive sleep |
+| `src/lib/lock.svelte.ts`, `src/lib/components/lock/` | The lock screen and PIN setup |
 | `src-tauri/src/unread.rs`, `src-tauri/src/notifications/` | Unread badges and Windows alerts |
 | `src-tauri/src/taskbar.rs` | The unread dot on the taskbar and tray icons |
 | `src-tauri/src/desktop.rs`, `src-tauri/src/startup.rs` | Tray, close-to-tray and Windows startup |
@@ -270,7 +293,7 @@ Google may block sign-in in embedded browsers, and some schools disable it. Gmai
 
 <br>
 
-Windows startup registration only works in the installed build. Build and install `oriole_0.5.0_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
+Windows startup registration only works in the installed build. Build and install `oriole_0.5.1_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
 
 </details>
 
@@ -286,6 +309,25 @@ oriole moves Messaging's folders the first time it opens, and it can't while Mes
 ## 📜 Release history
 
 The [changelog](CHANGELOG.md) has every release in full, including the original v0.1 milestones. Versions before v0.4.0 were released as Messaging.
+
+<details>
+<summary><strong>v0.5.0</strong> · Unread dot, updates and a movable sidebar</summary>
+
+<br>
+
+**Know what's waiting, and update in place.**
+
+| | |
+| --- | --- |
+| 🟠 **Unread dot** | A small amber dot on the taskbar and tray icons tells you a service has something new. You can turn it off in Settings. |
+| ⬆️ **Check for updates** | Find, verify and install a new version from **Settings → About** or the tray menu. This starts with 0.5.0, so install this version by hand once. |
+| 📐 **A sidebar that moves** | Put it on the left, top, right or bottom under **Settings → Appearance**. |
+| 🎨 **Icons that fill with colour** | A service's icon fills with its colour the first time it opens, and bounces once under the pointer. |
+| 🔡 **oriole, in lowercase** | The name is now written the same way everywhere. Your sign-ins, settings and theme stay as they were. |
+
+See the [changelog](CHANGELOG.md#v050) for the details.
+
+</details>
 
 <details>
 <summary><strong>v0.4.1</strong> · Design polish</summary>
@@ -447,7 +489,7 @@ External web links from Discord and the other services open in your Windows defa
 
 <br>
 
-See the [v0.1 milestones in the changelog](CHANGELOG.md#v010) and the [v0.1 README](https://github.com/rifatpriyo/clustered/blob/0197ffa/README.md).
+See the [v0.1 milestones in the changelog](CHANGELOG.md#v010) and the [v0.1 README](https://github.com/rifatpriyo/oriole/blob/0197ffa/README.md).
 
 </details>
 

@@ -41,8 +41,8 @@ use windows_sys::Win32::{
 use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 use super::{
-    banner, click_callback, leaves_unread, open_service, route, toast_xml, trusted_origin, Alerts,
-    Icons, Previews, Service,
+    banner, click_callback, leaves_unread, open_service, route, summary_xml, toast_xml,
+    trusted_origin, Alerts, Icons, Previews, Service,
 };
 
 // WebView2 interfaces belong to the window's STA. WinRT callbacks only post an
@@ -50,6 +50,8 @@ use super::{
 thread_local! {
     static HANDLERS: RefCell<HashMap<Service, Registration>> = RefCell::default();
     static TOASTS: RefCell<HashMap<u64, ActiveToast>> = RefCell::default();
+    // Kept so that its click still arrives. The next one replaces it.
+    static SUMMARY: RefCell<Option<(ToastNotifier, ToastNotification)>> = RefCell::default();
 }
 static NEXT_TOAST: AtomicU64 = AtomicU64::new(1);
 
@@ -91,8 +93,12 @@ impl Drop for Registration {
 // the alert switch decides whether a banner appears. Granting up front keeps
 // `Notification.permission` at "granted" for pages that never ask; the request
 // handler covers the other hosts a work chat runs on.
-unsafe fn allow_notifications(core: &ICoreWebView2_24, service: Service) -> Result<i64> {
-    if let Ok(origin) = Url::parse(service.spec().url) {
+unsafe fn allow_notifications(
+    core: &ICoreWebView2_24,
+    service: Service,
+    start: &str,
+) -> Result<i64> {
+    if let Ok(origin) = Url::parse(start) {
         let origin = origin.origin().ascii_serialization();
         if let Ok(profile) = core
             .Profile()
@@ -130,6 +136,7 @@ unsafe fn allow_notifications(core: &ICoreWebView2_24, service: Service) -> Resu
 
 pub(super) fn attach(view: &Webview, service: Service) {
     let app = view.app_handle().clone();
+    let start = crate::addons::start_url(&app, service);
     let _ = view.with_webview(move |platform| {
         if HANDLERS.with_borrow(|handlers| handlers.contains_key(&service)) {
             return;
@@ -162,8 +169,12 @@ pub(super) fn attach(view: &Webview, service: Service) {
                             visible,
                             focused,
                         } = chat_focus(parent.0);
+                        let dnd_on = crate::dnd::is_on(&app);
                         if leaves_unread(service, &origin, enabled, foreground && visible) {
                             crate::unread::mark_alerted(&app, service);
+                            if dnd_on {
+                                crate::dnd::missed(&app, service);
+                            }
                         }
                         let page = if enabled && service.has_contextual_signals() {
                             sender.and_then(|core| {
@@ -184,6 +195,7 @@ pub(super) fn attach(view: &Webview, service: Service) {
                             foreground,
                             focused,
                             page.as_ref(),
+                            dnd_on,
                         ) {
                             let notification = args.Notification()?;
                             if let Err(error) = show_toast(&app, service, name, body, notification)
@@ -198,7 +210,7 @@ pub(super) fn attach(view: &Webview, service: Service) {
                     }));
                 core.add_NotificationReceived(&callback, &mut token)?;
                 let permission = if service.supports_preferences() {
-                    allow_notifications(&core, service).unwrap_or(0)
+                    allow_notifications(&core, service, start).unwrap_or(0)
                 } else {
                     0
                 };
@@ -248,6 +260,7 @@ fn chat_focus(container: HWND) -> ChatFocus {
 }
 
 struct ActiveToast {
+    service: Service,
     page: ICoreWebView2Notification,
     toast: ToastNotification,
     notifier: ToastNotifier,
@@ -297,7 +310,9 @@ fn show_toast(
         return Ok(());
     }
     // Without previews, only the service's name and a generic body reach Windows.
-    let preview = app.state::<Previews>().shown().then(|| unsafe {
+    // While oriole is locked there is never a preview.
+    let previews = app.state::<Previews>().shown() && !crate::lock::is_locked(app);
+    let preview = previews.then(|| unsafe {
         let (mut sender, mut text) = (PWSTR::null(), PWSTR::null());
         let _ = page.Title(&mut sender);
         let _ = page.Body(&mut text);
@@ -323,6 +338,7 @@ fn show_toast(
     let toast = ToastNotification::CreateToastNotification(&xml)?;
     let id = NEXT_TOAST.fetch_add(1, Ordering::Relaxed);
     let mut entry = ActiveToast {
+        service,
         page: page.clone(),
         toast: toast.clone(),
         notifier: notifier.clone(),
@@ -389,7 +405,47 @@ fn show_toast(
     Ok(())
 }
 
+pub(super) fn show_summary(app: &AppHandle, title: &str, body: &str) -> Result<()> {
+    let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(
+        &app.config().identifier,
+    ))?;
+    let xml = XmlDocument::new()?;
+    xml.LoadXml(&HSTRING::from(summary_xml(title, body)))?;
+    let toast = ToastNotification::CreateToastNotification(&xml)?;
+    let app = app.clone();
+    toast.Activated(&TypedEventHandler::new(move |_, _| {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            crate::desktop::restore(&handle);
+        });
+        Ok(())
+    }))?;
+    notifier.Show(&toast)?;
+    SUMMARY.set(Some((notifier, toast)));
+    Ok(())
+}
+
+/// Takes down one service's toasts and stops listening to its page.
+pub(super) fn detach(service: Service) {
+    let toasts: Vec<_> = TOASTS.with_borrow_mut(|toasts| {
+        let ids: Vec<u64> = toasts
+            .iter()
+            .filter(|(_, entry)| entry.service == service)
+            .map(|(id, _)| *id)
+            .collect();
+        ids.iter().filter_map(|id| toasts.remove(id)).collect()
+    });
+    for entry in toasts {
+        let _ = entry.notifier.Hide(&entry.toast);
+    }
+    let handler = HANDLERS.with_borrow_mut(|handlers| handlers.remove(&service));
+    drop(handler);
+}
+
 pub(super) fn detach_all() {
+    if let Some((notifier, toast)) = SUMMARY.take() {
+        let _ = notifier.Hide(&toast);
+    }
     let toasts = TOASTS.with_borrow_mut(std::mem::take);
     for (_, entry) in toasts {
         let _ = entry.notifier.Hide(&entry.toast);
