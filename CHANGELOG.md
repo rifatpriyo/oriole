@@ -19,6 +19,25 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 ---
 
+## Unreleased
+
+Find in page and a notification history.
+
+### ✨ What you'll notice
+
+| Where | What changed |
+| --- | --- |
+| **Find in page** | Press Ctrl+F in any chat or inbox. A bar opens above the page, every match is highlighted, and a count shows where you are. Enter and Shift+Enter, or F3 and Shift+F3, step through the matches. Match case and Whole word narrow the search. |
+| **Ctrl+F inside services** | Discord, Slack and Microsoft Teams have their own Ctrl+F. In oriole it now opens oriole's find bar instead. Each site's own search is still there to click. |
+| **Notification history** | A button at the top right lists the last 50 notifications, with a count of new ones. It includes those that came during Do not disturb or while a service's alerts were off. Select one to open its service, dismiss it, or clear them all. |
+| **Nothing is saved** | The history is kept in memory only and is cleared when you quit oriole. Sender and message appear only if **Show sender and message in alerts** was on when the notification arrived. It can't be opened while oriole is locked. |
+
+### 🔧 Under the hood
+
+- Find uses WebView2's native Find API, so nothing is added to the service's page. It needs a WebView2 Runtime recent enough to have it. On an older one the bar says so.
+
+---
+
 ## v0.5.2
 
 **2026-12-13** · Services you choose can sleep when unused, to save memory.

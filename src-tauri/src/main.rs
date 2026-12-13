@@ -11,7 +11,9 @@ mod clock;
 mod desktop;
 mod dnd;
 mod downloads;
+mod find;
 mod focus;
+mod history;
 mod links;
 mod lock;
 mod migrate;
@@ -63,6 +65,8 @@ fn main() {
         .manage(lock::Lock::default())
         .manage(dnd::Dnd::default())
         .manage(sleep::Sleep::default())
+        .manage(find::Find::default())
+        .manage(history::History::default())
         .setup(move |app| {
             // Data from before the rename moves before anything creates Oriole's folders, so
             // the shell window is built here rather than from the config.
@@ -96,6 +100,8 @@ fn main() {
             taskbar::watch(app.handle());
             lock::watch(app.handle());
             sleep::setup(app.handle());
+            #[cfg(debug_assertions)]
+            history::fill_for_testing(app.handle());
             let tray_available = desktop::setup(app);
             startup::ready(app.handle(), tray_available);
             if minimized && tray_available && !reset {
@@ -110,8 +116,19 @@ fn main() {
             webviews::activate_service,
             webviews::set_settings_open,
             webviews::set_downloads_open,
+            webviews::set_history_open,
             webviews::set_content_bounds,
             webviews::reveal_after_unlock,
+            webviews::focus_service,
+            find::find_start,
+            find::find_next,
+            find::find_previous,
+            find::find_stop,
+            history::notification_history,
+            history::mark_history_seen,
+            history::open_from_history,
+            history::dismiss_history_entry,
+            history::clear_notification_history,
             lock::lock_state,
             lock::set_pin,
             lock::unlock,

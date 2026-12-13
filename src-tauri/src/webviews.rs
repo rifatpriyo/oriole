@@ -157,6 +157,7 @@ pub async fn activate_service(
     let result = session
         .activation
         .finish(request_id, service_id, |previous| {
+            let leaving = previous != Some(service_id);
             let previous = service_view(app, previous);
             let result = loaded.and_then(|webview| {
                 // oriole may have locked, or the service been removed, while it was opening.
@@ -169,6 +170,10 @@ pub async fn activate_service(
                     .map_err(|error| format!("Could not show {}. {error}", service.name))
             });
             if result.is_ok() {
+                // The page that was searched is no longer on screen.
+                if leaving {
+                    crate::find::halt(app);
+                }
                 set_caption(&shell, Some(service.name));
             } else if !overlay_open && !crate::lock::is_locked(app) {
                 if let Some(view) = previous {
@@ -183,8 +188,9 @@ pub async fn activate_service(
     Ok(result)
 }
 
-/// Clears the alert mark of the service on screen, if someone can see it:
-/// oriole is the active window and no pane covers the service.
+/// Clears the alert mark of the service on screen and marks its notifications
+/// read, if someone can see it: oriole is the active window and no pane covers
+/// the service.
 pub async fn see_visible(app: &AppHandle) {
     let visible = {
         let views = app.state::<ServiceViews>();
@@ -193,6 +199,7 @@ pub async fn see_visible(app: &AppHandle) {
     };
     if let Some(service) = visible.filter(|_| crate::focus::window_active(app)) {
         crate::unread::seen(app, service);
+        crate::history::seen(app, service);
     }
 }
 
@@ -205,6 +212,19 @@ pub async fn set_settings_open(
     bounds: ContentBounds,
 ) -> Result<ActivationResult, String> {
     set_overlay(shell, &views, Overlay::Settings, request_id, open, bounds).await
+}
+
+/// The notification history covers the service page in a narrow window, as
+/// Settings and Downloads do. Beside the page it needs nothing from here.
+#[tauri::command]
+pub async fn set_history_open(
+    shell: Webview,
+    views: State<'_, ServiceViews>,
+    request_id: u64,
+    open: bool,
+    bounds: ContentBounds,
+) -> Result<ActivationResult, String> {
+    set_overlay(shell, &views, Overlay::History, request_id, open, bounds).await
 }
 
 #[tauri::command]
@@ -243,6 +263,11 @@ async fn set_overlay(
                 .map_err(|error| format!("Could not change the view. {error}"))?;
             }
             if target.is_some() {
+                crate::find::halt(shell.app_handle());
+                let _ = focus_if_foreground(&shell);
+            } else if overlay == Overlay::History {
+                // The history button takes the keyboard back, as it does when
+                // the panel closes beside the page.
                 let _ = focus_if_foreground(&shell);
             }
             set_caption(
@@ -250,6 +275,7 @@ async fn set_overlay(
                 match target {
                     Some(Overlay::Settings) => Some("Settings"),
                     Some(Overlay::Downloads) => Some("Downloads"),
+                    Some(Overlay::History) => Some("Notifications"),
                     None => active.map(|id| id.spec().name),
                 },
             );
@@ -268,6 +294,8 @@ pub async fn conceal(app: &AppHandle) -> Option<Service> {
     let views = app.state::<ServiceViews>();
     let mut session = views.session.lock().await;
     let open = session.activation.suspend();
+    // Highlights go while the pages are still there to clear.
+    crate::find::close(app);
     for service in Service::ALL {
         if let Some(view) = service_view(app, Some(service)) {
             let _ = view.hide();
@@ -287,6 +315,33 @@ pub async fn conceal(app: &AppHandle) -> Option<Service> {
     // The keyboard must not stay in a hidden page.
     focus_shell(app);
     open
+}
+
+/// Runs `act` with a service's page if it is the one on screen. The selection
+/// can't change until `act` returns.
+pub async fn with_visible<T>(
+    app: &AppHandle,
+    service: Service,
+    act: impl FnOnce(&Webview) -> T,
+) -> Option<T> {
+    let views = app.state::<ServiceViews>();
+    let session = views.session.lock().await;
+    if session.activation.visible() != Some(service) {
+        return None;
+    }
+    service_view(app, Some(service)).map(|view| act(&view))
+}
+
+/// Gives a service's page the keyboard back, after the find bar closed. Does
+/// nothing if another page or a pane has taken its place.
+#[tauri::command]
+pub async fn focus_service(app: AppHandle, service_id: Service) -> Result<(), String> {
+    crate::lock::require_unlocked(&app)?;
+    with_visible(&app, service_id, |view| {
+        let _ = focus_if_foreground(view);
+    })
+    .await;
+    Ok(())
 }
 
 /// Gives the shell the keyboard, if oriole is the active window.
@@ -577,6 +632,7 @@ pub async fn forget(app: &AppHandle, service_id: Service) {
     let queued = app.run_on_main_thread(move || {
         // WebView2 objects must be let go before the view that owns them.
         crate::notifications::detach(service_id);
+        crate::find::detach(&handle, service_id);
         for (popup, window) in handle.webview_windows() {
             if popup_of(&popup, label) {
                 let _ = window.destroy();
@@ -594,6 +650,7 @@ pub async fn forget(app: &AppHandle, service_id: Service) {
         .await;
     }
     crate::unread::forget(app, service_id);
+    crate::history::forget(app, service_id);
 }
 
 /// Whether `label` is a popup that belongs to the service view `owner`.
@@ -671,6 +728,7 @@ fn ensure_loaded(
             if load.event() == PageLoadEvent::Finished {
                 let active = crate::focus::window_active(view.app_handle());
                 crate::focus::sync(&view, active);
+                crate::find::page_loaded(view.app_handle(), service_id);
             }
             if service_id.uses_profile_popups()
                 && service_id != Service::Slack
@@ -726,6 +784,8 @@ fn ensure_loaded(
         crate::notifications::attach(&webview, service_id);
     }
     restrict_remote(&webview, service_id.uses_profile_popups(), false);
+    #[cfg(windows)]
+    crate::find::attach(&webview, service_id);
     #[cfg(windows)]
     crate::links::windows::attach(&webview, service_id, popup_requests, None);
     #[cfg(windows)]

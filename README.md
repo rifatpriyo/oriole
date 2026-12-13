@@ -90,6 +90,17 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
       Let services you choose sleep when you aren't using them. They keep your place and wake when you open them.
     </td>
   </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>🔎 Find in page</h3>
+      Press Ctrl+F in any chat or inbox. Every match on the page is highlighted, and Enter steps through them.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🕘 Notification history</h3>
+      The last 50 notifications, kept only while oriole is running. The button is at the top right.
+    </td>
+    <td width="33%" valign="top"></td>
+  </tr>
 </table>
 
 ## ✨ What's new in v0.5.2
@@ -158,6 +169,8 @@ Pick a theme under **Settings → Appearance**. It applies instantly, recolours 
 | **Stay up to date** | **Settings → About → Check for updates** finds, verifies and installs a new version. oriole never checks on its own. |
 | **Start with Windows** | **Start in the tray when I sign in to Windows** launches oriole quietly, and **Load at sign-in** chooses which services preload. This needs the installed build. |
 | **Opt in to alerts** | Turn on **Desktop alerts** per service in Settings. Banners say "New message" unless you turn on **Show sender and message in alerts**. Selecting one restores oriole and opens that service. The service's own notification setting and Windows notification settings must also allow it. |
+| **Find in a page** | Press **Ctrl+F** in any chat or inbox to search what is on the page. **Enter** and **Shift+Enter** step through the matches, and **Esc** closes the bar. Chats load older messages as you scroll, so only what is loaded can be found. This needs a recent Microsoft Edge WebView2, which Windows keeps up to date. |
+| **See what you missed** | The clock button at the top right lists the last 50 notifications, including those that came while alerts were off or Do not disturb was on. Select one to open its service. They are never saved to disk, and quitting oriole clears them. Closing the window to the tray doesn't. |
 | **Lock it with a PIN** | You create a 4-digit PIN the first time oriole opens, and enter it each time after that. Under **Settings → Privacy and security** you can change it, lock at once, or lock after 1, 5, 15 or 60 minutes away. Five wrong PINs start a short wait. |
 | **If you forget the PIN** | Choose **Forgot PIN?** on the lock screen. Resetting it signs you out of every service. Your settings and downloaded files stay. |
 | **Take a break** | The bell above Downloads turns on **Do not disturb** for 30 minutes, 1, 2 or 8 hours, until tomorrow morning, or until you turn it off. Badges still count. |
@@ -247,6 +260,8 @@ Versions before 0.5.0 have no updater, so install 0.5.0 by hand once.
 | `src-tauri/src/addons.rs` | The optional services, Messenger and Outlook |
 | `src-tauri/src/lock.rs`, `src-tauri/src/reset.rs` | The PIN lock, and signing out of everything when a PIN is forgotten |
 | `src-tauri/src/dnd.rs`, `src-tauri/src/clock.rs` | Do not disturb, and deadlines that survive sleep |
+| `src-tauri/src/find.rs`, `src/lib/find.svelte.ts` | Find in page, with WebView2's own find |
+| `src-tauri/src/history.rs`, `src/lib/components/history/` | The notification history, kept in memory only |
 | `src-tauri/src/sleep.rs`, `src-tauri/src/audio.rs` | Putting unused services to sleep, and noticing calls that must not be cut |
 | `src/lib/lock.svelte.ts`, `src/lib/components/lock/` | The lock screen and PIN setup |
 | `src-tauri/src/unread.rs`, `src-tauri/src/notifications/` | Unread badges and Windows alerts |

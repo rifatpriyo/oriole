@@ -4,10 +4,12 @@
   import { onMount, tick, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import { APP_NAME } from '$lib/brand';
+  import HistoryPanel from '$lib/components/history/HistoryPanel.svelte';
   import LockScreen from '$lib/components/lock/LockScreen.svelte';
   import ContentArea from '$lib/components/shell/ContentArea.svelte';
   import DownloadToast from '$lib/components/shell/DownloadToast.svelte';
   import ErrorNotice from '$lib/components/shell/ErrorNotice.svelte';
+  import FindBar from '$lib/components/shell/FindBar.svelte';
   import Downloads from '$lib/components/downloads/Downloads.svelte';
   import ServiceRail from '$lib/components/shell/ServiceRail.svelte';
   import TitleBar from '$lib/components/shell/TitleBar.svelte';
@@ -15,6 +17,9 @@
   import Settings from '$lib/components/settings/Settings.svelte';
   import { Button } from '$lib/components/ui/button';
   import { dnd } from '$lib/dnd.svelte';
+  import { findKey } from '$lib/find';
+  import { find } from '$lib/find.svelte';
+  import { history } from '$lib/history.svelte';
   import { lock } from '$lib/lock.svelte';
   import { easeOut } from '$lib/motion';
   import type { Addon, Download, Overlay, Selection, Service, ServiceId } from '$lib/shell';
@@ -31,12 +36,13 @@
   let addons = $state<Addon[]>([]);
   // The service added last, whose rail tile appears with a small animation.
   let added = $state<ServiceId | null>(null);
-  let selection = $state<Selection>({ active: null, settingsOpen: false, downloadsOpen: false, error: null });
+  let selection = $state<Selection>({ active: null, settingsOpen: false, downloadsOpen: false, historyOpen: false, error: null });
   // What the title bar names after "oriole", as the Windows caption does.
   let titlePane = $derived(
     !lock.shellVisible ? null
       : selection.settingsOpen ? 'Settings'
       : selection.downloadsOpen ? 'Downloads'
+      : selection.historyOpen ? 'Notifications'
       : (services.find((service) => service.id === selection.active)?.name ?? null),
   );
   let pendingOverlay = $state<{ overlay: Overlay; open: boolean } | null>(null);
@@ -55,9 +61,43 @@
   let activeDownloads = $derived(downloads.filter((item) => item.state === 'saving').length);
   let toast = $state<Download | null>(null);
 
+  // The service whose page is on screen. Find searches this one.
+  let visible = $derived(
+    lock.phase !== 'open' || selection.settingsOpen || selection.downloadsOpen || selection.historyOpen
+      ? null : selection.active,
+  );
+  // The bar already names a service that is opening while the last one's page is still there.
+  let searched = $derived(services.find((service) => service.id === (opening?.id ?? visible)));
+
+  $effect(() => {
+    const service = visible;
+    untrack(() => find.follow(service));
+  });
+
+  // The history panel sits beside the service. Without room for both, it covers the service.
+  const PANEL_WIDTH = 360;
+  const PAGE_MIN_WIDTH = 420;
+  let contentWidth = $state(0);
+  let narrow = $derived(contentWidth > 0 && contentWidth - PANEL_WIDTH < PAGE_MIN_WIDTH);
+  let covering = $derived(history.open && narrow);
+
+  // A native page would stay in front of a panel that covers it, so Rust hides
+  // it. Settings and Downloads are drawn here, and need nothing hidden.
+  let coverAsked: boolean | undefined;
+  $effect(() => {
+    const cover = covering && !selection.settingsOpen && !selection.downloadsOpen;
+    // Asking now would take a service that is still opening out of the queue.
+    if (lock.phase !== 'open' || opening || pendingOverlay) return;
+    if (cover === selection.historyOpen) coverAsked = cover;
+    else if (cover !== coverAsked) {
+      coverAsked = cover;
+      untrack(() => void showOverlay('history', cover));
+    }
+  });
+
   function overlayOpen(overlay: Overlay) {
     if (pendingOverlay) return pendingOverlay.open && pendingOverlay.overlay === overlay;
-    return overlay === 'settings' ? selection.settingsOpen : selection.downloadsOpen;
+    return selection[`${overlay}Open` as const];
   }
 
   function updateDownloads(next: Download[]) {
@@ -111,7 +151,7 @@
 
   onMount(() => {
     let disposed = false;
-    const cleanup: (() => void)[] = [theme.start(), railPosition.start(), lock.start(), dnd.start()];
+    const cleanup: (() => void)[] = [theme.start(), railPosition.start(), lock.start(), dnd.start(), find.start(), history.start()];
 
     function track(unlisten: () => void) {
       if (disposed) unlisten();
@@ -186,14 +226,21 @@
     if (lock.phase !== 'locked') return;
     untrack(() => {
       nextRequest();
-      selection = { active: null, settingsOpen: false, downloadsOpen: false, error: null };
+      selection = { active: null, settingsOpen: false, downloadsOpen: false, historyOpen: false, error: null };
       pendingOverlay = null;
       opening = null;
       filling = null;
       // Failing to load the services still matters after unlocking.
       if (services.length) error = null;
       toast = null;
+      find.reset();
+      history.reset();
     });
+  });
+
+  // Rust sends no history while oriole is locked.
+  $effect(() => {
+    if (lock.phase === 'open') untrack(() => history.load());
   });
 
   /** The lock screen has cleared, so native pages may come to the front again. */
@@ -234,6 +281,8 @@
         bounds,
       });
       if (requestId === latestRequest) {
+        // Choosing a service uncovers it. Beside it, the panel stays.
+        if (covering && !result.error) history.close();
         selection = result;
         if (result.error) {
           filling = null;
@@ -251,7 +300,7 @@
   }
 
   async function showOverlay(overlay: Overlay, open: boolean) {
-    const name = overlay === 'settings' ? 'Settings' : 'Downloads';
+    const name = { settings: 'Settings', downloads: 'Downloads', history: 'Notifications' }[overlay];
     const bounds = content?.getBounds();
     if (!bounds) {
       fail(`Could not ${open ? 'open' : 'close'} ${name}.`, () => void showOverlay(overlay, open));
@@ -263,13 +312,14 @@
     filling = null;
     pendingOverlay = { overlay, open };
     error = null;
-    const command = overlay === 'settings' ? 'set_settings_open' : 'set_downloads_open';
+    const command = `set_${overlay}_open`;
     try {
       const result = await invoke<Selection>(command, { open, requestId, bounds });
       if (requestId !== latestRequest) return;
+      if (overlay !== 'history' && covering && !result.error) history.close();
       selection = result;
       if (result.error) fail(result.error, () => void showOverlay(overlay, open));
-      if (!result.settingsOpen && !result.downloadsOpen && !result.active) {
+      if (overlay !== 'history' && !result.settingsOpen && !result.downloadsOpen && !result.active) {
         await tick();
         if (requestId === latestRequest) {
           if (overlay === 'settings') rail?.focusSettings();
@@ -283,6 +333,23 @@
     }
   }
 
+  /** A notification in the history was chosen. Rust marks it read and says which service it came from. */
+  async function openFromHistory(id: number) {
+    let serviceId: ServiceId;
+    try {
+      serviceId = await invoke<ServiceId>('open_from_history', { id });
+    } catch (cause) {
+      // Locking in the meantime is no mistake to report.
+      if (lock.phase === 'open') fail(String(cause));
+      return;
+    }
+    const service = services.find((item) => item.id === serviceId);
+    if (!service) return;
+    // A panel that covers the service leaves once the service is there.
+    if (!covering) history.close();
+    await activate(service);
+  }
+
   // Check for updates in the tray menu.
   async function openUpdateCheck() {
     if (!overlayOpen('settings')) await showOverlay('settings', true);
@@ -290,6 +357,15 @@
   }
 
   function handleKeydown(event: KeyboardEvent) {
+    const action = findKey(event);
+    if (action === 'open' || action === 'next' || action === 'previous') {
+      // Also where there is nothing to search: the browser's own find must not open.
+      event.preventDefault();
+      if (action !== 'open') {
+        if (find.open && visible) find.go(action === 'next');
+      } else if (!event.repeat) find.show();
+      return;
+    }
     if (event.key !== 'Escape' || lock.phase !== 'open') return;
     // Esc inside a menu closes only the menu, not the pane behind it.
     const target = event.target instanceof Element ? event.target : null;
@@ -298,6 +374,12 @@
     if (open) {
       event.preventDefault();
       void showOverlay(open, false);
+    } else if (find.open && visible) {
+      event.preventDefault();
+      find.close();
+    } else if (history.open) {
+      event.preventDefault();
+      history.close(true);
     }
   }
 </script>
@@ -335,7 +417,17 @@
         <DownloadToast item={toast} act={openToast} dismiss={dismissToast} />
       {/if}
     </div>
-    <ContentArea bind:this={content}>
+    <ContentArea bind:this={content} bind:width={contentWidth} covered={covering}>
+      {#snippet bar()}
+        {#if find.open && visible && searched}
+          <FindBar service={searched} loading={opening !== null && filling === opening.id} />
+        {/if}
+      {/snippet}
+      {#snippet side()}
+        {#if history.open}
+          <HistoryPanel {services} covering={narrow} openEntry={openFromHistory} />
+        {/if}
+      {/snippet}
       <Settings open={selection.settingsOpen} {services} {addons} />
       <Downloads open={selection.downloadsOpen} {downloads} {services} {addons} />
       {#if !selection.settingsOpen && !selection.downloadsOpen && !selection.active && (!lock.resume || filling)}
@@ -405,5 +497,5 @@
   /* Notices sit above the content area and push the service page down.
      Their height is never animated, because each frame would resize the native webview. */
   .notices { grid-row: 1; min-width: 0; }
-  .workspace :global(main) { grid-row: 2; }
+  .workspace :global(.content-area) { grid-row: 2; }
 </style>

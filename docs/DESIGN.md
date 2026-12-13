@@ -22,8 +22,8 @@ Both skills were written for other products. Where they clash with oriole or wit
 | Apple: system window controls and materials (Mica, vibrancy, Liquid Glass) | oriole's own title bar on opaque charcoal. No Mica, acrylic or blur | The palette is exact, and depth comes from edges |
 | Translucent bars with `backdrop-filter` | No glass anywhere | Glass never belongs in the content layer |
 | Emil: soft shadows instead of borders | 1 px `--border` edges. The dropdown menu is the only surface with a shadow | Thin edges are part of the brand |
-| Emil: springs, an animation library, drag gestures, floating toasts | CSS transitions, CSS keyframes for the ring, the colour fill, the icon bounce, the lock screen and Do not disturb, and Svelte's `fade` | Nothing in oriole is dragged, and a floating toast would hide under the native service page |
-| Emil: staggered entrances and delight in rare moments | No staggers, apart from the lock screen's first appearance after a launch. The welcome grid appears at once | The start screen is seen often, and calm beats lively |
+| Emil: springs, an animation library, drag gestures, floating toasts | CSS transitions, CSS keyframes, Svelte's own transitions and `flip`, and a few short Web Animations through `play` in `motion.ts` | Nothing in oriole is dragged, and a floating toast would hide under the native service page |
+| Emil: staggered entrances and delight in rare moments | No staggers, apart from the lock screen's first appearance after a launch, the find bar and the notification history. The welcome grid appears at once | The start screen is seen often, and calm beats lively |
 | Apple: spend boldness on one signature element | Loading is shown two ways only: a service's icon **fills with its colour**, and the **ring**, the icon's chat bubble, marks files being saved and update checks | The icon itself says what is loading. Everything else stays quiet |
 
 ## Motion
@@ -44,12 +44,12 @@ Both skills were written for other products. Where they clash with oriole or wit
 
 ### When to animate
 
-- **Never** for rail navigation, switching services or panes, moving the rail to another side, opening or closing Settings and Downloads, or anything done from the keyboard. These stay instant. There is no sliding selection marker.
+- **Never** for rail navigation, switching services or panes, moving the rail to another side, opening or closing Settings and Downloads, or anything else done from the keyboard. These stay instant. The find bar and the notification history are the exceptions, described below. There is no sliding selection marker.
 - **Hover:** colour only, with plain `ease`. The one exception is a service's icon, on the rail and the start screen. It bounces once when the pointer enters its tile: up 4 px at 106 %, then 1 px past rest at 98 %, then still. Only the icon moves, never the tile, badge or marker. It never loops, and never plays on keyboard focus. Do not disturb, Downloads and Settings are not services, so on hover they keep colour only.
 - **Notices, menus and badges:** 120 to 160 ms, ease-out, opacity and at most a few pixels of movement.
 - **Rare moments may move more:** unlocking, and turning Do not disturb on or off. Each plays once, when it happens, and never just because the rail appeared. See the two sections below.
 - **Theme changes:** a 200 ms crossfade, only when the brightness flips (Paper to a dark theme or back). Dark to dark is instant, and start-up never fades.
-- Never animate the notice strip's height. Each frame would resize the native service page under it.
+- Never animate the size of anything beside or above a service page: the notice strip, the find bar, the history panel. Each frame would resize the native page. Space is taken and released in one step, and only what is inside it moves.
 
 ### How
 
@@ -115,6 +115,62 @@ Under reduced motion there are only fades and colour changes: no shake, slide, r
 - None of it plays when the rail first appears, only when it changes.
 - Under reduced motion the two icons crossfade and nothing breathes. The arc still drains, because it is information. In a contrast theme the moon and the arc use `Highlight`.
 
+## The find bar
+
+`src/lib/components/shell/FindBar.svelte` opens with Ctrl+F above the page of the open service. `src-tauri/src/find.rs` does the searching with WebView2's own find.
+
+**Layout**
+
+- A strip 44 px tall on `--card` with a `--border` edge below, or 40 px when the window is under 600 px tall. It sits under the title bar and any notice, and beside the rail.
+- From left to right: the service's icon, the search field (160 to 420 px), the count, Match case and Whole word, previous and next, and close at the far end. Below 520 px of its own width, the two options fold behind one button and open inline.
+- It **pushes the page down** instead of floating. A service page is a native window in front of everything the shell draws, so anything over it would be hidden. The strip is a grid row above the measured area in `ContentArea.svelte`, so the page's bounds follow by themselves.
+- Messages take the count's place, in words: "Waiting for Slack to load…". There is never a dialog.
+- The highlight colours belong to the browser engine. oriole doesn't change them, and adds nothing to the page.
+- It is hidden while Settings, Downloads or the start screen shows, and comes back with the same term.
+
+**Motion**
+
+| Moment | What moves |
+| --- | --- |
+| Opening | The contents settle from 6 px above, 24 ms apart. The search icon tilts 6° once, and the edge draws out from its centre over 240 ms |
+| A new count | The old number leaves upwards and the new one comes from below, 4 px in 120 ms |
+| Nothing found any more | "No matches" fades in and the field nudges sideways once, not on every keystroke |
+| Next or previous | The chevron leans 2 px its way, and the field's edge flashes `--primary` |
+| Another service | The icon and the placeholder crossfade |
+| Closing | The contents fade in 120 ms, then the page moves back up in one step |
+
+## The notification history
+
+`src/lib/components/history/` draws the last 50 notifications. `src-tauri/src/history.rs` keeps them, in memory only.
+
+**The button**
+
+- It sits in the title bar just left of Minimise, with a 1 px line between them, because it belongs to oriole and not to the window. It has the caption buttons' size, hover and press, and never their close red.
+- It is a clock, not a bell. The bell is Do not disturb's.
+- The count is a `--primary` pill that stops at 9+. It pops in, then rolls as it changes, and the icon swings 8° once. Do not disturb keeps the icon still. Opening the panel turns the icon 20° and back.
+- It isn't there while oriole is locked.
+
+**The panel**
+
+- 360 px on the right of the content area, full height, on `--card` with a `--border` edge on its left. Like the find bar, it takes its space from the page. With the rail on the right it sits between the page and the rail. The find bar spans only the part to its left.
+- If that would leave the page less than 420 px, the panel covers the content area instead and Rust hides the page, as it does for Settings. Opening a service, Settings or Downloads then closes the panel.
+- A row is at least 56 px: the service's icon with a 6 px unread dot, the sender and the time, then two lines of the message. Without previews it names the service and says "New message" or "New email". A small moon or crossed-out bell says why there was no banner.
+- It isn't modal. The arrow keys, Home and End move between rows, Delete dismisses one, and Esc closes it and goes back to the button.
+- Say what is true: the last 50, cleared when oriole quits. Never call them private or encrypted.
+
+**Motion**
+
+| Moment | What moves |
+| --- | --- |
+| Opening | The header settles from 6 px, then the first eight rows from 12 px, 28 ms apart. Under 420 ms in all. The edge draws from top to bottom |
+| A new entry | It opens from its top edge over 220 ms while the rows below glide down, and its dot pops once |
+| Dismissing | The row slides 24 px to the right in 180 ms, then the gap closes |
+| Clear all | Rows leave from the bottom up, 20 ms apart, then the empty state fades in |
+| Another filter | The list crossfades in 120 ms, and the tint slides to the new pill |
+| Closing | The contents fade in 120 ms, then the page gets its width back in one step |
+
+Under reduced motion both have only fades and colour changes. In a contrast theme they use system colours, with `Highlight` for the dot, the count, pressed options and the chosen filter.
+
 ## The rail
 
 The order is Discord, WhatsApp, Classroom, Slack, Microsoft Teams, Gmail, then Messenger and Outlook if they were added, and Telegram always last. `Service::ALL` in `services.rs` is its only source. The group at the end is Do not disturb, Downloads, Settings. A service that was just added fades in from 90 % over 160 ms.
@@ -170,4 +226,4 @@ While any service has something unread, a dot sits on the lower right of the tas
 - A switch changes on the click and its save is queued (`src/lib/saveQueue.ts`). Clicks are never ignored. A failed save rolls back only that switch.
 - A successful download's toast leaves after 8 s, paused while it is hovered or focused, and while oriole is not the active window. A failure stays until it is dismissed.
 - Errors say what went wrong and how to fix it, using names people see on screen. A failed load offers Try again.
-- Nothing the shell draws may float over a visible service page.
+- Nothing the shell draws may float over a visible service page. Anything new near the content area must **take space** from it, as a row or column beside the measured area in `ContentArea.svelte`, or cover it while Rust hides the page.
