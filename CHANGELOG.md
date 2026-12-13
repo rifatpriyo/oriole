@@ -17,6 +17,36 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 ---
 
+## Unreleased
+
+A PIN lock, Do not disturb, and optional services.
+
+> [!IMPORTANT]
+> You'll be asked to create a PIN the first time you open this version.
+>
+> Messenger is no longer in the sidebar by default. Add it back in Settings → Services → Add a service; you'll still be signed in.
+
+### ✨ What you'll notice
+
+| Where | What changed |
+| --- | --- |
+| **PIN lock** | oriole opens on a lock screen and asks for your 4-digit PIN. Five wrong PINs in a row start a wait of 30 seconds, which doubles each time up to 15 minutes. While oriole is locked, alerts never show who wrote or what they said. |
+| **Forgot PIN?** | Hold the button to reset it. This signs you out of every service and restarts oriole. Your settings and downloaded files stay. |
+| **Privacy and security** | A new section in Settings: change your PIN, lock now, or lock after 1, 5, 15 or 60 minutes away. If you choose a time, oriole also locks when you lock Windows. The tray menu has **Lock oriole** too. |
+| **Do not disturb** | A bell above Downloads holds back alerts for a set time, until tomorrow morning, or until you turn it off. An arc around it shows the time left. Sounds inside services are muted too, including calls, unless you turn that off in Settings. Badges and the unread dot still update, and one alert at the end says which services had something new. |
+| **Optional services** | **Settings → Services → Add a service** adds Messenger or Outlook, with a personal or a work or school account. Removing one keeps its sign-in unless you also delete its data. |
+| **Sidebar order** | Discord, WhatsApp, Classroom, Slack, Microsoft Teams, Gmail, then any optional services, and Telegram last. The start screen, Settings and Downloads use the same order. |
+| **Loading** | A service's icon now takes 2 seconds to fill with its colour, instead of 1. |
+
+### 🔧 Under the hood
+
+- Rust enforces the lock: it stores only a salted Argon2id hash, checks and counts the attempts, hides every service page and popup, and refuses to show anything while locked. The lock keeps people who use your PC out of oriole. It does not encrypt your profile folders.
+- A reset deletes the sign-ins on the next launch, before any page opens. Only folders directly inside oriole's `profiles` folder are ever deleted.
+- New settings files: `pin.json`, `lock-settings.json`, `dnd.json` and `services.json`.
+- New dependency: the `argon2` crate.
+
+---
+
 ## v0.5.0
 
 **2026-12-12** · See what is unread from the taskbar, put the sidebar where you like it, and update from inside the app.

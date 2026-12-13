@@ -22,8 +22,8 @@ Both skills were written for other products. Where they clash with oriole or wit
 | Apple: system window controls and materials (Mica, vibrancy, Liquid Glass) | oriole's own title bar on opaque charcoal. No Mica, acrylic or blur | The palette is exact, and depth comes from edges |
 | Translucent bars with `backdrop-filter` | No glass anywhere | Glass never belongs in the content layer |
 | Emil: soft shadows instead of borders | 1 px `--border` edges. The dropdown menu is the only surface with a shadow | Thin edges are part of the brand |
-| Emil: springs, an animation library, drag gestures, floating toasts | CSS transitions, CSS keyframes for the ring, the colour fill and the icon bounce, and Svelte's `fade` | Nothing in oriole is dragged, and a floating toast would hide under the native service page |
-| Emil: staggered entrances and delight in rare moments | No staggers. The welcome grid appears at once | The start screen is seen often, and calm beats lively |
+| Emil: springs, an animation library, drag gestures, floating toasts | CSS transitions, CSS keyframes for the ring, the colour fill, the icon bounce, the lock screen and Do not disturb, and Svelte's `fade` | Nothing in oriole is dragged, and a floating toast would hide under the native service page |
+| Emil: staggered entrances and delight in rare moments | No staggers, apart from the lock screen's first appearance after a launch. The welcome grid appears at once | The start screen is seen often, and calm beats lively |
 | Apple: spend boldness on one signature element | Loading is shown two ways only: a service's icon **fills with its colour**, and the **ring**, the icon's chat bubble, marks files being saved and update checks | The icon itself says what is loading. Everything else stays quiet |
 
 ## Motion
@@ -45,8 +45,9 @@ Both skills were written for other products. Where they clash with oriole or wit
 ### When to animate
 
 - **Never** for rail navigation, switching services or panes, moving the rail to another side, opening or closing Settings and Downloads, or anything done from the keyboard. These stay instant. There is no sliding selection marker.
-- **Hover:** colour only, with plain `ease`. The one exception is a service's icon, on the rail and the start screen. It bounces once when the pointer enters its tile: up 4 px at 106 %, then 1 px past rest at 98 %, then still. Only the icon moves, never the tile, badge or marker. It never loops, and never plays on keyboard focus. Downloads and Settings are not services, so they keep colour only.
+- **Hover:** colour only, with plain `ease`. The one exception is a service's icon, on the rail and the start screen. It bounces once when the pointer enters its tile: up 4 px at 106 %, then 1 px past rest at 98 %, then still. Only the icon moves, never the tile, badge or marker. It never loops, and never plays on keyboard focus. Do not disturb, Downloads and Settings are not services, so on hover they keep colour only.
 - **Notices, menus and badges:** 120 to 160 ms, ease-out, opacity and at most a few pixels of movement.
+- **Rare moments may move more:** unlocking, and turning Do not disturb on or off. Each plays once, for something the person just did, and never on a timer or when the window opens. See the two sections below.
 - **Theme changes:** a 200 ms crossfade, only when the brightness flips (Paper to a dark theme or back). Dark to dark is instant, and start-up never fades.
 - Never animate the notice strip's height. Each frame would resize the native service page under it.
 
@@ -68,7 +69,7 @@ Both skills were written for other products. Where they clash with oriole or wit
 - The fill is a fixed 2 s, not real progress. It always finishes, even if the service is ready sooner. If loading takes longer, the coloured icon breathes between 100 % and 65 % opacity, and settles at the end of a breath.
 - A service that is already loaded, opened before or preloaded, switches at once with no fill. Rust answers that through `is_service_loaded`.
 - A failure or a newer click puts the icon back to normal at once.
-- Under reduced motion the colour fades in over the same second and then holds still. In a Windows contrast theme the icon keeps its colour.
+- Under reduced motion the colour fades in over the same 2 s and then holds still. In a Windows contrast theme the icon keeps its colour.
 
 ## The ring
 
@@ -78,13 +79,51 @@ Both skills were written for other products. Where they clash with oriole or wit
 - Under reduced motion it holds still and pulses its opacity over 1.6 s, so it never looks stalled.
 - In a Windows contrast theme it draws in `Highlight`.
 
+## The lock screen
+
+`src/lib/components/lock/LockScreen.svelte` fills the area under the title bar while oriole is locked, and while the first PIN is made. Nothing else is mounted then: no rail, no start screen, no notices. Rust has already hidden every service page before it appears, and shows one again only after it has gone.
+
+**Layout**
+
+- One centred column, at most 320 px wide: the mark at 56 px in a soft halo, a heading with one line of help, four 14 px dots 18 px apart, the keypad, and **Forgot PIN?**
+- Behind it, two radial gradients of `--primary` at 10 % and 6 %. They are the only glow in oriole. The second drifts a few percent over 20 s.
+- Keys are 64 px circles with a 1 px `--border` and light 24 px digits. Below 610 px of height, keys are 52 px and the mark 40 px, so everything fits a 520 × 440 window without scrolling.
+- Say "privacy", never "secure" or "encrypted". It keeps people out of the window, not out of the files.
+
+**Motion**
+
+| Moment | What moves |
+| --- | --- |
+| First appearance after a launch | The mark rises 8 px over 400 ms, then the heading, dots and rows of keys follow 40 ms apart. Under 700 ms in all |
+| Locking again | A 200 ms fade, with the dots rising 6 px |
+| A digit | Its dot fills from 0.4 to 1.15 to 1 over 220 ms, and empties in 140 ms. The key flashes `--primary` for 300 ms |
+| A wrong PIN | The dots turn `--destructive`, shake for 420 ms, then empty from the right, 40 ms apart |
+| A wait | The keypad dims to 40 %. A ring around the mark drains once a second |
+| Create to Confirm | The heading and dots slide 24 px over 240 ms. The keypad stays where it is, under the finger |
+| The right PIN | The dots merge (260 ms, `--ease-in-out`), a ring leaves the mark (500 ms) as it lifts to 1.06, and the screen clears over 320 ms |
+| Hold to reset | `--destructive` sweeps across for 1.5 s, and drains in 200 ms if it is let go |
+
+Under reduced motion there are only fades and colour changes: no shake, slide, ring or lift, and the glow is still. In a Windows contrast theme the glow is gone, and dots and keys use system colours.
+
+## Do not disturb
+
+`src/lib/components/shell/DndIcon.svelte` draws the rail button. Its menu is a native Windows menu, because an HTML one would be hidden behind the service page.
+
+- Off is a bell in the muted colour. On is a moon in `--primary` on a 10 % tint, with three small stars at 40 %.
+- **Turning on:** the bell swings once and fades (360 ms) as the moon rises 4 px and turns upright (420 ms). The stars appear 60 ms apart, and one ring leaves the tile (500 ms). **Turning off:** the moon sets (240 ms) and the bell settles back.
+- A timed one has a 2 px arc around it that drains clockwise, updated once a second through SVG attributes. With no end there is no arc. In the last minute the arc and the moon breathe between 100 % and 60 %.
+- None of it plays when the rail first appears, only when it changes.
+- Under reduced motion the two icons crossfade and nothing breathes. The arc still drains, because it is information. In a contrast theme the moon and the arc use `Highlight`.
+
 ## The rail
+
+The order is Discord, WhatsApp, Classroom, Slack, Microsoft Teams, Gmail, then Messenger and Outlook if they were added, and Telegram always last. `Service::ALL` in `services.rs` is its only source. The group at the end is Do not disturb, Downloads, Settings. A service that was just added fades in from 90 % over 160 ms.
 
 The rail sits on the left, top, right or bottom of the window, chosen in Settings and applied through `data-rail` on `<html>`. The title bar is always at the top.
 
 - Its contents, their order and its place in the DOM are the same on every side, so Tab order never changes.
 - Its 1 px edge always faces the content. The selected marker sits in the outer gutter, on the window's edge. Tooltips open toward the content.
-- On the top and bottom the services scroll sideways, with an ordinary mouse wheel too, and Downloads and Settings stay at the far end.
+- On the top and bottom the services scroll sideways, with an ordinary mouse wheel too, and Do not disturb, Downloads and Settings stay at the far end.
 - Moving the rail is instant. The content area can move without changing size, so `App.svelte` reports its bounds again for the native service page.
 
 ## The unread dot

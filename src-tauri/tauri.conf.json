@@ -37,7 +37,7 @@
     "icon": ["icons/icon.ico"],
     "publisher": "oriole",
     "copyright": "Copyright (c) 2026 Rifat Sadeq Priyo",
-    "shortDescription": "Eight messaging, mail and classroom services in one calm Windows app.",
+    "shortDescription": "Your messaging, mail and classroom services in one calm Windows app.",
     "homepage": "https://github.com/rifatpriyo/clustered",
     "windows": {
       "nsis": {
