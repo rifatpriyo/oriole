@@ -19,8 +19,9 @@
 	--duration-fast: 120ms;
 	--duration: 160ms;
 	--duration-theme: 200ms;
-	/* A service icon filling with its colour while the service first loads. */
-	--duration-fill: 1000ms;
+	/* A service icon filling with its colour while the service first loads.
+	   Slow enough to watch, and it always finishes. */
+	--duration-fill: 2000ms;
 	/* The small bounce of a service icon under the pointer. */
 	--duration-hop: 360ms;
 	/* Enter, exit and press. Nothing starts slowly while people watch. */

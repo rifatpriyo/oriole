@@ -37,7 +37,7 @@ Both skills were written for other products. Where they clash with oriole or wit
 | `--duration-fast` | 120 ms | Hover, press, and every exit |
 | `--duration` | 160 ms | Enters |
 | `--duration-theme` | 200 ms | The light/dark crossfade |
-| `--duration-fill` | 1000 ms | A service icon filling with its colour on its first load |
+| `--duration-fill` | 2000 ms | A service icon filling with its colour on its first load |
 | `--duration-hop` | 360 ms | The bounce of a service icon under the pointer |
 
 `--ease-out` shares its name with Tailwind's theme variable. The `:root` value is unlayered, so it wins, and the `ease-out` utility uses the same curve.
@@ -64,8 +64,8 @@ Both skills were written for other products. Where they clash with oriole or wit
 
 `src/lib/components/shell/ServiceIconFill.svelte` shows a service opening for the first time, on its rail tile and beside "Opening…" on the start screen.
 
-- It starts on the click, with no delay. The icon turns black and white at 70 % opacity, and a coloured copy rises over it from bottom to top in 1 s.
-- The fill is a fixed 1 s, not real progress. It always finishes, even if the service is ready sooner. If loading takes longer, the coloured icon breathes between 100 % and 65 % opacity, and settles at the end of a breath.
+- It starts on the click, with no delay. The icon turns black and white at 70 % opacity, and a coloured copy rises over it from bottom to top in 2 s.
+- The fill is a fixed 2 s, not real progress. It always finishes, even if the service is ready sooner. If loading takes longer, the coloured icon breathes between 100 % and 65 % opacity, and settles at the end of a breath.
 - A service that is already loaded, opened before or preloaded, switches at once with no fill. Rust answers that through `is_service_loaded`.
 - A failure or a newer click puts the icon back to normal at once.
 - Under reduced motion the colour fades in over the same second and then holds still. In a Windows contrast theme the icon keeps its colour.
