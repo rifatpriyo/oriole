@@ -4,6 +4,7 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 | Version | Date | Highlights |
 | --- | --- | --- |
+| [v0.5.2](#v052) | 2026-12-13 | Services you choose can sleep when unused, to save memory |
 | [v0.5.1](#v051) | 2026-12-13 | A PIN lock, Do not disturb, and optional services including Outlook |
 | [v0.5.0](#v050) | 2026-12-12 | Unread dot on the taskbar, updates from inside the app, a movable sidebar and colour-fill loading |
 | [v0.4.1](#v041) | 2026-12-12 | Design polish: calmer motion, one loading ring, switches that never drop a click |
@@ -18,7 +19,9 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 ---
 
-## Unreleased
+## v0.5.2
+
+**2026-12-13** · Services you choose can sleep when unused, to save memory.
 
 ### ✨ What you'll notice
 
