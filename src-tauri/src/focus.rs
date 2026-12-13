@@ -101,6 +101,11 @@ pub fn sync_all(app: &AppHandle) {
             return;
         }
         crate::trace::link_trace!("focus window active={active}");
+        // Coming back gives the keyboard to the page that had it last, which
+        // the lock screen has hidden. Typing the PIN must work at once.
+        if active && crate::lock::is_locked(app) {
+            crate::webviews::focus_shell(app);
+        }
         for service in Service::ALL {
             if let Some(view) = app.get_webview(service.spec().label) {
                 sync(&view, active);

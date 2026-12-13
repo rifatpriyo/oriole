@@ -5,10 +5,12 @@
   import { APP_NAME, TAGLINE } from '$lib/brand';
   import { Button } from '$lib/components/ui/button';
   import { Label } from '$lib/components/ui/label';
+  import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group';
   import { Switch } from '$lib/components/ui/switch';
   import { SaveQueue } from '$lib/saveQueue';
   import { serviceIcon, type Addon, type ConfigurableServiceId, type Service } from '$lib/shell';
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
+  import ChangePin from './ChangePin.svelte';
   import MoreServices from './MoreServices.svelte';
   import RailPositionPicker from './RailPositionPicker.svelte';
   import RemoveService from './RemoveService.svelte';
@@ -45,6 +47,7 @@
     loadAlerts();
     loadPreviews();
     loadTray();
+    loadAutoLock();
     void getVersion().then((value) => (version = value)).catch(() => {});
   });
 
@@ -77,6 +80,61 @@
     });
   }
 
+  // Minutes away before oriole locks itself. Null: only when it starts.
+  type AutoLock = 1 | 5 | 15 | 60 | null;
+  const AUTO_LOCK: { minutes: AutoLock; label: string }[] = [
+    { minutes: null, label: `Only when ${APP_NAME} starts` },
+    { minutes: 1, label: 'After 1 minute away' },
+    { minutes: 5, label: 'After 5 minutes away' },
+    { minutes: 15, label: 'After 15 minutes away' },
+    { minutes: 60, label: 'After 1 hour away' },
+  ];
+  let autoLock = $state<AutoLock>();
+  let autoLockError = $state('');
+  let autoLockLoadFailed = $state(false);
+  let changingPin = $state(false);
+  let pinChanged = $state(false);
+  let lockError = $state(false);
+  let changePinButton = $state<HTMLElement | null>(null);
+
+  function loadAutoLock() {
+    autoLockLoadFailed = false;
+    void invoke<{ autoLock: AutoLock }>('lock_settings').then((settings) => {
+      autoLock = settings.autoLock;
+    }).catch(() => {
+      autoLockLoadFailed = true;
+    });
+  }
+
+  const lockQueue = new SaveQueue<'autoLock', AutoLock>({
+    save: (_, minutes) => invoke('set_auto_lock', { minutes }),
+    rollback: (_, saved) => {
+      autoLock = saved;
+      autoLockError = 'Could not save the lock setting.';
+    },
+  });
+
+  function setAutoLock(value: string) {
+    const option = AUTO_LOCK.find(({ minutes }) => String(minutes) === value);
+    if (!option || autoLock === undefined) return;
+    const shown = autoLock;
+    autoLock = option.minutes;
+    autoLockError = '';
+    void lockQueue.set('autoLock', option.minutes, shown);
+  }
+
+  async function closeChangePin(changed: boolean) {
+    changingPin = false;
+    pinChanged = changed;
+    await tick();
+    changePinButton?.focus({ preventScroll: true });
+  }
+
+  function lockNow() {
+    lockError = false;
+    void invoke('lock_now').catch(() => (lockError = true));
+  }
+
   function openStartupSettings() {
     void invoke('open_startup_settings').catch(console.error);
   }
@@ -85,6 +143,8 @@
     if (!open) return;
     untrack(() => {
       if (!startupQueue.busy) startupChangeFailed = false;
+      changingPin = false;
+      pinChanged = false;
       void readStartupRegistration();
     });
   });
@@ -316,6 +376,61 @@
         {/if}
       </section>
 
+      <section aria-labelledby="privacy-heading">
+        <header>
+          <h2 id="privacy-heading">Privacy and security</h2>
+          <p>Asks for your PIN when {APP_NAME} opens, so people using this PC can't read your messages.</p>
+        </header>
+        <div class="group">
+          <div class="row">
+            <div class="text">
+              <span class="label">PIN</span>
+              <p role="status">{pinChanged ? 'PIN changed.' : `You enter it each time ${APP_NAME} is locked.`}</p>
+            </div>
+            <Button bind:ref={changePinButton} variant="secondary" size="sm" disabled={changingPin}
+              onclick={() => { changingPin = true; pinChanged = false; }}>Change PIN</Button>
+          </div>
+          {#if changingPin}
+            <ChangePin done={() => closeChangePin(true)} cancel={() => closeChangePin(false)} />
+          {/if}
+          <div class="row">
+            <div class="text">
+              <span class="label">Lock now</span>
+              <p>Hides every service until you enter your PIN.</p>
+            </div>
+            <Button variant="secondary" size="sm" onclick={lockNow}>Lock now</Button>
+          </div>
+          <div class="row choices-row">
+            <div class="text">
+              <span class="label" id="auto-lock-label">Lock automatically</span>
+              <p id="auto-lock-help">
+                Away means another app is in front, or {APP_NAME} is minimised or in the tray. If you choose a time,
+                {APP_NAME} also locks when you lock Windows.
+              </p>
+            </div>
+            <RadioGroup class="choices" aria-labelledby="auto-lock-label" aria-describedby="auto-lock-help"
+              disabled={autoLock === undefined}
+              bind:value={() => (autoLock === undefined ? '' : String(autoLock)), (value) => setAutoLock(value)}>
+              {#each AUTO_LOCK as { minutes, label } (label)}
+                <span class="choice">
+                  <RadioGroupItem value={String(minutes)} id={`auto-lock-${minutes}`} />
+                  <Label for={`auto-lock-${minutes}`}>{label}</Label>
+                </span>
+              {/each}
+            </RadioGroup>
+          </div>
+        </div>
+        {#if lockError}
+          {@render retry(`Could not lock ${APP_NAME}.`, lockNow)}
+        {/if}
+        {#if autoLockLoadFailed}
+          {@render retry('Could not load the lock setting.', loadAutoLock)}
+        {/if}
+        {#if autoLockError}
+          <p class="message error" role="alert">{autoLockError}</p>
+        {/if}
+      </section>
+
       <section aria-labelledby="services-heading" class="services">
         <header>
           <h2 id="services-heading">Services</h2>
@@ -492,7 +607,21 @@
   }
   .row + .row, .service-row + .service-row { border-top: 1px solid var(--border); }
   .text { min-width: 0; }
-  .text :global(label) { font-size: var(--text-body); font-weight: 500; }
+  .text :global(label), .label { font-size: var(--text-body); font-weight: 500; }
+  /* A question with its answers listed under it. */
+  .choices-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .choices-row :global(.choices) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 6px 16px;
+  }
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+  }
+  .choice :global(label) { font-weight: 400; }
 
   .service-row {
     display: grid;

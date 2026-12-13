@@ -283,10 +283,17 @@ pub async fn conceal(app: &AppHandle) -> Option<Service> {
         set_caption(&shell, None);
         let window = shell.window();
         let _ = app.run_on_main_thread(move || crate::chrome::dismiss_tooltip(&window));
-        // The keyboard must not stay in a hidden page.
+    }
+    // The keyboard must not stay in a hidden page.
+    focus_shell(app);
+    open
+}
+
+/// Gives the shell the keyboard, if oriole is the active window.
+pub fn focus_shell(app: &AppHandle) {
+    if let Some(shell) = app.get_webview("shell") {
         let _ = focus_if_foreground(&shell);
     }
-    open
 }
 
 /// Brings back the popups the lock screen hid. The shell calls this once the
