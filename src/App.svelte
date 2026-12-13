@@ -10,17 +10,20 @@
   import TitleBar from '$lib/components/shell/TitleBar.svelte';
   import Welcome from '$lib/components/shell/Welcome.svelte';
   import Settings from '$lib/components/settings/Settings.svelte';
-  import type { Download, Overlay, Selection, Service, ServiceId } from '$lib/shell';
+  import type { Addon, Download, Overlay, Selection, Service, ServiceId } from '$lib/shell';
   import { railPosition } from '$lib/rail.svelte';
   import { theme } from '$lib/theme.svelte';
   import { updates, type UpdateProgress } from '$lib/updates.svelte';
 
-  type ShellState = { selection: Selection; services: Service[] };
+  type ShellState = { selection: Selection; services: Service[]; addons: Addon[] };
   type UnreadUpdate = { serviceId: ServiceId; count: string | null };
 
   let content: ContentArea | undefined = $state();
   let rail: ServiceRail | undefined = $state();
   let services = $state<Service[]>([]);
+  let addons = $state<Addon[]>([]);
+  // The service added last, whose rail tile appears with a small animation.
+  let added = $state<ServiceId | null>(null);
   let selection = $state<Selection>({ active: null, settingsOpen: false, downloadsOpen: false, error: null });
   // What the title bar names after "oriole", as the Windows caption does.
   let titlePane = $derived(
@@ -55,6 +58,16 @@
     // Newest first, so the first transition is the most recent finish.
     const done = next.find((item) => item.state !== 'saving' && previous.get(item.id) === 'saving');
     if (done) showToast(done);
+  }
+
+  /** An add-on was added or removed. Rust has already dropped a removed service from its selection. */
+  function updateServices(next: Service[]) {
+    const has = (id: ServiceId | null) => next.some((service) => service.id === id);
+    added = next.find((service) => !services.some((old) => old.id === service.id))?.id ?? null;
+    services = next;
+    addons = addons.map((addon) => ({ ...addon, added: has(addon.id) }));
+    if (selection.active && !has(selection.active)) selection = { ...selection, active: null };
+    if (filling && !has(filling)) filling = null;
   }
 
   function showToast(item: Download) {
@@ -100,6 +113,7 @@
     const ready = invoke<ShellState>('shell_state').then((state) => {
       if (disposed) return;
       services = state.services;
+      addons = state.addons;
       selection = state.selection;
     }).catch(() => {
       // The native session survives a reload of the shell, so reloading is a safe retry.
@@ -112,6 +126,10 @@
         await ready;
         const service = services.find((item) => item.id === payload);
         if (!disposed && service) void activate(service);
+      }));
+      track(await shell.listen<Service[]>('services-changed', async ({ payload }) => {
+        await ready;
+        if (!disposed) updateServices(payload);
       }));
       track(await shell.listen<UnreadUpdate>('unread-count', ({ payload }) => {
         if (!disposed) unread[payload.serviceId] = payload.count;
@@ -246,6 +264,7 @@
   <ServiceRail
     bind:this={rail}
     {services}
+    {added}
     active={selection.active}
     opening={opening?.id ?? null}
     {filling}
@@ -268,8 +287,8 @@
       {/if}
     </div>
     <ContentArea bind:this={content}>
-      <Settings open={selection.settingsOpen} {services} />
-      <Downloads open={selection.downloadsOpen} {downloads} {services} />
+      <Settings open={selection.settingsOpen} {services} {addons} />
+      <Downloads open={selection.downloadsOpen} {downloads} {services} {addons} />
       {#if !selection.settingsOpen && !selection.downloadsOpen && !selection.active}
         <Welcome {services} {opening} {filling} select={activate} />
       {/if}

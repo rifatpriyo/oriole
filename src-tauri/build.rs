@@ -6,6 +6,8 @@ fn main() {
             "activate_service",
             "set_settings_open",
             "set_content_bounds",
+            "add_service",
+            "remove_service",
             "set_rail_tooltip",
             "sync_unread",
             "desktop_alerts",

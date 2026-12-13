@@ -17,7 +17,7 @@ use crate::services::Service;
 use crate::trace::link_trace;
 
 const EVENT: &str = "downloads-changed";
-const HISTORY_FILE: &str = "downloads.json";
+pub(crate) const HISTORY_FILE: &str = "downloads.json";
 const HISTORY_LIMIT: usize = 200;
 const NAME_LIMIT: usize = 180;
 const URL_LIMIT: usize = 2048;

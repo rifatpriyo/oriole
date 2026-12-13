@@ -44,7 +44,7 @@ pub fn service_document(service: Service, url: &Url) -> bool {
         Service::WhatsApp => host == "web.whatsapp.com",
         Service::Classroom => host == "classroom.google.com",
         Service::Slack => domain(host, "slack.com"),
-        Service::Teams => service.is_chat_host(host),
+        Service::Teams | Service::Outlook => service.is_app_host(host),
         Service::Messenger => matches!(
             host,
             "www.facebook.com" | "messenger.com" | "www.messenger.com"
@@ -67,6 +67,13 @@ pub fn authentication_page(service: Service, url: &Url) -> bool {
         Service::Teams => matches!(
             host,
             "login.microsoftonline.com" | "login.microsoft.com" | "login.live.com"
+        ),
+        Service::Outlook => matches!(
+            host,
+            "login.microsoftonline.com"
+                | "login.microsoft.com"
+                | "login.live.com"
+                | "account.live.com"
         ),
         Service::Slack => host == "accounts.google.com" || host == "login.microsoftonline.com",
         Service::Messenger => {
@@ -115,6 +122,11 @@ pub fn attachment_host(service: Service, url: &Url) -> bool {
         Service::Slack => matches!(host, "files.slack.com" | "slack-files.com"),
         Service::Gmail => domain(host, "mail-attachment.googleusercontent.com"),
         Service::Messenger => domain(host, "fbcdn.net") || domain(host, "fbsbx.com"),
+        // Attachments come from regional hosts such as
+        // attachments.office.net and attachment.outlook.live.net.
+        Service::Outlook => {
+            domain(host, "attachments.office.net") || domain(host, "attachment.outlook.live.net")
+        }
         _ => false,
     }
 }
@@ -257,6 +269,36 @@ mod tests {
             true
         )
         .is_some());
+    }
+
+    #[test]
+    fn outlook_keeps_its_hosts_and_sign_in_and_sends_other_links_out() {
+        let outlook = Service::Outlook;
+        let inbox = Url::parse("https://outlook.live.com/mail/0/").unwrap();
+        for url in [
+            "https://outlook.office.com/mail/inbox",
+            "https://outlook.office365.com/mail/",
+            "https://outlook.cloud.microsoft/mail/",
+            "https://login.live.com/login.srf",
+            "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+            "https://account.live.com/password/reset",
+            "https://attachments.office.net/owa/a/service.svc/s/GetFileAttachment",
+        ] {
+            assert!(
+                BrowserLink::from_activation(outlook, Some(&inbox), url, true).is_none(),
+                "{url}"
+            );
+        }
+        for url in [
+            "https://example.com/",
+            "https://outlook.live.com.example.com/mail/",
+            "https://www.office.com/",
+        ] {
+            assert!(
+                BrowserLink::from_activation(outlook, Some(&inbox), url, true).is_some(),
+                "{url}"
+            );
+        }
     }
 
     #[test]

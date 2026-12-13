@@ -9,6 +9,8 @@
     "allow-activate-service",
     "allow-set-settings-open",
     "allow-set-content-bounds",
+    "allow-add-service",
+    "allow-remove-service",
     "allow-set-rail-tooltip",
     "allow-sync-unread",
     "allow-desktop-alerts",

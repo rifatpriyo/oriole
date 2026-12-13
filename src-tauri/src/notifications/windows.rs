@@ -91,8 +91,12 @@ impl Drop for Registration {
 // the alert switch decides whether a banner appears. Granting up front keeps
 // `Notification.permission` at "granted" for pages that never ask; the request
 // handler covers the other hosts a work chat runs on.
-unsafe fn allow_notifications(core: &ICoreWebView2_24, service: Service) -> Result<i64> {
-    if let Ok(origin) = Url::parse(service.spec().url) {
+unsafe fn allow_notifications(
+    core: &ICoreWebView2_24,
+    service: Service,
+    start: &str,
+) -> Result<i64> {
+    if let Ok(origin) = Url::parse(start) {
         let origin = origin.origin().ascii_serialization();
         if let Ok(profile) = core
             .Profile()
@@ -130,6 +134,7 @@ unsafe fn allow_notifications(core: &ICoreWebView2_24, service: Service) -> Resu
 
 pub(super) fn attach(view: &Webview, service: Service) {
     let app = view.app_handle().clone();
+    let start = crate::addons::start_url(&app, service);
     let _ = view.with_webview(move |platform| {
         if HANDLERS.with_borrow(|handlers| handlers.contains_key(&service)) {
             return;
@@ -198,7 +203,7 @@ pub(super) fn attach(view: &Webview, service: Service) {
                     }));
                 core.add_NotificationReceived(&callback, &mut token)?;
                 let permission = if service.supports_preferences() {
-                    allow_notifications(&core, service).unwrap_or(0)
+                    allow_notifications(&core, service, start).unwrap_or(0)
                 } else {
                     0
                 };
@@ -248,6 +253,7 @@ fn chat_focus(container: HWND) -> ChatFocus {
 }
 
 struct ActiveToast {
+    service: Service,
     page: ICoreWebView2Notification,
     toast: ToastNotification,
     notifier: ToastNotifier,
@@ -323,6 +329,7 @@ fn show_toast(
     let toast = ToastNotification::CreateToastNotification(&xml)?;
     let id = NEXT_TOAST.fetch_add(1, Ordering::Relaxed);
     let mut entry = ActiveToast {
+        service,
         page: page.clone(),
         toast: toast.clone(),
         notifier: notifier.clone(),
@@ -387,6 +394,23 @@ fn show_toast(
     }
     let _ = unsafe { page.ReportShown() };
     Ok(())
+}
+
+/// Takes down one service's toasts and stops listening to its page.
+pub(super) fn detach(service: Service) {
+    let toasts: Vec<_> = TOASTS.with_borrow_mut(|toasts| {
+        let ids: Vec<u64> = toasts
+            .iter()
+            .filter(|(_, entry)| entry.service == service)
+            .map(|(id, _)| *id)
+            .collect();
+        ids.iter().filter_map(|id| toasts.remove(id)).collect()
+    });
+    for entry in toasts {
+        let _ = entry.notifier.Hide(&entry.toast);
+    }
+    let handler = HANDLERS.with_borrow_mut(|handlers| handlers.remove(&service));
+    drop(handler);
 }
 
 pub(super) fn detach_all() {

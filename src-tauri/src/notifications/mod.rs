@@ -58,6 +58,7 @@ fn service_icon(service: Service) -> &'static [u8] {
         Service::Teams => include_bytes!("../../icons/services/teams.png"),
         Service::Messenger => include_bytes!("../../icons/services/messenger.png"),
         Service::Gmail => include_bytes!("../../icons/services/gmail.png"),
+        Service::Outlook => include_bytes!("../../icons/services/outlook.png"),
     }
 }
 
@@ -153,6 +154,7 @@ pub fn set_desktop_alert(
     if !service_id.supports_preferences() {
         return Err("Choose a service that supports desktop alerts.".into());
     }
+    crate::addons::require(&app, service_id)?;
     let path = settings::path(&app, SETTINGS_FILE)?;
     let mut preferences = state.0.lock().expect("desktop alert settings");
     let mut updated = preferences.clone();
@@ -168,11 +170,11 @@ fn trusted_origin(service: Service, origin: &str) -> bool {
         return false;
     };
     let expected = Url::parse(spec.url).expect("trusted service URL");
-    let trusted_host = if service.is_work_chat() {
+    let trusted_host = if service.is_work_chat() || service == Service::Outlook {
         origin.port().is_none()
             && origin
                 .host_str()
-                .is_some_and(|host| service.is_chat_host(host))
+                .is_some_and(|host| service.is_app_host(host))
     } else {
         origin.origin() == expected.origin()
     };
@@ -202,7 +204,7 @@ fn route(
     {
         return None;
     }
-    let body = if service == Service::Gmail {
+    let body = if service.is_mail() {
         "New email"
     } else {
         "New message"
@@ -300,7 +302,7 @@ fn toast_xml(service: Service, banner: &Banner, icon: Option<&Path>, silent: boo
         .unwrap_or_default();
     let audio = if silent {
         r#"<audio silent="true"/>"#
-    } else if service == Service::Gmail {
+    } else if service.is_mail() {
         r#"<audio src="ms-winsoundevent:Notification.Mail"/>"#
     } else {
         r#"<audio src="ms-winsoundevent:Notification.IM"/>"#
@@ -332,6 +334,15 @@ pub fn attach(webview: &Webview, service: Service) {
     windows::attach(webview, service);
     #[cfg(not(windows))]
     let _ = (webview, service);
+}
+
+/// Lets go of a service's page before its view closes, so adding the service
+/// again can attach to the new one. Runs on the main thread.
+pub fn detach(service: Service) {
+    #[cfg(windows)]
+    windows::detach(service);
+    #[cfg(not(windows))]
+    let _ = service;
 }
 
 pub fn detach_all() {
@@ -378,6 +389,21 @@ mod tests {
             Service::Teams,
             "https://teams.cloud.microsoft.example.test"
         ));
+    }
+
+    #[test]
+    fn outlook_alerts_come_from_any_of_its_hosts_and_say_new_email() {
+        for origin in [
+            "https://outlook.live.com",
+            "https://outlook.office.com",
+            "https://outlook.cloud.microsoft",
+        ] {
+            assert_eq!(
+                route(Service::Outlook, origin, true, false, false, None),
+                Some(("Outlook", "New email"))
+            );
+        }
+        assert!(!trusted_origin(Service::Outlook, "https://login.live.com"));
     }
 
     #[test]

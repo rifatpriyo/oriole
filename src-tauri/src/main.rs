@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod activation;
+mod addons;
 mod appearance;
 mod brand;
 mod chrome;
@@ -11,6 +12,7 @@ mod links;
 mod migrate;
 mod notifications;
 mod profile;
+mod reset;
 mod services;
 mod settings;
 mod startup;
@@ -48,12 +50,17 @@ fn main() {
         .manage(downloads::Downloads::default())
         .manage(appearance::Appearance::default())
         .manage(updates::Updates::default())
+        .manage(addons::Addons::default())
+        .manage(reset::Reset::default())
         .setup(move |app| {
             // Data from before the rename moves before anything creates Oriole's folders, so
             // the shell window is built here rather than from the config.
             if !migrate::run(app) {
                 std::process::exit(0);
             }
+            // Old sign-ins go before any webview exists to lock or use them.
+            reset::run(app.handle());
+            addons::setup(app.handle());
             updates::setup(app.handle())?;
             let shell = app
                 .config()
@@ -86,6 +93,8 @@ fn main() {
             webviews::set_settings_open,
             webviews::set_downloads_open,
             webviews::set_content_bounds,
+            addons::add_service,
+            addons::remove_service,
             chrome::set_rail_tooltip,
             unread::sync_unread,
             notifications::desktop_alerts,

@@ -16,11 +16,11 @@
   import * as Empty from '$lib/components/ui/empty';
   import * as Item from '$lib/components/ui/item';
   import ProgressRing from '$lib/components/brand/ProgressRing.svelte';
-  import { serviceIcon, type Download, type Service } from '$lib/shell';
+  import { serviceIcon, type Addon, type Download, type Service } from '$lib/shell';
   import { fileIcon, fullTime, groupByDay, relativeTime } from './downloadInfo';
   import FileName from './FileName.svelte';
 
-  let { open, downloads, services }: { open: boolean; downloads: Download[]; services: Service[] } = $props();
+  let { open, downloads, services, addons }: { open: boolean; downloads: Download[]; services: Service[]; addons: Addon[] } = $props();
   let heading: HTMLHeadingElement | undefined = $state();
   let error = $state('');
   let now = $state(Date.now());
@@ -45,7 +45,8 @@
   });
 
   function serviceName(item: Download) {
-    return services.find((service) => service.id === item.serviceId)?.name ?? item.serviceId;
+    // A file can outlive its service: an add-on may have been removed since.
+    return [...services, ...addons].find((service) => service.id === item.serviceId)?.name ?? item.serviceId;
   }
 
   async function run(command: string, args: Record<string, unknown> = {}) {

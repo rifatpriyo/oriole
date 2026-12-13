@@ -5,16 +5,19 @@
   import { fade } from 'svelte/transition';
   import { APP_NAME } from '$lib/brand';
   import ProgressRing from '$lib/components/brand/ProgressRing.svelte';
+  import { easeOut, reducedMotion } from '$lib/motion';
   import { railPosition } from '$lib/rail.svelte';
   import type { Service, ServiceId } from '$lib/shell';
   import { tooltipDelay } from '$lib/tooltipDelay';
   import ServiceIconFill from './ServiceIconFill.svelte';
 
   let {
-    services, active, opening, filling, unread, settingsOpen, downloadsOpen, activeDownloads,
+    services, added = null, active, opening, filling, unread, settingsOpen, downloadsOpen, activeDownloads,
     select, filled, toggleSettings, toggleDownloads,
   }: {
     services: Service[];
+    /** A service that was just added, whose tile appears with a small animation. */
+    added?: ServiceId | null;
     active: ServiceId | null;
     opening: ServiceId | null;
     /** The service whose icon is filling with colour. It can outlast opening. */
@@ -28,6 +31,16 @@
     toggleSettings: () => void;
     toggleDownloads: () => void;
   } = $props();
+
+  /** A newly added tile fades in and grows from 90 %. Every other tile is there at once. */
+  function appear(_: Element, id: ServiceId) {
+    if (id !== added) return { duration: 0 };
+    return {
+      duration: 160,
+      easing: easeOut,
+      css: (t: number) => `opacity: ${t};${reducedMotion() ? '' : ` transform: scale(${0.9 + 0.1 * t});`}`,
+    };
+  }
 
   let downloadsLabel = $derived.by(() => {
     const action = downloadsOpen ? 'Close Downloads' : 'Downloads';
@@ -160,6 +173,7 @@
       <button
         type="button"
         class="tile"
+        in:appear={service.id}
         aria-current={!settingsOpen && !downloadsOpen && active === service.id ? 'true' : undefined}
         aria-busy={opening === service.id}
         aria-label={badge ? `${service.name}, ${badgeText(badge) ? `${badge} unread` : 'unread messages'}` : service.name}

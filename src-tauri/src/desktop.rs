@@ -241,6 +241,7 @@ pub fn set_preload_chat(
     if !service_id.supports_preferences() {
         return Err("Choose a service that supports preloading.".into());
     }
+    crate::addons::require(&app, service_id)?;
     let mut preferences = state.preferences.lock().expect("window settings");
     let mut updated = preferences.clone();
     if enabled {
@@ -255,12 +256,14 @@ pub fn set_preload_chat(
 }
 
 pub fn preload_startup_chats(app: &AppHandle) {
-    let chats = app
+    let mut chats = app
         .state::<Desktop>()
         .preferences
         .lock()
         .expect("window settings")
         .startup_chats();
+    // The file keeps the choice for a removed add-on, for if it is added again.
+    chats.retain(|&service| crate::addons::enabled(app, service));
     if !chats.is_empty() {
         webviews::preload(app, chats);
     }
@@ -415,6 +418,7 @@ mod tests {
         for (json, service) in [
             (r#"{"preloadChats":["messenger"]}"#, Service::Messenger),
             (r#"{"preloadChats":["gmail"]}"#, Service::Gmail),
+            (r#"{"preloadChats":["outlook"]}"#, Service::Outlook),
         ] {
             let settings: WindowSettings = serde_json::from_str(json).unwrap();
             assert_eq!(settings.startup_chats(), [service]);

@@ -65,6 +65,14 @@ impl Activation {
         })
     }
 
+    /// A service left the sidebar. If it was the selected one, nothing is now,
+    /// and the start screen shows. Request ids stay as they are.
+    pub fn forget(&mut self, service: Service) {
+        if self.active == Some(service) {
+            self.active = None;
+        }
+    }
+
     /// Opens `overlay`, or closes it if it is the open one. Closing an overlay
     /// that is not open leaves the current one in place.
     pub fn set_overlay(
@@ -269,6 +277,27 @@ mod tests {
         let opened = activation.finish(4, Discord, |_| Ok(()));
         assert!(!opened.settings_open);
         assert_eq!(opened.active, Some(Discord));
+    }
+
+    #[test]
+    fn removing_the_active_service_returns_to_the_start_screen() {
+        let mut activation = Activation::default();
+        activation.request(1);
+        activation.finish(1, Service::Messenger, |_| Ok(()));
+        activation.set_settings(2, true, |_| Ok(()));
+        activation.forget(Telegram);
+        assert_eq!(activation.active, Some(Service::Messenger));
+        activation.forget(Service::Messenger);
+        let closed = activation.set_settings(3, false, |active| {
+            assert_eq!(active, None);
+            Ok(())
+        });
+        assert!(closed.active.is_none() && !closed.settings_open);
+        activation.request(4);
+        assert_eq!(
+            activation.finish(4, Telegram, |_| Ok(())).active,
+            Some(Telegram)
+        );
     }
 
     #[test]

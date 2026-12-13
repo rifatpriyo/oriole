@@ -1,15 +1,17 @@
 <script lang="ts">
   import { getVersion } from '@tauri-apps/api/app';
   import { invoke } from '@tauri-apps/api/core';
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { APP_NAME, TAGLINE } from '$lib/brand';
   import { Button } from '$lib/components/ui/button';
   import { Label } from '$lib/components/ui/label';
   import { Switch } from '$lib/components/ui/switch';
   import { SaveQueue } from '$lib/saveQueue';
-  import { serviceIcon, type ConfigurableServiceId, type Service } from '$lib/shell';
+  import { serviceIcon, type Addon, type ConfigurableServiceId, type Service } from '$lib/shell';
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
+  import MoreServices from './MoreServices.svelte';
   import RailPositionPicker from './RailPositionPicker.svelte';
+  import RemoveService from './RemoveService.svelte';
   import ThemePicker from './ThemePicker.svelte';
   import UpdateCheck from './UpdateCheck.svelte';
 
@@ -17,7 +19,7 @@
   type TraySettings = { closeToTray: boolean; trayAvailable: boolean; preloadChats: ConfigurableServiceId[]; taskbarDot: boolean };
   type StartupRegistration = { enabled: boolean | null; error: string | null };
 
-  let { open, services }: { open: boolean; services: Service[] } = $props();
+  let { open, services, addons }: { open: boolean; services: Service[]; addons: Addon[] } = $props();
   let heading: HTMLHeadingElement | undefined = $state();
   let alerts = $state<AlertSettings>({});
   let loadingAlerts = $state(true);
@@ -200,6 +202,28 @@
     void startupQueue.set('startup', enabled, shown);
   }
 
+  // Taking an add-on out of the sidebar. Rust tells the shell, which drops the row.
+  let confirming = $state<ConfigurableServiceId | null>(null);
+  let removing = $state(false);
+  let removeError = $state<{ message: string; retry: () => void } | null>(null);
+  let moreServices: MoreServices | undefined = $state();
+
+  async function removeService(serviceId: ConfigurableServiceId, signOut: boolean) {
+    if (removing) return;
+    removing = true;
+    removeError = null;
+    try {
+      await invoke('remove_service', { serviceId, signOut });
+      confirming = null;
+      await tick();
+      moreServices?.focus();
+    } catch (cause) {
+      removeError = { message: String(cause), retry: () => void removeService(serviceId, signOut) };
+    } finally {
+      removing = false;
+    }
+  }
+
   async function readStartupRegistration() {
     if (startupQueue.busy) return;
     let next: StartupRegistration;
@@ -309,6 +333,12 @@
               <span class="service-name">
                 <img src={serviceIcon(id)} alt="" width="20" height="20" />
                 {service.name}
+                {#if addons.some((addon) => addon.id === id) && confirming !== id}
+                  <span class="remove">
+                    <Button variant="ghost" size="xs" aria-label={`Remove ${service.name}`} disabled={removing}
+                      onclick={() => { confirming = id; removeError = null; }}>Remove</Button>
+                  </span>
+                {/if}
               </span>
               <span class="service-option">
                 <span class="option-label" aria-hidden="true">Load at sign-in</span>
@@ -322,9 +352,16 @@
                   bind:checked={() => !!alerts[id], (value) => setDesktopAlert(id, value)}
                   disabled={loadingAlerts} />
               </span>
+              {#if confirming === id}
+                <RemoveService name={service.name} busy={removing}
+                  remove={(signOut) => removeService(id, signOut)} cancel={() => (confirming = null)} />
+              {/if}
             </div>
           {/each}
         </div>
+        {#if removeError}
+          {@render retry(removeError.message, removeError.retry)}
+        {/if}
         {#if preloadError}
           <p class="message error" role="alert">{preloadError}</p>
         {/if}
@@ -358,6 +395,7 @@
         {#if unconfigurable.length}
           <p class="message">{unconfigurable.join(' and ')} has no options yet.</p>
         {/if}
+        <MoreServices {addons} bind:this={moreServices} />
       </section>
 
       <section aria-labelledby="about-heading">
@@ -480,6 +518,7 @@
     min-width: 0;
   }
   .service-name img { flex: none; width: 20px; height: 20px; }
+  .remove { margin-inline-start: auto; color: var(--muted-foreground); font-weight: 400; }
   .service-option {
     display: flex;
     align-items: center;

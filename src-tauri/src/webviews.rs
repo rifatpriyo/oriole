@@ -71,29 +71,24 @@ impl ContentBounds {
 }
 
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ShellService {
-    id: Service,
-    name: &'static str,
-    supports_preferences: bool,
-}
-
-#[derive(Serialize)]
 pub struct ShellState {
     selection: ActivationResult,
-    services: [ShellService; Service::ALL.len()],
+    /// The services in the sidebar, in order.
+    services: Vec<crate::addons::ShellService>,
+    /// Every add-on, for Settings.
+    addons: Vec<crate::addons::Addon>,
 }
 
 #[tauri::command]
-pub async fn shell_state(views: State<'_, ServiceViews>) -> Result<ShellState, String> {
+pub async fn shell_state(
+    app: AppHandle,
+    views: State<'_, ServiceViews>,
+) -> Result<ShellState, String> {
     let session = views.session.lock().await;
     Ok(ShellState {
         selection: session.activation.current(),
-        services: Service::ALL.map(|id| ShellService {
-            id,
-            name: id.spec().name,
-            supports_preferences: id.supports_preferences(),
-        }),
+        services: crate::addons::shown(&app),
+        addons: crate::addons::list(&app),
     })
 }
 
@@ -105,6 +100,7 @@ pub async fn is_service_loaded(
     views: State<'_, ServiceViews>,
     service_id: Service,
 ) -> Result<bool, String> {
+    crate::addons::require(&app, service_id)?;
     let session = views.session.lock().await;
     Ok(session.creating != Some(service_id) && app.get_webview(service_id.spec().label).is_some())
 }
@@ -119,6 +115,7 @@ pub async fn activate_service(
     bounds: ContentBounds,
 ) -> Result<ActivationResult, String> {
     let app = shell.app_handle();
+    crate::addons::require(app, service_id)?;
     let (service, ready_view, measured_bounds) = {
         let mut session = views.session.lock().await;
         let bounds = session.update_bounds(bounds)?;
@@ -150,6 +147,8 @@ pub async fn activate_service(
         .finish(request_id, service_id, |previous| {
             let previous = service_view(app, previous);
             let result = loaded.and_then(|webview| {
+                // It may have been removed while it was opening.
+                crate::addons::require(app, service_id)?;
                 let previous_to_hide = previous
                     .as_ref()
                     .filter(|view| !overlay_open && view.label() != webview.label());
@@ -269,6 +268,45 @@ pub fn preload(app: &AppHandle, chats: Vec<Service>) {
     });
 }
 
+/// Closes a removed service's page and popups, and forgets that it was open.
+pub async fn forget(app: &AppHandle, service_id: Service) {
+    let views = app.state::<ServiceViews>();
+    // A page that is still being made exists by the time this lock is free, and
+    // ensure_loaded makes no new one for a service that isn't in the sidebar.
+    let _opening = views.opening.lock().await;
+    views.session.lock().await.activation.forget(service_id);
+    let label = service_id.spec().label;
+    let (done, closed) = std::sync::mpsc::channel();
+    let handle = app.clone();
+    let queued = app.run_on_main_thread(move || {
+        // WebView2 objects must be let go before the view that owns them.
+        crate::notifications::detach(service_id);
+        for (popup, window) in handle.webview_windows() {
+            if popup_of(&popup, label) {
+                let _ = window.destroy();
+            }
+        }
+        if let Some(view) = handle.get_webview(label) {
+            let _ = view.close();
+        }
+        let _ = done.send(());
+    });
+    if queued.is_ok() {
+        let _ = tauri::async_runtime::spawn_blocking(move || {
+            closed.recv_timeout(Duration::from_secs(5))
+        })
+        .await;
+    }
+    crate::unread::forget(app, service_id);
+}
+
+/// Whether `label` is a popup that belongs to the service view `owner`.
+fn popup_of(label: &str, owner: &str) -> bool {
+    label
+        .strip_prefix(owner)
+        .is_some_and(|rest| rest.starts_with("-popup-"))
+}
+
 async fn load_service(
     shell: &Webview,
     views: &ServiceViews,
@@ -312,17 +350,18 @@ fn ensure_loaded(
     if let Some(existing) = app.get_webview(service.label) {
         return Ok(existing);
     }
+    crate::addons::require(app, service_id)?;
 
-    let data_directory = app
+    let local_data = app
         .path()
         .app_local_data_dir()
-        .map_err(|error| format!("Could not locate local app data. {error}"))?
-        .join(service.profile_path());
+        .map_err(|error| format!("Could not locate local app data. {error}"))?;
+    crate::reset::ready_to_open(app, &local_data, service_id)?;
+    let data_directory = local_data.join(service.profile_path());
     std::fs::create_dir_all(&data_directory)
         .map_err(|error| format!("Could not create the {} profile. {error}", service.name))?;
 
-    let url = service
-        .url
+    let url = crate::addons::start_url(app, service_id)
         .parse()
         .map_err(|error| format!("Could not parse the {} URL. {error}", service.name))?;
     #[cfg(windows)]
@@ -866,6 +905,14 @@ mod tests {
         ] {
             assert!(!work_navigation(&Url::parse(address).unwrap()), "{address}");
         }
+    }
+
+    #[test]
+    fn a_popup_belongs_to_the_service_in_its_label() {
+        assert!(popup_of("svc-messenger-popup-3", "svc-messenger"));
+        assert!(!popup_of("svc-messenger", "svc-messenger"));
+        assert!(!popup_of("svc-gmail-popup-3", "svc-messenger"));
+        assert!(!popup_of("shell", "svc-messenger"));
     }
 
     #[test]

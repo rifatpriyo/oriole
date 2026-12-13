@@ -1,4 +1,8 @@
-export type ServiceId = 'telegram' | 'discord' | 'whatsapp' | 'classroom' | 'slack' | 'teams' | 'messenger' | 'gmail';
+export type ServiceId = 'telegram' | 'discord' | 'whatsapp' | 'classroom' | 'slack' | 'teams' | 'messenger' | 'gmail' | 'outlook';
+/** Services that are only in the app once someone adds them. */
+export type AddonId = Extract<ServiceId, 'messenger' | 'outlook'>;
+export type Addon = { id: AddonId; name: string; added: boolean };
+export type OutlookAccount = 'personal' | 'work';
 export type ConfigurableServiceId = Exclude<ServiceId, 'classroom'>;
 
 export type Service =
