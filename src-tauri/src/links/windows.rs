@@ -27,7 +27,7 @@ use super::{
 };
 use crate::services::Service;
 use crate::trace::{link_trace, shown, shown_opt};
-use crate::webviews::after_callback;
+use crate::webviews::{after_callback, show_popup};
 
 const BLANK: &str = "about:blank";
 
@@ -286,8 +286,7 @@ fn update_popup(app: &AppHandle, label: &str, show: bool) {
     after_callback(app, move |app| {
         if let Some(window) = app.get_webview_window(&label) {
             if show {
-                let _ = window.show();
-                let _ = window.set_focus();
+                show_popup(app, &window);
             } else {
                 let _ = window.close();
             }

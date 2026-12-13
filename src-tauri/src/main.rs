@@ -5,10 +5,12 @@ mod addons;
 mod appearance;
 mod brand;
 mod chrome;
+mod clock;
 mod desktop;
 mod downloads;
 mod focus;
 mod links;
+mod lock;
 mod migrate;
 mod notifications;
 mod profile;
@@ -21,6 +23,8 @@ mod trace;
 mod unread;
 mod updates;
 mod webviews;
+
+use tauri::Manager;
 
 fn main() {
     let minimized = startup::minimized_launch(std::env::args_os());
@@ -52,6 +56,7 @@ fn main() {
         .manage(updates::Updates::default())
         .manage(addons::Addons::default())
         .manage(reset::Reset::default())
+        .manage(lock::Lock::default())
         .setup(move |app| {
             // Data from before the rename moves before anything creates Oriole's folders, so
             // the shell window is built here rather than from the config.
@@ -59,8 +64,12 @@ fn main() {
                 std::process::exit(0);
             }
             // Old sign-ins go before any webview exists to lock or use them.
-            reset::run(app.handle());
+            let reset = reset::run(app.handle());
+            if reset {
+                app.state::<startup::LaunchState>().show();
+            }
             addons::setup(app.handle());
+            lock::setup(app.handle());
             updates::setup(app.handle())?;
             let shell = app
                 .config()
@@ -78,9 +87,10 @@ fn main() {
             downloads::setup(app.handle());
             focus::watch(app.handle());
             taskbar::watch(app.handle());
+            lock::watch(app.handle());
             let tray_available = desktop::setup(app);
             startup::ready(app.handle(), tray_available);
-            if minimized && tray_available {
+            if minimized && tray_available && !reset {
                 desktop::preload_startup_chats(app.handle());
             }
             Ok(())
@@ -93,6 +103,15 @@ fn main() {
             webviews::set_settings_open,
             webviews::set_downloads_open,
             webviews::set_content_bounds,
+            webviews::reveal_after_unlock,
+            lock::lock_state,
+            lock::set_pin,
+            lock::unlock,
+            lock::lock_now,
+            lock::verify_current_pin,
+            lock::reset_pin_and_sign_out,
+            lock::lock_settings,
+            lock::set_auto_lock,
             addons::add_service,
             addons::remove_service,
             chrome::set_rail_tooltip,

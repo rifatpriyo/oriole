@@ -303,7 +303,9 @@ fn show_toast(
         return Ok(());
     }
     // Without previews, only the service's name and a generic body reach Windows.
-    let preview = app.state::<Previews>().shown().then(|| unsafe {
+    // While oriole is locked there is never a preview.
+    let previews = app.state::<Previews>().shown() && !crate::lock::is_locked(app);
+    let preview = previews.then(|| unsafe {
         let (mut sender, mut text) = (PWSTR::null(), PWSTR::null());
         let _ = page.Title(&mut sender);
         let _ = page.Body(&mut text);

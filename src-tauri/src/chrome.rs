@@ -1,5 +1,5 @@
 use serde::Deserialize;
-use tauri::Window;
+use tauri::{Manager, Window};
 
 /// The side of its tile a tooltip opens on, always toward the content.
 #[derive(Clone, Copy, Deserialize)]
@@ -27,8 +27,10 @@ pub fn set_rail_tooltip(window: Window, tooltip: Option<Tooltip>) {
     if window.label() != "shell" {
         return;
     }
+    let locked = crate::lock::is_locked(window.app_handle());
     if let Some(tooltip) = tooltip.filter(|tip| {
-        !tip.text.is_empty()
+        !locked
+            && !tip.text.is_empty()
             && tip.text.len() <= 64
             && [tip.left, tip.top, tip.right, tip.bottom]
                 .into_iter()

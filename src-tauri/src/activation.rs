@@ -17,6 +17,8 @@ pub enum Overlay {
 #[derive(Default)]
 pub struct Activation {
     latest_request: u64,
+    /// Requests up to this id were dropped when oriole locked.
+    dropped: u64,
     pub active: Option<Service>,
     pub overlay: Option<Overlay>,
 }
@@ -65,6 +67,14 @@ impl Activation {
         })
     }
 
+    /// oriole is locking: nothing stays selected, and a service that is still
+    /// opening must not appear later. Returns what was open, behind a pane or not.
+    pub fn suspend(&mut self) -> Option<Service> {
+        self.dropped = self.latest_request;
+        self.overlay = None;
+        self.active.take()
+    }
+
     /// A service left the sidebar. If it was the selected one, nothing is now,
     /// and the start screen shows. Request ids stay as they are.
     pub fn forget(&mut self, service: Service) {
@@ -111,7 +121,7 @@ impl Activation {
         show: impl FnOnce(Option<Service>) -> Result<(), String>,
     ) -> ActivationResult {
         // A newer click may have arrived while creating this child.
-        if request_id != self.latest_request {
+        if request_id != self.latest_request || request_id <= self.dropped {
             return self.current();
         }
 
@@ -277,6 +287,29 @@ mod tests {
         let opened = activation.finish(4, Discord, |_| Ok(()));
         assert!(!opened.settings_open);
         assert_eq!(opened.active, Some(Discord));
+    }
+
+    #[test]
+    fn locking_clears_the_selection_and_drops_a_service_that_was_still_opening() {
+        let mut activation = Activation::default();
+        activation.request(1);
+        activation.finish(1, Telegram, |_| Ok(()));
+        activation.set_settings(2, true, |_| Ok(()));
+        activation.request(3);
+        // A pane was open, but the service behind it is what comes back.
+        assert_eq!(activation.suspend(), Some(Telegram));
+        let late = activation.finish(3, Discord, |_| panic!("shown after locking"));
+        assert!(late.active.is_none() && !late.settings_open && late.error.is_none());
+
+        // The next request needs no special id.
+        assert!(activation.request(4));
+        let back = activation.finish(4, Telegram, |previous| {
+            assert_eq!(previous, None);
+            Ok(())
+        });
+        assert_eq!(back.active, Some(Telegram));
+        assert_eq!(activation.suspend(), Some(Telegram));
+        assert_eq!(activation.suspend(), None);
     }
 
     #[test]

@@ -505,6 +505,7 @@ pub fn open_download(
     downloads: State<'_, Downloads>,
     id: String,
 ) -> Result<(), String> {
+    crate::lock::require_unlocked(&app)?;
     let (path, executable) = saved_file(&downloads, &id)?;
     let opener = app.opener();
     if executable {
@@ -521,6 +522,7 @@ pub fn reveal_download(
     downloads: State<'_, Downloads>,
     id: String,
 ) -> Result<(), String> {
+    crate::lock::require_unlocked(&app)?;
     let (path, _) = saved_file(&downloads, &id)?;
     app.opener()
         .reveal_item_in_dir(&path)

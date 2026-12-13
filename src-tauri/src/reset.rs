@@ -25,7 +25,6 @@ use crate::{services::Service, settings};
 
 const FILE: &str = "reset-pending.json";
 const PROFILES: &str = "profiles";
-const PIN_FILE: &str = "pin.json";
 const RETRY: Duration = Duration::from_millis(250);
 /// After a restart the old WebView2 processes may need a few seconds to exit.
 const ROUNDS: u32 = 24;
@@ -165,7 +164,7 @@ pub fn run(app: &AppHandle) -> bool {
         }
         // Without this the next launch would reset a PIN that was just made. If
         // the old PIN can't be deleted, the whole reset has to run again.
-        pending.everything = settings::path(app, PIN_FILE)
+        pending.everything = settings::path(app, crate::lock::FILE)
             .and_then(|path| remove_file(&path).map_err(|error| error.to_string()))
             .is_err();
     }

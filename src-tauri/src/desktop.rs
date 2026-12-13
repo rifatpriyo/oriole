@@ -13,7 +13,7 @@ use tauri::{
     App, AppHandle, Manager, State, Window, WindowEvent,
 };
 
-use crate::{notifications, services::Service, settings, taskbar, updates, webviews};
+use crate::{lock, notifications, services::Service, settings, taskbar, updates, webviews};
 
 const TRAY_ID: &str = "oriole";
 const SETTINGS_FILE: &str = "window-settings.json";
@@ -76,7 +76,7 @@ pub fn setup(app: &App) -> bool {
     }
 }
 
-fn create_tray(app: &App) -> tauri::Result<()> {
+fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let name = crate::brand::name(app);
     let show = MenuItem::with_id(
         app,
@@ -92,8 +92,33 @@ fn create_tray(app: &App) -> tauri::Result<()> {
         true,
         None::<&str>,
     )?;
+    let lock_item = MenuItem::with_id(
+        app,
+        "lock",
+        format!("Lock {name}"),
+        lock::can_lock(app),
+        None::<&str>,
+    )?;
     let quit_item = MenuItem::with_id(app, "quit", format!("Quit {name}"), true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&show, &check, &quit_item])?;
+    Menu::with_items(app, &[&show, &lock_item, &check, &quit_item])
+}
+
+/// Rebuilds the tray menu after something it shows has changed. Waits for the
+/// current callback, which may be a click in the menu being replaced.
+pub fn refresh_tray(app: &AppHandle) {
+    webviews::after_callback(app, |app| {
+        let Some(tray) = app.tray_by_id(TRAY_ID) else {
+            return;
+        };
+        if let Err(error) = tray_menu(app).and_then(|menu| tray.set_menu(Some(menu))) {
+            crate::trace::link_trace!("tray menu failed: {error}");
+        }
+    });
+}
+
+fn create_tray(app: &App) -> tauri::Result<()> {
+    let name = crate::brand::name(app);
+    let menu = tray_menu(app.handle())?;
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(tray_icon(app.handle())?)
         .tooltip(name)
@@ -108,6 +133,7 @@ fn create_tray(app: &App) -> tauri::Result<()> {
                     updates::open_check(app);
                 }
             }
+            "lock" => lock::engage_soon(app),
             "quit" => quit(app),
             _ => {}
         })

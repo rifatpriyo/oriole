@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Muntahi Safwan. See LICENSE-CLOISTER.
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -20,6 +21,16 @@ static NEXT_POPUP: AtomicU64 = AtomicU64::new(1);
 pub struct ServiceViews {
     opening: Mutex<()>,
     session: Mutex<Session>,
+    /// Popups kept out of sight while oriole is locked, to show again after.
+    held_popups: std::sync::Mutex<HashSet<String>>,
+}
+
+impl ServiceViews {
+    fn held_popups(&self) -> std::sync::MutexGuard<'_, HashSet<String>> {
+        self.held_popups
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
 }
 
 #[derive(Default)]
@@ -115,6 +126,7 @@ pub async fn activate_service(
     bounds: ContentBounds,
 ) -> Result<ActivationResult, String> {
     let app = shell.app_handle();
+    crate::lock::require_unlocked(app)?;
     crate::addons::require(app, service_id)?;
     let (service, ready_view, measured_bounds) = {
         let mut session = views.session.lock().await;
@@ -147,7 +159,8 @@ pub async fn activate_service(
         .finish(request_id, service_id, |previous| {
             let previous = service_view(app, previous);
             let result = loaded.and_then(|webview| {
-                // It may have been removed while it was opening.
+                // oriole may have locked, or the service been removed, while it was opening.
+                crate::lock::require_unlocked(app)?;
                 crate::addons::require(app, service_id)?;
                 let previous_to_hide = previous
                     .as_ref()
@@ -157,7 +170,7 @@ pub async fn activate_service(
             });
             if result.is_ok() {
                 set_caption(&shell, Some(service.name));
-            } else if !overlay_open {
+            } else if !overlay_open && !crate::lock::is_locked(app) {
                 if let Some(view) = previous {
                     let _ = view.show();
                     let _ = focus_if_foreground(&view);
@@ -215,6 +228,9 @@ async fn set_overlay(
 ) -> Result<ActivationResult, String> {
     let mut session = views.session.lock().await;
     let bounds = session.update_bounds(bounds)?;
+    // Checked under the session lock: `conceal` waits for it, so nothing
+    // shown here can outlast the lock screen.
+    crate::lock::require_unlocked(shell.app_handle())?;
     let result = session
         .activation
         .set_overlay(request_id, overlay, open, |active, target| {
@@ -243,6 +259,64 @@ async fn set_overlay(
     // Closing a pane shows the service behind it again.
     see_visible(shell.app_handle()).await;
     Ok(result)
+}
+
+/// Hides every service page and popup because oriole is locking, and returns
+/// the service that was open. The lock is already on, so nothing can show a
+/// page again once this has hidden it.
+pub async fn conceal(app: &AppHandle) -> Option<Service> {
+    let views = app.state::<ServiceViews>();
+    let mut session = views.session.lock().await;
+    let open = session.activation.suspend();
+    for service in Service::ALL {
+        if let Some(view) = service_view(app, Some(service)) {
+            let _ = view.hide();
+        }
+    }
+    for (label, window) in app.webview_windows() {
+        if is_popup(&label) && window.is_visible().unwrap_or(true) {
+            views.held_popups().insert(label);
+            let _ = window.hide();
+        }
+    }
+    if let Some(shell) = app.get_webview("shell") {
+        set_caption(&shell, None);
+        let window = shell.window();
+        let _ = app.run_on_main_thread(move || crate::chrome::dismiss_tooltip(&window));
+        // The keyboard must not stay in a hidden page.
+        let _ = focus_if_foreground(&shell);
+    }
+    open
+}
+
+/// Brings back the popups the lock screen hid. The shell calls this once the
+/// lock screen has cleared.
+#[tauri::command]
+pub async fn reveal_after_unlock(app: AppHandle) -> Result<(), String> {
+    crate::lock::require_unlocked(&app)?;
+    let held = std::mem::take(&mut *app.state::<ServiceViews>().held_popups());
+    for label in held {
+        if let Some(window) = app.get_webview_window(&label) {
+            show_popup(&app, &window);
+        }
+    }
+    Ok(())
+}
+
+/// Shows a popup and gives it the keyboard, or keeps it for later while locked.
+pub(crate) fn show_popup(app: &AppHandle, window: &tauri::WebviewWindow) {
+    if crate::lock::is_locked(app) {
+        app.state::<ServiceViews>()
+            .held_popups()
+            .insert(window.label().to_owned());
+        return;
+    }
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
+fn is_popup(label: &str) -> bool {
+    label.starts_with("svc-") && label.contains("-popup-")
 }
 
 fn set_caption(shell: &Webview, pane: Option<&str>) {
@@ -659,7 +733,8 @@ fn open_service_popup(
     let Some(owner) = app.get_window("shell") else {
         return Ok(None);
     };
-    if !owner.is_visible()? || owner.is_minimized()? {
+    // A page in the background must not open a window over the lock screen.
+    if !owner.is_visible()? || owner.is_minimized()? || crate::lock::is_locked(app) {
         return Ok(None);
     }
 
@@ -715,8 +790,7 @@ fn open_service_popup(
                         && !crate::downloads::popup_busy(app, &label)
                     {
                         link_trace!("{label} shows a document -> show popup");
-                        let _ = window.show();
-                        let _ = window.set_focus();
+                        show_popup(app, &window);
                     }
                 });
             }
@@ -745,6 +819,10 @@ fn open_service_popup(
     );
     if !visible {
         close_when_unused(app, label);
+    } else if crate::lock::is_locked(app) {
+        // oriole locked while this window was being made.
+        let _ = window.hide();
+        show_popup(app, &window);
     }
     Ok(Some(window))
 }
@@ -759,7 +837,11 @@ fn close_when_unused(app: &AppHandle, label: String) {
             let Some(window) = app.get_webview_window(&label) else {
                 return;
             };
-            if !window.is_visible().unwrap_or(false) && !crate::downloads::popup_busy(app, &label) {
+            let held = app.state::<ServiceViews>().held_popups().contains(&label);
+            if !window.is_visible().unwrap_or(false)
+                && !held
+                && !crate::downloads::popup_busy(app, &label)
+            {
                 link_trace!("{label} hidden popup unused after {POPUP_TIMEOUT:?} -> close");
                 let _ = window.close();
             }
@@ -913,6 +995,8 @@ mod tests {
         assert!(!popup_of("svc-messenger", "svc-messenger"));
         assert!(!popup_of("svc-gmail-popup-3", "svc-messenger"));
         assert!(!popup_of("shell", "svc-messenger"));
+        assert!(is_popup("svc-gmail-popup-12"));
+        assert!(!is_popup("svc-gmail") && !is_popup("shell"));
     }
 
     #[test]

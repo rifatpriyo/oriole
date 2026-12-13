@@ -58,6 +58,12 @@ impl LaunchState {
     pub fn new(minimized: bool) -> Self {
         Self(Mutex::new(Phase::Initializing { show: !minimized }))
     }
+
+    /// Shows the window even after a quiet start. A restart repeats the
+    /// `--minimized` of the launch before it, but someone is waiting for this one.
+    pub fn show(&self) {
+        self.0.lock().expect("startup state").second_launch(false);
+    }
 }
 
 pub fn second_launch(app: &AppHandle, args: Vec<String>) {

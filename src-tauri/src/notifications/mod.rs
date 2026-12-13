@@ -324,7 +324,8 @@ fn click_callback(service: Service, select: impl Fn(Service)) -> impl Fn() {
 }
 
 fn open_service(app: &AppHandle, service: Service) {
-    if desktop::restore(app) {
+    // While locked the window shows the lock screen, and the service waits.
+    if desktop::restore(app) && !crate::lock::hold_for_unlock(app, service) {
         let _ = app.emit_to(EventTarget::webview("shell"), "desktop-alert-open", service);
     }
 }
