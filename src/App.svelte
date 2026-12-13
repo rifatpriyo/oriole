@@ -8,6 +8,7 @@
   import ContentArea from '$lib/components/shell/ContentArea.svelte';
   import DownloadToast from '$lib/components/shell/DownloadToast.svelte';
   import ErrorNotice from '$lib/components/shell/ErrorNotice.svelte';
+  import FindBar from '$lib/components/shell/FindBar.svelte';
   import Downloads from '$lib/components/downloads/Downloads.svelte';
   import ServiceRail from '$lib/components/shell/ServiceRail.svelte';
   import TitleBar from '$lib/components/shell/TitleBar.svelte';
@@ -15,6 +16,8 @@
   import Settings from '$lib/components/settings/Settings.svelte';
   import { Button } from '$lib/components/ui/button';
   import { dnd } from '$lib/dnd.svelte';
+  import { findKey } from '$lib/find';
+  import { find } from '$lib/find.svelte';
   import { lock } from '$lib/lock.svelte';
   import { easeOut } from '$lib/motion';
   import type { Addon, Download, Overlay, Selection, Service, ServiceId } from '$lib/shell';
@@ -54,6 +57,18 @@
   let downloads = $state<Download[]>([]);
   let activeDownloads = $derived(downloads.filter((item) => item.state === 'saving').length);
   let toast = $state<Download | null>(null);
+
+  // The service whose page is on screen. Find searches this one.
+  let visible = $derived(
+    lock.phase !== 'open' || selection.settingsOpen || selection.downloadsOpen ? null : selection.active,
+  );
+  // The bar already names a service that is opening while the last one's page is still there.
+  let searched = $derived(services.find((service) => service.id === (opening?.id ?? visible)));
+
+  $effect(() => {
+    const service = visible;
+    untrack(() => find.follow(service));
+  });
 
   function overlayOpen(overlay: Overlay) {
     if (pendingOverlay) return pendingOverlay.open && pendingOverlay.overlay === overlay;
@@ -111,7 +126,7 @@
 
   onMount(() => {
     let disposed = false;
-    const cleanup: (() => void)[] = [theme.start(), railPosition.start(), lock.start(), dnd.start()];
+    const cleanup: (() => void)[] = [theme.start(), railPosition.start(), lock.start(), dnd.start(), find.start()];
 
     function track(unlisten: () => void) {
       if (disposed) unlisten();
@@ -193,6 +208,7 @@
       // Failing to load the services still matters after unlocking.
       if (services.length) error = null;
       toast = null;
+      find.reset();
     });
   });
 
@@ -290,6 +306,15 @@
   }
 
   function handleKeydown(event: KeyboardEvent) {
+    const action = findKey(event);
+    if (action === 'open' || action === 'next' || action === 'previous') {
+      // Also where there is nothing to search: the browser's own find must not open.
+      event.preventDefault();
+      if (action !== 'open') {
+        if (find.open && visible) find.go(action === 'next');
+      } else if (!event.repeat) find.show();
+      return;
+    }
     if (event.key !== 'Escape' || lock.phase !== 'open') return;
     // Esc inside a menu closes only the menu, not the pane behind it.
     const target = event.target instanceof Element ? event.target : null;
@@ -298,6 +323,9 @@
     if (open) {
       event.preventDefault();
       void showOverlay(open, false);
+    } else if (find.open && visible) {
+      event.preventDefault();
+      find.close();
     }
   }
 </script>
@@ -336,6 +364,11 @@
       {/if}
     </div>
     <ContentArea bind:this={content}>
+      {#snippet bar()}
+        {#if find.open && visible && searched}
+          <FindBar service={searched} loading={opening !== null && filling === opening.id} />
+        {/if}
+      {/snippet}
       <Settings open={selection.settingsOpen} {services} {addons} />
       <Downloads open={selection.downloadsOpen} {downloads} {services} {addons} />
       {#if !selection.settingsOpen && !selection.downloadsOpen && !selection.active && (!lock.resume || filling)}
@@ -405,5 +438,5 @@
   /* Notices sit above the content area and push the service page down.
      Their height is never animated, because each frame would resize the native webview. */
   .notices { grid-row: 1; min-width: 0; }
-  .workspace :global(main) { grid-row: 2; }
+  .workspace :global(.content-area) { grid-row: 2; }
 </style>

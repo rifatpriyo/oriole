@@ -1,5 +1,7 @@
 <!--
   Measures the service area and reports its bounds when the window resizes.
+  The find bar takes its space from the area, so the measured part, and the
+  native page over it, shrink by themselves.
   Copyright (c) 2026 Muntahi Safwan. See LICENSE-CLOISTER.
 -->
 <script module lang="ts">
@@ -12,7 +14,11 @@
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import type { Snippet } from 'svelte';
 
-  let { children }: { children: Snippet } = $props();
+  let { children, bar }: {
+    children: Snippet;
+    /** A strip above the area. */
+    bar?: Snippet;
+  } = $props();
   let area: HTMLElement | undefined = $state();
 
   let reportBounds: (() => void) | undefined;
@@ -83,14 +89,24 @@
   });
 </script>
 
-<main bind:this={area}>
-  {@render children()}
-</main>
+<div class="content-area">
+  {@render bar?.()}
+  <main bind:this={area}>
+    {@render children()}
+  </main>
+</div>
 
 <style>
+  .content-area {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+  }
   main {
     position: relative;
     display: grid;
+    grid-area: 2 / 1;
     min-width: 0;
     min-height: 0;
     place-items: center;
