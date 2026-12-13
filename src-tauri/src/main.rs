@@ -11,6 +11,7 @@ mod clock;
 mod desktop;
 mod dnd;
 mod downloads;
+mod find;
 mod focus;
 mod links;
 mod lock;
@@ -63,6 +64,7 @@ fn main() {
         .manage(lock::Lock::default())
         .manage(dnd::Dnd::default())
         .manage(sleep::Sleep::default())
+        .manage(find::Find::default())
         .setup(move |app| {
             // Data from before the rename moves before anything creates Oriole's folders, so
             // the shell window is built here rather than from the config.
@@ -112,6 +114,11 @@ fn main() {
             webviews::set_downloads_open,
             webviews::set_content_bounds,
             webviews::reveal_after_unlock,
+            webviews::focus_service,
+            find::find_start,
+            find::find_next,
+            find::find_previous,
+            find::find_stop,
             lock::lock_state,
             lock::set_pin,
             lock::unlock,

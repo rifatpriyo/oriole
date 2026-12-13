@@ -374,6 +374,7 @@ fn begin_shutdown(app: &AppHandle) -> bool {
     if app.state::<Desktop>().quitting.swap(true, Ordering::AcqRel) {
         return false;
     }
+    crate::find::detach_all();
     notifications::detach_all();
     true
 }
