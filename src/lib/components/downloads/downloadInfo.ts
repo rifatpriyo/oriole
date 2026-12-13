@@ -35,18 +35,18 @@ export function splitFileName(name: string): { stem: string; extension: string }
 
 export type DayGroup = 'Today' | 'Yesterday' | 'Earlier';
 
-/** Groups newest-first downloads by the day they finished, or started if still saving. */
-export function groupByDay(downloads: Download[], now: number): { label: DayGroup; items: Download[] }[] {
+/** The day a time belongs to, in local time. */
+export function dayOf(time: number, now: number): DayGroup {
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
-  const startOfToday = today.getTime();
-  const startOfYesterday = new Date(today).setDate(today.getDate() - 1);
+  if (time >= today.getTime()) return 'Today';
+  return time >= today.setDate(today.getDate() - 1) ? 'Yesterday' : 'Earlier';
+}
+
+/** Groups newest-first downloads by the day they finished, or started if still saving. */
+export function groupByDay(downloads: Download[], now: number): { label: DayGroup; items: Download[] }[] {
   const groups: Record<DayGroup, Download[]> = { Today: [], Yesterday: [], Earlier: [] };
-  for (const item of downloads) {
-    const time = item.finishedAt ?? item.startedAt;
-    const label: DayGroup = time >= startOfToday ? 'Today' : time >= startOfYesterday ? 'Yesterday' : 'Earlier';
-    groups[label].push(item);
-  }
+  for (const item of downloads) groups[dayOf(item.finishedAt ?? item.startedAt, now)].push(item);
   return (['Today', 'Yesterday', 'Earlier'] as const)
     .filter((label) => groups[label].length)
     .map((label) => ({ label, items: groups[label] }));

@@ -1,7 +1,7 @@
 <!--
   Measures the service area and reports its bounds when the window resizes.
-  The find bar takes its space from the area, so the measured part, and the
-  native page over it, shrink by themselves.
+  The find bar and the history panel take their space from the area, so the
+  measured part, and the native page over it, shrink by themselves.
   Copyright (c) 2026 Muntahi Safwan. See LICENSE-CLOISTER.
 -->
 <script module lang="ts">
@@ -14,10 +14,16 @@
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import type { Snippet } from 'svelte';
 
-  let { children, bar }: {
+  let { children, bar, side, width = $bindable(0), covered = false }: {
     children: Snippet;
-    /** A strip above the area. */
+    /** A strip above the area, as wide as the area. */
     bar?: Snippet;
+    /** A panel on the right, as tall as the area and the strip. */
+    side?: Snippet;
+    /** The width of everything together, panel included. */
+    width?: number;
+    /** The panel lies over the area, which can't be used until it has gone. */
+    covered?: boolean;
   } = $props();
   let area: HTMLElement | undefined = $state();
 
@@ -89,17 +95,19 @@
   });
 </script>
 
-<div class="content-area">
+<div class="content-area" bind:clientWidth={width}>
   {@render bar?.()}
-  <main bind:this={area}>
+  <main bind:this={area} inert={covered}>
     {@render children()}
   </main>
+  {@render side?.()}
 </div>
 
 <style>
   .content-area {
+    position: relative;
     display: grid;
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
     min-width: 0;
     min-height: 0;
   }

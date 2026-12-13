@@ -13,10 +13,12 @@ export type Selection = {
   active: ServiceId | null;
   settingsOpen: boolean;
   downloadsOpen: boolean;
+  /** The notification history covers the service, because it has no room beside it. */
+  historyOpen: boolean;
   error: string | null;
 };
 
-export type Overlay = 'settings' | 'downloads';
+export type Overlay = 'settings' | 'downloads' | 'history';
 
 export type DownloadState = 'saving' | 'done' | 'failed';
 
