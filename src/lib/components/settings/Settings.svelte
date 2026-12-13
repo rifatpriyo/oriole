@@ -16,6 +16,7 @@
   import MoreServices from './MoreServices.svelte';
   import RailPositionPicker from './RailPositionPicker.svelte';
   import RemoveService from './RemoveService.svelte';
+  import SleepSettings from './SleepSettings.svelte';
   import ThemePicker from './ThemePicker.svelte';
   import UpdateCheck from './UpdateCheck.svelte';
 
@@ -583,7 +584,9 @@
         <MoreServices {addons} bind:this={moreServices} />
       </section>
 
-      <section aria-labelledby="about-heading">
+      <SleepSettings {services} />
+
+      <section aria-labelledby="about-heading" class="about-section">
         <header>
           <h2 id="about-heading">About</h2>
         </header>
@@ -630,7 +633,7 @@
     text-wrap: balance;
   }
   h1:focus { outline: none; }
-  section + section { margin-top: 32px; }
+  section + section, section.about-section { margin-top: 32px; }
   header { margin-bottom: 10px; }
   h2 {
     margin: 0;

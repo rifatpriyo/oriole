@@ -129,6 +129,15 @@ pub fn popup_busy(app: &AppHandle, label: &str) -> bool {
     app.state::<Downloads>().popups().contains_key(label)
 }
 
+/// Whether a file from this service is still being saved.
+pub fn saving(app: &AppHandle, service: Service) -> bool {
+    app.state::<Downloads>()
+        .lock()
+        .entries
+        .iter()
+        .any(|entry| entry.service_id == service && entry.state == DownloadState::Saving)
+}
+
 /// A popup window that never showed a page: it opened only to fetch a file.
 fn blank_popup(webview: &Webview) -> bool {
     webview.label().contains("-popup-")

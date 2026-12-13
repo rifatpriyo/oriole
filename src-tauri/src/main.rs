@@ -3,6 +3,8 @@
 mod activation;
 mod addons;
 mod appearance;
+#[cfg(windows)]
+mod audio;
 mod brand;
 mod chrome;
 mod clock;
@@ -18,6 +20,7 @@ mod profile;
 mod reset;
 mod services;
 mod settings;
+mod sleep;
 mod startup;
 mod taskbar;
 mod trace;
@@ -59,6 +62,7 @@ fn main() {
         .manage(reset::Reset::default())
         .manage(lock::Lock::default())
         .manage(dnd::Dnd::default())
+        .manage(sleep::Sleep::default())
         .setup(move |app| {
             // Data from before the rename moves before anything creates Oriole's folders, so
             // the shell window is built here rather than from the config.
@@ -91,6 +95,7 @@ fn main() {
             focus::watch(app.handle());
             taskbar::watch(app.handle());
             lock::watch(app.handle());
+            sleep::setup(app.handle());
             let tray_available = desktop::setup(app);
             startup::ready(app.handle(), tray_available);
             if minimized && tray_available && !reset {
@@ -120,6 +125,9 @@ fn main() {
             dnd::dnd_off,
             dnd::set_dnd_mute_services,
             dnd::show_dnd_menu,
+            sleep::sleep_settings,
+            sleep::set_sleep_after,
+            sleep::set_service_sleep,
             addons::add_service,
             addons::remove_service,
             chrome::set_rail_tooltip,

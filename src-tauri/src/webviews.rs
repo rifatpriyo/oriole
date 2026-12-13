@@ -382,6 +382,188 @@ unsafe fn set_muted(
     }
 }
 
+/// The loaded services nobody is using. The open one counts as in use, behind
+/// a pane or with oriole in the tray too. So does one with a popup, which
+/// shares its page's processes.
+pub async fn unused(app: &AppHandle) -> Vec<Service> {
+    let views = app.state::<ServiceViews>();
+    let session = views.session.lock().await;
+    let windows = app.webview_windows();
+    Service::ALL
+        .into_iter()
+        .filter(|&service| {
+            let label = service.spec().label;
+            session.activation.active != Some(service)
+                && session.creating != Some(service)
+                && app.get_webview(label).is_some()
+                && !windows.keys().any(|window| popup_of(window, label))
+        })
+        .collect()
+}
+
+/// Leaves out the services that are playing sound, even if it is muted, or
+/// using a microphone. If that can't be told, none is left.
+pub async fn silent(_app: &AppHandle, services: Vec<Service>) -> Vec<Service> {
+    if services.is_empty() {
+        return services;
+    }
+    #[cfg(windows)]
+    {
+        let recording = match crate::audio::recording() {
+            Ok(recording) => std::sync::Arc::new(recording),
+            Err(error) => {
+                eprintln!("Could not check the microphone. {error}");
+                return Vec::new();
+            }
+        };
+        let (answer, answers) = std::sync::mpsc::channel();
+        for service in services {
+            if let Some(view) = service_view(_app, Some(service)) {
+                let (answer, recording) = (answer.clone(), recording.clone());
+                let _ = view.with_webview(move |platform| {
+                    let busy = unsafe { in_call(&platform.controller(), &recording) };
+                    if !busy.unwrap_or(true) {
+                        let _ = answer.send(service);
+                    }
+                });
+            }
+        }
+        // The last sender goes with the last page that answers.
+        drop(answer);
+        tauri::async_runtime::spawn_blocking(move || {
+            let mut silent = Vec::new();
+            while let Ok(service) = answers.recv_timeout(Duration::from_secs(5)) {
+                silent.push(service);
+            }
+            silent
+        })
+        .await
+        .unwrap_or_default()
+    }
+    #[cfg(not(windows))]
+    Vec::new()
+}
+
+/// Whether a page is playing sound, or one of its processes is recording.
+#[cfg(windows)]
+unsafe fn in_call(
+    controller: &Controller,
+    recording: &HashSet<u32>,
+) -> windows::core::Result<bool> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2Environment8, ICoreWebView2_2, ICoreWebView2_8,
+    };
+    use windows::core::{Interface, BOOL};
+
+    let core = controller.CoreWebView2()?;
+    let mut playing = BOOL::default();
+    core.cast::<ICoreWebView2_8>()?
+        .IsDocumentPlayingAudio(&mut playing)?;
+    if playing.as_bool() {
+        return Ok(true);
+    }
+    // Each service has its own profile folder, so these are its processes only.
+    let processes = core
+        .cast::<ICoreWebView2_2>()?
+        .Environment()?
+        .cast::<ICoreWebView2Environment8>()?
+        .GetProcessInfos()?;
+    let mut count = 0;
+    processes.Count(&mut count)?;
+    for index in 0..count {
+        let mut id = 0;
+        processes.GetValueAtIndex(index)?.ProcessId(&mut id)?;
+        if recording.contains(&(id as u32)) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Puts an unused service to sleep, unless it was opened just now. WebView2
+/// refuses a page that is on screen.
+pub async fn suspend(app: &AppHandle, service: Service) {
+    let views = app.state::<ServiceViews>();
+    let session = views.session.lock().await;
+    if session.activation.active == Some(service) {
+        return;
+    }
+    #[cfg(windows)]
+    if let Some(view) = service_view(app, Some(service)) {
+        let _ = view.with_webview(move |platform| unsafe {
+            if let Err(error) = try_suspend(&platform.controller(), service) {
+                eprintln!("Could not put {} to sleep. {error}", service.spec().name);
+            }
+        });
+    }
+}
+
+#[cfg(windows)]
+type Controller = webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller;
+
+#[cfg(windows)]
+unsafe fn try_suspend(controller: &Controller, _service: Service) -> windows::core::Result<()> {
+    use webview2_com::{
+        Microsoft::Web::WebView2::Win32::ICoreWebView2_3, TrySuspendCompletedHandler,
+    };
+    use windows::core::Interface;
+
+    if suspended(controller) {
+        return Ok(());
+    }
+    controller
+        .CoreWebView2()?
+        .cast::<ICoreWebView2_3>()?
+        .TrySuspend(&TrySuspendCompletedHandler::create(Box::new(
+            move |_result, _asleep| {
+                link_trace!("{_service:?} sleep {_result:?} asleep={_asleep}");
+                Ok(())
+            },
+        )))
+}
+
+/// Whether a page is asleep. Call it on the main thread.
+#[cfg(windows)]
+pub fn suspended(controller: &Controller) -> bool {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_3;
+    use windows::core::{Interface, BOOL};
+
+    let mut asleep = BOOL::default();
+    unsafe {
+        controller
+            .CoreWebView2()
+            .and_then(|core| core.cast::<ICoreWebView2_3>())
+            .and_then(|core| core.IsSuspended(&mut asleep))
+            .is_ok()
+            && asleep.as_bool()
+    }
+}
+
+/// Resumes a page that is about to be used, and tells it whether oriole is the
+/// active window, which it may have missed. Does nothing to one that is awake.
+fn wake(_view: &Webview) {
+    #[cfg(windows)]
+    {
+        use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_3;
+        use windows::core::Interface;
+
+        let page = _view.clone();
+        let _ = _view.with_webview(move |platform| unsafe {
+            let controller = platform.controller();
+            if suspended(&controller) {
+                let resumed = controller
+                    .CoreWebView2()
+                    .and_then(|core| core.cast::<ICoreWebView2_3>())
+                    .and_then(|core| core.Resume());
+                if let Err(error) = resumed {
+                    eprintln!("Could not wake a service. {error}");
+                }
+            }
+            crate::focus::sync(&page, crate::focus::window_active(page.app_handle()));
+        });
+    }
+}
+
 /// Closes a removed service's page and popups, and forgets that it was open.
 pub async fn forget(app: &AppHandle, service_id: Service) {
     let views = app.state::<ServiceViews>();
@@ -949,6 +1131,7 @@ fn restrict_remote(_webview: &Webview, _block_external_schemes: bool, _popup: bo
 
 fn show_view(webview: &Webview, previous: Option<&Webview>, bounds: Rect) -> tauri::Result<()> {
     webview.set_bounds(bounds)?;
+    wake(webview);
     if let Some(previous) = previous {
         previous.hide()?;
     }
