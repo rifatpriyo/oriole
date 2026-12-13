@@ -4,7 +4,7 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 | Version | Date | Highlights |
 | --- | --- | --- |
-| [v0.6.0](#v060) | 2026-12-13 | A PIN lock, Do not disturb, and optional services including Outlook |
+| [v0.5.1](#v051) | 2026-12-13 | A PIN lock, Do not disturb, and optional services including Outlook |
 | [v0.5.0](#v050) | 2026-12-12 | Unread dot on the taskbar, updates from inside the app, a movable sidebar and colour-fill loading |
 | [v0.4.1](#v041) | 2026-12-12 | Design polish: calmer motion, one loading ring, switches that never drop a click |
 | [v0.4.0](#v040) | 2026-12-11 | Messaging is now Oriole: new name, icon and default theme, with your data carried over |
@@ -18,7 +18,7 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 ---
 
-## v0.6.0
+## v0.5.1
 
 **2026-12-13** · A PIN lock, Do not disturb, and optional services.
 
