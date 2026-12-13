@@ -18,6 +18,20 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 ---
 
+## Unreleased
+
+### ✨ What you'll notice
+
+| Where | What changed |
+| --- | --- |
+| **Sleep to save memory** | Choose services in Settings that may sleep after 5, 15, 30 or 60 minutes without use. A sleeping service uses very little memory, keeps your place and any draft, and wakes when you open it. You get no new badges or alerts from it until then. Every service stays awake unless you choose otherwise, and so does one that is open, playing sound, using the microphone, saving a file or showing a pop-up window. |
+
+### 🔧 Under the hood
+
+- Sleeping uses WebView2's own suspend, so the page isn't closed or reloaded. The choices are in a new settings file, `sleep-settings.json`.
+
+---
+
 ## v0.5.1
 
 **2026-12-13** · A PIN lock, Do not disturb, and optional services.

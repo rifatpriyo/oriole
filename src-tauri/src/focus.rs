@@ -34,7 +34,18 @@ fn call(active: bool) -> String {
     format!("window.__orioleWindowActive?.({active});")
 }
 
+/// A sleeping page is left alone: it is told when it wakes.
 pub fn sync(view: &Webview, active: bool) {
+    #[cfg(windows)]
+    {
+        let page = view.clone();
+        let _ = view.with_webview(move |platform| {
+            if !crate::webviews::suspended(&platform.controller()) {
+                let _ = page.eval(call(active));
+            }
+        });
+    }
+    #[cfg(not(windows))]
     let _ = view.eval(call(active));
 }
 
