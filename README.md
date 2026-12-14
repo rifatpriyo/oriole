@@ -28,7 +28,7 @@
 </p>
 
 <p>
-  <a href="#-whats-new-in-v052">What's new</a> ·
+  <a href="#-whats-new-in-v053">What's new</a> ·
   <a href="#-themes">Themes</a> ·
   <a href="#-using-oriole">Using oriole</a> ·
   <a href="#-build-on-windows">Build</a> ·
@@ -220,7 +220,9 @@ The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.3_x
 
    Keep the private key and its password out of the repository, and back them up. If you lose them, installed copies can never update again.
 
-2. **Each release:** raise the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, then build with the key. Without the private key, this build fails.
+2. **Write what changed.** In `CHANGELOG.md`, rename the **Unreleased** heading to `## v<version>` and add the date. Group the lines under `### Added`, `### Improved` and `### Fixed`. oriole shows them in its update popup as New, Improved and Fixed, so write them for the people who use it: "Find in page with Ctrl+F" rather than "Add find.rs".
+
+3. **Each release:** raise the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, then build with the key. Without the private key, this build fails.
 
    ```powershell
    $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\oriole.key"
@@ -230,13 +232,13 @@ The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.3_x
 
    This writes `oriole_<version>_x64-setup.exe` and `oriole_<version>_x64-setup.exe.sig`.
 
-3. **Write `latest.json`** next to them:
+4. **Write `latest.json`** next to them. The notes come from that version's section in `CHANGELOG.md`, unless you pass `-Notes` or `-NotesFile`:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts/release-manifest.ps1 -Notes "What changed"
+   powershell -ExecutionPolicy Bypass -File scripts/release-manifest.ps1
    ```
 
-4. **Publish** a GitHub release tagged `v<version>` with the `.exe`, the `.sig` and `latest.json`. Drafts and pre-releases never reach the app.
+5. **Publish** a GitHub release tagged `v<version>` with the `.exe`, the `.sig` and `latest.json`. Drafts and pre-releases never reach the app.
 
 Versions before 0.5.0 have no updater, so install 0.5.0 by hand once.
 
