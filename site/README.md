@@ -38,6 +38,7 @@ Run the tests with `node --test "tests/site/*.mjs"`. They live outside `site/` s
 | `assets/css/features.css` | The sections between the services and the download |
 | `assets/css/app-mock.css` | The drawn oriole window, with the app's themes and sidebar positions |
 | `assets/css/demos.css` | What is drawn inside the figures: parts of oriole, and the parts of Windows around it |
+| `assets/css/memory.css`, `assets/js/memory.js`, `memory-model.js` | The memory section: its look, how it works, and the sums the tests check |
 | `assets/css/scroll.css` | Everything that moves with the scroll, and the rules for it |
 | `assets/js/main.js` | Starts the other modules |
 | `assets/js/mock-window.js`, `mock-pages.js` | How the drawn window works, and the made-up pages inside it |
@@ -57,4 +58,26 @@ The figures only move when someone can see them, and keep still when Windows' an
 
 The line icons are from [Lucide](https://lucide.dev), under the ISC licence: Copyright (c) Lucide Icons and Contributors.
 
-The memory figures come with the memory section, which isn't built yet.
+## Memory figures
+
+Every figure in the memory section is in the JSON block `memory-data` in `index.html`, with its source. `assets/js/memory-model.js` does the sums. The default figures are also written into the HTML, for visitors without JavaScript, and a test fails when the two differ.
+
+`measured` is `null` until there are figures from a real PC. To fill it in, on Windows:
+
+1. Quit the desktop apps you aren't measuring. Open oriole, open every service and sign in.
+2. Leave oriole on Settings for 5 minutes, then run `.\scripts\measure-memory.ps1 -State awake`.
+3. In **Settings → Sleep to save memory**, choose every service and **After 5 minutes**. Stay on Settings for 6 minutes, then run it with `-State asleep`.
+4. Optional: quit oriole, open the desktop apps, sign in, wait 5 minutes and run it with `-Desktop`.
+5. Each run ends with a piece of JSON. Merge the pieces and put the result in place of `null`:
+
+```json
+"measured": {
+  "date": "2026-12-20",
+  "pc": "Core i5-1235U, 16 GB, Windows 11 24H2",
+  "orioleItselfMb": 0,
+  "services": { "whatsapp": { "awakeMb": 0, "asleepMb": 0 } },
+  "desktop": { "whatsapp": 0 }
+}
+```
+
+The zeros stand for your numbers. Only `date` and `pc` are required; anything missing keeps its published figure. The section then shows a choice between **Published** and **Measured on a real PC**.
