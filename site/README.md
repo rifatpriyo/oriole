@@ -33,6 +33,7 @@ Run the tests with `node --test "tests/site/*.mjs"`. They live outside `site/` s
 | Path | What it holds |
 | --- | --- |
 | `index.html`, `404.html` | The pages. They share the same nav and footer, so change both |
+| `changelog.html`, `assets/css/changelog.css`, `assets/js/changelog.js` | The changelog page. `scripts/site-changelog.mjs` writes its HTML, see below |
 | `assets/css/tokens.css` | Colours, type, spacing and motion |
 | `assets/css/site.css` | Layout, nav, sections and footer. `.bubble` is the frame for feature figures |
 | `assets/css/features.css` | The sections between the services and the download |
@@ -58,6 +59,16 @@ The figures copy the wording, sizes and motion of the components in `src/lib/com
 The figures only move when someone can see them, and keep still when Windows' animation effects are off. Their buttons are switched off in the HTML (`inert`) until the scripts run.
 
 The line icons are from [Lucide](https://lucide.dev), under the ISC licence: Copyright (c) Lucide Icons and Contributors.
+
+## Changelog page
+
+`changelog.html` is generated, so don't edit it. This writes it from `CHANGELOG.md`, with the head, nav and footer from `index.html`:
+
+```powershell
+node scripts/site-changelog.mjs
+```
+
+The Pages workflow runs it before publishing, so the live page is always current. Run it yourself after changing the nav or the footer, to see the result here.
 
 ## Memory figures
 

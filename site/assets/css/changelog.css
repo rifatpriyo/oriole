@@ -1,0 +1,44 @@
+/* The changelog page. scripts/site-changelog.mjs writes its HTML. */
+.changelog { padding-block: clamp(48px, 7vw, 96px) var(--section); }
+.changelog h1 { font-size: clamp(2.4rem, 5vw, 4rem); letter-spacing: -0.03em; line-height: 1.04; }
+.changelog-room { margin-top: clamp(48px, 6vw, 80px); }
+.versions { display: none; }
+
+.entry + .entry { margin-top: 72px; padding-top: 72px; border-top: 1px solid var(--edge); }
+.entry { color: var(--ink-2); font-size: 1rem; overflow-wrap: anywhere; }
+.entry > h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 6px; color: var(--ink); font-size: clamp(1.75rem, 3vw, 2.25rem); scroll-margin-top: 48px; }
+.latest { padding: 4px 12px; border-radius: 999px; background: var(--amber); color: var(--on-ivory); font: 600 0.8125rem / 1.4 var(--font-text); letter-spacing: 0; }
+.entry-summary { margin-top: 12px; color: var(--ink); font-size: 1.125rem; }
+.entry h3 { margin-top: 36px; color: var(--ink); font-family: var(--font-text); font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+.entry strong { color: var(--ink); font-weight: 600; }
+.entry code { padding: 1px 5px; border-radius: 5px; background: var(--surface-2); color: var(--ink); font: 350 0.875em / 1.4 var(--font-mono); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.entry > p:not([class]) { margin-top: 16px; }
+.entry :is(ul, ol) { display: grid; gap: 10px; margin: 14px 0 0; padding-left: 1.5em; }
+.entry ul { list-style: disc; }
+.entry li { max-width: 72ch; padding-left: 4px; text-wrap: pretty; }
+.entry li::marker { color: var(--edge-strong); }
+.entry ol li::marker { color: var(--ink-2); }
+.entry blockquote { display: grid; gap: 8px; margin: 24px 0 0; padding: 16px 20px; border: 1px solid var(--edge-strong); border-radius: var(--radius-card); background: var(--surface); }
+.entry table { width: 100%; margin-top: 16px; border: 1px solid var(--edge); border-spacing: 0; border-radius: var(--radius-card); background: var(--surface); font-size: 0.9375rem; line-height: 1.55; overflow: hidden; }
+.entry :is(th, td) { padding: 14px 18px; text-align: left; vertical-align: top; }
+.entry th { padding-block: 10px; background: var(--surface-2); color: var(--ink-2); font-size: 0.8125rem; font-weight: 600; }
+.entry td { border-top: 1px solid var(--edge); text-wrap: pretty; }
+.entry :is(th, td):first-child { width: 30%; }
+@media (max-width: 639.98px) {
+  .entry :is(th, td) { padding-inline: 12px; }
+  .entry :is(th, td):first-child { width: 34%; }
+}
+@media (min-width: 1024px) {
+  .changelog-room { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: clamp(48px, 7vw, 104px); }
+  .versions { position: sticky; top: calc(var(--nav-height) + 32px); display: block; align-self: start; max-height: calc(100vh - var(--nav-height) - 48px); overflow-y: auto; }
+  .versions a { display: flex; justify-content: space-between; gap: 12px; padding: 6px 12px; border-radius: var(--radius-control); color: var(--ink-2); font-size: 0.9375rem; text-decoration: none; transition: color var(--fast) ease, background-color var(--fast) ease; }
+  .versions time { font-size: 0.8125rem; line-height: 1.85; white-space: nowrap; }
+  .versions [aria-current] { background: var(--surface-2); color: var(--ink); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .versions a:hover { color: var(--ink); }
+}
+@media (forced-colors: active) {
+  .versions [aria-current] { outline: 1px solid Highlight; outline-offset: -1px; }
+  .latest { border: 1px solid; }
+}
