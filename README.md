@@ -28,6 +28,7 @@
 </p>
 
 <p>
+  <a href="#-install"><strong>Install</strong></a> ·
   <a href="#-whats-new-in-v054">What's new</a> ·
   <a href="#-themes">Themes</a> ·
   <a href="#-using-oriole">Using oriole</a> ·
@@ -106,6 +107,14 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
   </tr>
 </table>
 
+## 📦 Install
+
+1. Download **oriole_0.5.4_x64-setup.exe** from the [latest release](https://github.com/rifatpriyo/oriole/releases/latest). You don't need the `.sig` and `latest.json` files.
+2. Run it. The installer has no code-signing certificate, so Windows may warn you. If it does, choose **More info**, then **Run anyway**. Each release lists the installer's SHA-256 if you want to compare it first.
+3. Open oriole and create a 4-digit PIN.
+
+**Already have oriole?** Versions 0.5.0 to 0.5.3 don't check for updates on their own. Open **Settings → About → Check for updates** once, and from 0.5.4 on oriole does it for you. For anything older, download the installer above. It keeps your sign-ins and settings.
+
 ## ✨ What's new in v0.5.4
 
 **oriole finds its own updates, and stays quiet about it.**
@@ -116,6 +125,10 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
 | ✨ **What's new, at a calm moment** | A popup lists what is new, improved and fixed. It waits until you come back to oriole, and stays away during Do not disturb and while oriole is locked. |
 | ⬆️ **You decide** | Choose **Update now**, **Later** or **Skip this version**. Nothing downloads until you choose Update now. |
 | 🐞 **Report a problem** | **Settings → About** opens a GitHub issue or an email that is already filled in. |
+
+<p align="center">
+  <img src="docs/screenshots/update-popup.png" width="760" alt="The update popup in the oriole theme: oriole 0.5.4 is ready, from 0.5.3, with a list of what is new and the choices Update now, Later and Skip this version">
+</p>
 
 See the [changelog](CHANGELOG.md#v054) for the details.
 
@@ -165,7 +178,7 @@ Pick a theme under **Settings → Appearance**. It applies instantly, recolours 
 | **Sign in on the provider's page** | oriole shows the official websites in Microsoft Edge WebView2. It needs no developer account, API key or OAuth client file. Google may limit sign-in in embedded browsers ([Google Account Help](https://support.google.com/accounts/answer/7675428)). |
 | **Switch freely** | Service pages stay loaded while you move between them or open Settings, unless you let them sleep. A valid provider session survives a full app restart. |
 | **Download files in place** | Downloads save to your Windows Downloads folder. The download button on the rail lists them, newest first, with **Open**, **Show in folder** and **Remove from list**. |
-| **Keep it running** | Turn on **Close to system tray** to keep oriole running when the window closes. The tray menu offers **Open oriole**, **Do not disturb**, **Lock oriole**, **Check for updates** and **Quit oriole**. |
+| **Keep it running** | Turn on **Close to system tray** to keep oriole running when the window closes. The tray menu offers **Open oriole**, **Do not disturb**, **Lock oriole**, **Check for updates** and **Quit oriole**. When an update is waiting, **Check for updates** becomes **Update to** the new version. |
 | **See what's unread** | A small dot sits on the taskbar and tray icons while any service has something new. Turn it off under **Settings → Windows startup and tray**. |
 | **Stay up to date** | oriole checks for a new version once a week and shows what's new the next time you come back to it. Choose **Update now**, **Later** or **Skip this version**. Until you update or skip it, an arrow at the top right opens the same notes. To check yourself, or to turn the weekly check off, go to **Settings → About**. |
 | **Report a problem** | **Settings → About → Report a problem** opens a GitHub issue or an email that is already filled in. You see all of it before you send it. |
@@ -183,6 +196,7 @@ Pick a theme under **Settings → Appearance**. It applies instantly, recolours 
 ## 🛡️ Privacy and safety
 
 - **Your sessions stay on your PC.** Each service has its own WebView2 profile in your local app data folder. oriole has no server and sends nothing about you anywhere. The weekly update check requests only `latest.json` from github.com, and sends nothing about you beyond what any download sends. You can turn it off.
+- **You see a report before it goes.** **Report a problem** fills in what you typed, your oriole, Windows and WebView2 versions, your theme and your sidebar position. It never adds your services, accounts, messages or file names, and nothing is sent until you submit the issue or send the email yourself.
 - **The PIN is a privacy lock, not encryption.** It keeps people who use your PC from reading messages in oriole. It does not protect the files in your Windows account. oriole stores only a salted hash of the PIN.
 - **Links leave only when you click them.** An external link you click opens in your default browser with the full URL. A page cannot open your browser on its own, and a popup it opens without a click is blocked unless it belongs to the service, such as a sign-in window.
 - **Programs are never launched.** `.exe`, `.msi`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.scr`, `.lnk` and similar downloads only ever open in their folder.
@@ -214,7 +228,7 @@ The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.4_x
 
 ### Publishing a release
 
-**Check for updates** reads `latest.json` from the newest GitHub release and installs only a file signed with your key.
+The weekly check and **Check for updates** read `latest.json` from the newest GitHub release. oriole installs only a file signed with your key.
 
 1. **Once:** create the key pair, then paste the **public** key (`oriole.key.pub`) into `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`.
 
@@ -244,7 +258,21 @@ The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.4_x
 
 5. **Publish** a GitHub release tagged `v<version>` with the `.exe`, the `.sig` and `latest.json`. Drafts and pre-releases never reach the app.
 
-Versions before 0.5.0 have no updater, so install 0.5.0 by hand once.
+<details>
+<summary><strong>Testing the weekly update check without waiting a week</strong></summary>
+
+<br>
+
+In a debug build, `ORIOLE_UPDATE_INTERVAL_SECS` replaces both the 7 days and the 90 seconds after launch. Release builds ignore it.
+
+```powershell
+$env:ORIOLE_UPDATE_INTERVAL_SECS = "60"
+pnpm tauri dev
+```
+
+For an installed build, quit oriole and change `lastSuccessMs` in `%APPDATA%\app.oriole\update-check.json`.
+
+</details>
 
 <details>
 <summary><strong>Project map</strong></summary>
@@ -305,18 +333,11 @@ Each line starts with `[links]` and names the view, the URL and the decision, fo
 </details>
 
 <details>
-<summary><strong>Testing the weekly update check without waiting a week</strong></summary>
+<summary><strong>No update popup appears</strong></summary>
 
 <br>
 
-In a debug build, `ORIOLE_UPDATE_INTERVAL_SECS` replaces both the 7 days and the 90 seconds after launch. Release builds ignore it.
-
-```powershell
-$env:ORIOLE_UPDATE_INTERVAL_SECS = "60"
-pnpm tauri dev
-```
-
-For an installed build, quit oriole and change `lastSuccessMs` in `%APPDATA%\app.oriole\update-check.json`.
+oriole checks once a week, and shows the popup when you come back to its window, not while you are using it. It also waits while **Do not disturb** is on. In **Settings → About**, see when it last checked, whether **Check for updates automatically** is on, and whether you skipped the version. **Check for updates** there always checks at once.
 
 </details>
 
