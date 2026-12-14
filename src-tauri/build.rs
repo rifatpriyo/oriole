@@ -36,6 +36,8 @@ fn main() {
             "set_service_sleep",
             "add_service",
             "remove_service",
+            "outlook_account",
+            "set_outlook_account",
             "set_rail_tooltip",
             "sync_unread",
             "desktop_alerts",

@@ -39,6 +39,8 @@
     "allow-set-service-sleep",
     "allow-add-service",
     "allow-remove-service",
+    "allow-outlook-account",
+    "allow-set-outlook-account",
     "allow-set-rail-tooltip",
     "allow-sync-unread",
     "allow-desktop-alerts",

@@ -29,7 +29,7 @@ pub const OUTLOOK_HOSTS: [&str; 4] = [
 ];
 
 /// Outlook has one web address for personal accounts and another for work and
-/// school accounts. The person picks one when adding Outlook.
+/// school accounts. The person picks one in Settings.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum OutlookAccount {
@@ -65,12 +65,12 @@ impl Service {
         Self::Slack,
         Self::Teams,
         Self::Gmail,
-        Self::Messenger,
         Self::Outlook,
+        Self::Messenger,
         Self::Telegram,
     ];
 
-    /// Add-ons stay out of the app until they are added in Settings (see addons.rs).
+    /// Add-ons can be added and removed in Settings (see addons.rs).
     pub fn is_addon(self) -> bool {
         matches!(self, Self::Messenger | Self::Outlook)
     }
@@ -271,10 +271,10 @@ mod tests {
         use Service::*;
         assert_eq!(
             Service::ALL,
-            [Discord, WhatsApp, Classroom, Slack, Teams, Gmail, Messenger, Outlook, Telegram]
+            [Discord, WhatsApp, Classroom, Slack, Teams, Gmail, Outlook, Messenger, Telegram]
         );
         let addons: Vec<_> = Service::ALL.into_iter().filter(|id| id.is_addon()).collect();
-        assert_eq!(addons, [Messenger, Outlook]);
+        assert_eq!(addons, [Outlook, Messenger]);
     }
 
     #[test]

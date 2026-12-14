@@ -149,6 +149,8 @@ fn main() {
             sleep::set_service_sleep,
             addons::add_service,
             addons::remove_service,
+            addons::outlook_account,
+            addons::set_outlook_account,
             chrome::set_rail_tooltip,
             unread::sync_unread,
             notifications::desktop_alerts,
