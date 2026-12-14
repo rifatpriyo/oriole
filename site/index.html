@@ -931,8 +931,37 @@
       </div>
     </section>
 
-    <!-- Part 3 fills this section: the memory figures. -->
-    <section id="memory"></section>
+    <section class="section" id="memory">
+      <!-- Every figure in this section. memory.js reads it, and the same figures
+           are written below for visitors without JavaScript. How to fill in
+           "measured" is in site/README.md. -->
+      <script type="application/json" id="memory-data">
+      {
+        "checked": "2026-12-14",
+        "orioleItselfMb": 142,
+        "asleepShare": 0.25,
+        "measured": null,
+        "apps": [
+          { "id": "whatsapp", "name": "WhatsApp", "mb": 800, "on": true, "state": "awake", "condition": "signed in, idle", "source": "whatsapp" },
+          { "id": "discord", "name": "Discord", "mb": 400, "on": true, "state": "asleep", "condition": "idle, after 20 minutes", "source": "discord" },
+          { "id": "teams", "name": "Microsoft Teams", "mb": 963, "on": true, "state": "unopened", "condition": "fresh install, signed in, idle", "source": "teams" },
+          { "id": "slack", "name": "Slack", "mb": 130, "on": true, "state": "awake", "condition": "one workspace, low end of Slack's own range", "source": "slack" },
+          { "id": "outlook", "name": "Outlook (new)", "mb": 1000, "on": false, "state": "asleep", "condition": "idle", "source": "outlook" }
+        ],
+        "sources": {
+          "whatsapp": { "label": "Windows Latest, 12 Nov 2026: WhatsApp for Windows uses about 800 MB signed in and idle, and passes 1 GB with one chat open", "url": "https://www.windowslatest.com/2026/11/12/microsoft-wants-native-apps-on-windows-11-but-it-just-praised-whatsapps-web-wrapper-which-still-hits-1-5gb-of-ram-in-a-single-chat/" },
+          "discord": { "label": "Tech2Geek, 28 Jan 2026: Discord uses about 400 MB idle after 20 minutes, and 1.08 GB on disk", "url": "https://www.tech2geek.net/discord-is-a-resource-hog-these-4-lightweight-clients-use-up-to-160x-less-ram/" },
+          "teams": { "label": "Windows Latest, 11 Jun 2026: Microsoft Teams used 963 MB on a fresh install, signed in and idle", "url": "https://www.windowslatest.com/2026/06/11/microsoft-claims-ms-teams-is-more-responsive-now-but-it-still-eats-your-pcs-ram-doing-nothing/" },
+          "slack": { "label": "Slack Engineering, Mar 2017: 130 MB to 960 MB, depending on the workspace and how it is used; we use the low end", "url": "https://slack.engineering/reducing-slacks-memory-footprint/" },
+          "outlook": { "label": "Office Watch, 16 Jun 2026: the new Outlook uses about 1 GB idle (classic Outlook: 183 MB)", "url": "https://office-watch.com/2026/new-outlook-slow-memory-hog/" },
+          "tauri": { "label": "Tech Insider, Nov 2026: an idle Tauri app used 142 MB in Dawloom's benchmark", "url": "https://tech-insider.org/tauri-vs-electron-2026/" },
+          "suspend": { "label": "Microsoft Learn: WebView2 TrySuspend lets Windows reuse a sleeping page's memory", "url": "https://learn.microsoft.com/microsoft-edge/webview2/reference/win32/icorewebview2_3" },
+          "process": { "label": "Microsoft Learn: WebView2 runs one set of processes per user data folder", "url": "https://learn.microsoft.com/microsoft-edge/webview2/concepts/process-model" },
+          "discordRust": { "label": "Windows Latest, 5 Nov 2026: Discord is rebuilding its app in Rust; an early build used about 290 MB", "url": "https://www.windowslatest.com/2026/11/05/discord-is-killing-its-electron-app-that-can-eat-4gb-of-ram-on-windows-11-and-the-rust-rebuild-uses-just-290mb/" }
+        }
+      }
+      </script>
+    </section>
 
     <section class="section" id="privacy" aria-labelledby="privacy-title">
       <div class="page section-intro">
