@@ -4,6 +4,7 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 | Version | Date | Highlights |
 | --- | --- | --- |
+| [v0.5.4](#v054) | 2026-12-14 | Weekly update checks with a what's-new popup, and a way to report a problem |
 | [v0.5.3](#v053) | 2026-12-14 | Find in page with Ctrl+F, and a history of your last 50 notifications |
 | [v0.5.2](#v052) | 2026-12-13 | Services you choose can sleep when unused, to save memory |
 | [v0.5.1](#v051) | 2026-12-13 | A PIN lock, Do not disturb, and optional services including Outlook |
@@ -17,6 +18,25 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 | [v0.2.1](#v021) | 2026-12-06 | External links open in the default browser |
 | [v0.2.0](#v020) | 2026-12-06 | New shell and Settings panel · Messenger and Gmail |
 | [v0.1.0](#v010) | 2026-12-06 | The first eight-service build |
+
+---
+
+## v0.5.4
+
+**2026-12-14** · oriole checks for updates once a week and shows what's new.
+
+### Added
+
+- oriole checks for a new version once a week, quietly. You hear nothing when there is none. The first check comes 90 seconds after you open this version
+- A popup shows what's new in an update, with Update now, Later and Skip this version. It waits until you come back to oriole, and stays away during Do not disturb and while oriole is locked
+- An arrow at the top right opens the update whenever you like, until you install or skip it
+- A switch in Settings, under About, turns the weekly check off
+- Report a problem, in Settings under About, opens a GitHub issue or an email that is already filled in
+
+### Improved
+
+- The tray menu says Update to the new version once there is one
+- Updates are installed from the popup, which shows the download as it goes
 
 ---
 

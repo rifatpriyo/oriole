@@ -21,7 +21,7 @@ use crate::{
     clock::{self, Timer},
     desktop, reset,
     services::Service,
-    settings, webviews,
+    settings, updates, webviews,
 };
 
 pub const FILE: &str = "pin.json";
@@ -317,6 +317,7 @@ fn release(app: &AppHandle) -> Option<Service> {
     lock.locked.store(false, Ordering::Release);
     desktop::refresh_tray(app);
     publish(app);
+    updates::came_back(app);
     resume
 }
 

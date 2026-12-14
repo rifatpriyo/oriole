@@ -42,7 +42,7 @@ use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 use super::{
     banner, click_callback, clip, is_message, leaves_unread, open_service, route, silenced,
-    summary_xml, toast_xml, trusted_origin, Alerts, Icons, Previews, Service,
+    summary_xml, toast_xml, trusted_origin, Alerts, Icons, Own, Previews, Service,
 };
 
 // WebView2 interfaces belong to the window's STA. WinRT callbacks only post an
@@ -50,8 +50,8 @@ use super::{
 thread_local! {
     static HANDLERS: RefCell<HashMap<Service, Registration>> = RefCell::default();
     static TOASTS: RefCell<HashMap<u64, ActiveToast>> = RefCell::default();
-    // Kept so that its click still arrives. The next one replaces it.
-    static SUMMARY: RefCell<Option<(ToastNotifier, ToastNotification)>> = RefCell::default();
+    // Kept so that their clicks still arrive. The next one of a kind replaces it.
+    static OWN: RefCell<HashMap<Own, (ToastNotifier, ToastNotification)>> = RefCell::default();
 }
 static NEXT_TOAST: AtomicU64 = AtomicU64::new(1);
 
@@ -425,7 +425,13 @@ fn show_toast(
     Ok(())
 }
 
-pub(super) fn show_summary(app: &AppHandle, title: &str, body: &str) -> Result<()> {
+pub(super) fn show_own(
+    app: &AppHandle,
+    kind: Own,
+    title: &str,
+    body: &str,
+    clicked: fn(&AppHandle),
+) -> Result<()> {
     let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(
         &app.config().identifier,
     ))?;
@@ -435,13 +441,11 @@ pub(super) fn show_summary(app: &AppHandle, title: &str, body: &str) -> Result<(
     let app = app.clone();
     toast.Activated(&TypedEventHandler::new(move |_, _| {
         let handle = app.clone();
-        let _ = app.run_on_main_thread(move || {
-            crate::desktop::restore(&handle);
-        });
+        let _ = app.run_on_main_thread(move || clicked(&handle));
         Ok(())
     }))?;
     notifier.Show(&toast)?;
-    SUMMARY.set(Some((notifier, toast)));
+    OWN.with_borrow_mut(|own| own.insert(kind, (notifier, toast)));
     Ok(())
 }
 
@@ -463,7 +467,7 @@ pub(super) fn detach(service: Service) {
 }
 
 pub(super) fn detach_all() {
-    if let Some((notifier, toast)) = SUMMARY.take() {
+    for (notifier, toast) in OWN.take().into_values() {
         let _ = notifier.Hide(&toast);
     }
     let toasts = TOASTS.with_borrow_mut(std::mem::take);

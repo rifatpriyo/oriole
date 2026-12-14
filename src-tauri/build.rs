@@ -61,6 +61,14 @@ fn main() {
             "open_startup_settings",
             "check_for_update",
             "install_update",
+            "update_state",
+            "set_auto_update_check",
+            "open_update_popup",
+            "update_popup_shown",
+            "update_popup_closed",
+            "unskip_update",
+            "open_link",
+            "report_details",
         ]),
     ))
     .expect("failed to build Tauri application metadata");

@@ -7,7 +7,7 @@
 <p><strong>Your messaging, mail and classroom services in one calm Windows app.</strong></p>
 
 <p>
-  <a href="CHANGELOG.md#v053"><img alt="Version 0.5.3" src="https://img.shields.io/badge/version-0.5.3-e4dcd0?style=flat-square&labelColor=2b2622"></a>
+  <a href="CHANGELOG.md#v054"><img alt="Version 0.5.4" src="https://img.shields.io/badge/version-0.5.4-e4dcd0?style=flat-square&labelColor=2b2622"></a>
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078d4?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square">
   <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-ff3e00?style=flat-square">
@@ -28,7 +28,7 @@
 </p>
 
 <p>
-  <a href="#-whats-new-in-v052">What's new</a> ·
+  <a href="#-whats-new-in-v054">What's new</a> ·
   <a href="#-themes">Themes</a> ·
   <a href="#-using-oriole">Using oriole</a> ·
   <a href="#-build-on-windows">Build</a> ·
@@ -99,22 +99,25 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
       <h3>🕘 Notification history</h3>
       The last 50 notifications, kept only while oriole is running. The button is at the top right.
     </td>
-    <td width="33%" valign="top"></td>
+    <td width="33%" valign="top">
+      <h3>⬆️ Weekly update check</h3>
+      Checks for updates once a week and shows what's new. Nothing downloads until you choose Update now.
+    </td>
   </tr>
 </table>
 
-## ✨ What's new in v0.5.3
+## ✨ What's new in v0.5.4
 
-**Find anything on the page, and see what you missed.**
+**oriole finds its own updates, and stays quiet about it.**
 
 | | |
 | --- | --- |
-| 🔎 **Find in page** | Press **Ctrl+F** in any chat or inbox. Every match is highlighted, and **Enter** steps through them. |
-| 🎯 **Narrow it down** | **Match case** and **Whole word** are in the find bar, next to a count of the matches. |
-| 🕘 **Notification history** | The clock button at the top right lists your last 50 notifications, including those that came during Do not disturb. |
-| 🧹 **Nothing is saved** | The history is kept in memory only. Quitting oriole clears it, and it can't be opened while oriole is locked. |
+| 🗓️ **Checks once a week** | oriole looks for a new version by itself. You hear nothing when there is none. Turn it off under **Settings → About**. |
+| ✨ **What's new, at a calm moment** | A popup lists what is new, improved and fixed. It waits until you come back to oriole, and stays away during Do not disturb and while oriole is locked. |
+| ⬆️ **You decide** | Choose **Update now**, **Later** or **Skip this version**. Nothing downloads until you choose Update now. |
+| 🐞 **Report a problem** | **Settings → About** opens a GitHub issue or an email that is already filled in. |
 
-See the [changelog](CHANGELOG.md#v053) for the details.
+See the [changelog](CHANGELOG.md#v054) for the details.
 
 ## 🎨 Themes
 
@@ -164,7 +167,8 @@ Pick a theme under **Settings → Appearance**. It applies instantly, recolours 
 | **Download files in place** | Downloads save to your Windows Downloads folder. The download button on the rail lists them, newest first, with **Open**, **Show in folder** and **Remove from list**. |
 | **Keep it running** | Turn on **Close to system tray** to keep oriole running when the window closes. The tray menu offers **Open oriole**, **Do not disturb**, **Lock oriole**, **Check for updates** and **Quit oriole**. |
 | **See what's unread** | A small dot sits on the taskbar and tray icons while any service has something new. Turn it off under **Settings → Windows startup and tray**. |
-| **Stay up to date** | **Settings → About → Check for updates** finds, verifies and installs a new version. oriole never checks on its own. |
+| **Stay up to date** | oriole checks for a new version once a week and shows what's new the next time you come back to it. Choose **Update now**, **Later** or **Skip this version**. Until you update or skip it, an arrow at the top right opens the same notes. To check yourself, or to turn the weekly check off, go to **Settings → About**. |
+| **Report a problem** | **Settings → About → Report a problem** opens a GitHub issue or an email that is already filled in. You see all of it before you send it. |
 | **Start with Windows** | **Start in the tray when I sign in to Windows** launches oriole quietly, and **Load at sign-in** chooses which services preload. This needs the installed build. |
 | **Opt in to alerts** | Turn on **Desktop alerts** per service in Settings. Banners say "New message" unless you turn on **Show sender and message in alerts**. Selecting one restores oriole and opens that service. The service's own notification setting and Windows notification settings must also allow it. |
 | **Find in a page** | Press **Ctrl+F** in any chat or inbox to search what is on the page. **Enter** and **Shift+Enter** step through the matches, and **Esc** closes the bar. Chats load older messages as you scroll, so only what is loaded can be found. This needs a recent Microsoft Edge WebView2, which Windows keeps up to date. |
@@ -178,7 +182,7 @@ Pick a theme under **Settings → Appearance**. It applies instantly, recolours 
 
 ## 🛡️ Privacy and safety
 
-- **Your sessions stay on your PC.** Each service has its own WebView2 profile in your local app data folder. oriole has no server and sends nothing about you anywhere. It contacts GitHub only when you check for updates.
+- **Your sessions stay on your PC.** Each service has its own WebView2 profile in your local app data folder. oriole has no server and sends nothing about you anywhere. The weekly update check requests only `latest.json` from github.com, and sends nothing about you beyond what any download sends. You can turn it off.
 - **The PIN is a privacy lock, not encryption.** It keeps people who use your PC from reading messages in oriole. It does not protect the files in your Windows account. oriole stores only a salted hash of the PIN.
 - **Links leave only when you click them.** An external link you click opens in your default browser with the full URL. A page cannot open your browser on its own, and a popup it opens without a click is blocked unless it belongs to the service, such as a sign-in window.
 - **Programs are never launched.** `.exe`, `.msi`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.scr`, `.lnk` and similar downloads only ever open in their folder.
@@ -206,7 +210,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 pnpm tauri build --no-sign
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.3_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
+The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.4_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
 
 ### Publishing a release
 
@@ -220,7 +224,9 @@ The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.3_x
 
    Keep the private key and its password out of the repository, and back them up. If you lose them, installed copies can never update again.
 
-2. **Each release:** raise the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, then build with the key. Without the private key, this build fails.
+2. **Write what changed.** In `CHANGELOG.md`, rename the **Unreleased** heading to `## v<version>` and add the date. Group the lines under `### Added`, `### Improved` and `### Fixed`. oriole shows them in its update popup as New, Improved and Fixed, so write them for the people who use it: "Find in page with Ctrl+F" rather than "Add find.rs".
+
+3. **Each release:** raise the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, then build with the key. Without the private key, this build fails.
 
    ```powershell
    $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\oriole.key"
@@ -230,13 +236,13 @@ The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.3_x
 
    This writes `oriole_<version>_x64-setup.exe` and `oriole_<version>_x64-setup.exe.sig`.
 
-3. **Write `latest.json`** next to them:
+4. **Write `latest.json`** next to them. The notes come from that version's section in `CHANGELOG.md`, unless you pass `-Notes` or `-NotesFile`:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts/release-manifest.ps1 -Notes "What changed"
+   powershell -ExecutionPolicy Bypass -File scripts/release-manifest.ps1
    ```
 
-4. **Publish** a GitHub release tagged `v<version>` with the `.exe`, the `.sig` and `latest.json`. Drafts and pre-releases never reach the app.
+5. **Publish** a GitHub release tagged `v<version>` with the `.exe`, the `.sig` and `latest.json`. Drafts and pre-releases never reach the app.
 
 Versions before 0.5.0 have no updater, so install 0.5.0 by hand once.
 
@@ -266,7 +272,9 @@ Versions before 0.5.0 have no updater, so install 0.5.0 by hand once.
 | `src-tauri/src/taskbar.rs` | The unread dot on the taskbar and tray icons |
 | `src-tauri/src/desktop.rs`, `src-tauri/src/startup.rs` | Tray, close-to-tray and Windows startup |
 | `src-tauri/src/appearance.rs` | The saved theme and sidebar position, and the native title bar colours |
-| `src-tauri/src/updates.rs` | Checking for, verifying and installing updates |
+| `src-tauri/src/updates.rs`, `src-tauri/src/update_schedule.rs` | Checking for, verifying and installing updates, and when to check and to show one |
+| `src/lib/updates.svelte.ts`, `src/lib/components/updates/` | The update popup and the title bar's update button |
+| `src-tauri/src/outside.rs` | The few pages oriole itself opens, and the text of a problem report |
 | `src-tauri/src/trace.rs` | The opt-in link and download trace |
 | `src-tauri/src/migrate.rs` | Moving Messaging's sign-ins, settings and startup entry over to oriole |
 | `src-tauri/windows/installer-hooks.nsh` | The installer step that offers to remove Messaging |
@@ -297,6 +305,22 @@ Each line starts with `[links]` and names the view, the URL and the decision, fo
 </details>
 
 <details>
+<summary><strong>Testing the weekly update check without waiting a week</strong></summary>
+
+<br>
+
+In a debug build, `ORIOLE_UPDATE_INTERVAL_SECS` replaces both the 7 days and the 90 seconds after launch. Release builds ignore it.
+
+```powershell
+$env:ORIOLE_UPDATE_INTERVAL_SECS = "60"
+pnpm tauri dev
+```
+
+For an installed build, quit oriole and change `lastSuccessMs` in `%APPDATA%\app.oriole\update-check.json`.
+
+</details>
+
+<details>
 <summary><strong>A service shows no new badges or alerts</strong></summary>
 
 <br>
@@ -319,7 +343,7 @@ Google may block sign-in in embedded browsers, and some schools disable it. Gmai
 
 <br>
 
-Windows startup registration only works in the installed build. Build and install `oriole_0.5.3_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
+Windows startup registration only works in the installed build. Build and install `oriole_0.5.4_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
 
 </details>
 
@@ -335,6 +359,24 @@ oriole moves Messaging's folders the first time it opens, and it can't while Mes
 ## 📜 Release history
 
 The [changelog](CHANGELOG.md) has every release in full, including the original v0.1 milestones. Versions before v0.4.0 were released as Messaging.
+
+<details>
+<summary><strong>v0.5.3</strong> · Find in page and notification history</summary>
+
+<br>
+
+**Find anything on the page, and see what you missed.**
+
+| | |
+| --- | --- |
+| 🔎 **Find in page** | Press **Ctrl+F** in any chat or inbox. Every match is highlighted, and **Enter** steps through them. |
+| 🎯 **Narrow it down** | **Match case** and **Whole word** are in the find bar, next to a count of the matches. |
+| 🕘 **Notification history** | The clock button at the top right lists your last 50 notifications, including those that came during Do not disturb. |
+| 🧹 **Nothing is saved** | The history is kept in memory only. Quitting oriole clears it, and it can't be opened while oriole is locked. |
+
+See the [changelog](CHANGELOG.md#v053) for the details.
+
+</details>
 
 <details>
 <summary><strong>v0.5.2</strong> · Sleep to save memory</summary>

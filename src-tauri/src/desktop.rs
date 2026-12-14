@@ -76,6 +76,13 @@ pub fn setup(app: &App) -> bool {
     }
 }
 
+fn update_label(offered: Option<&str>) -> String {
+    offered.map_or_else(
+        || "Check for updates".into(),
+        |version| format!("Update to {version}…"),
+    )
+}
+
 fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let name = crate::brand::name(app);
     let show = MenuItem::with_id(
@@ -88,7 +95,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let check = MenuItem::with_id(
         app,
         "check-for-updates",
-        "Check for updates",
+        update_label(updates::offered(app).as_deref()),
         true,
         None::<&str>,
     )?;
@@ -135,7 +142,7 @@ fn create_tray(app: &App) -> tauri::Result<()> {
             }
             "check-for-updates" => {
                 if restore(app) {
-                    updates::open_check(app);
+                    updates::open_from_tray(app);
                 }
             }
             "lock" => lock::engage_soon(app),
@@ -410,6 +417,12 @@ mod tests {
             tray_tooltip("oriole", 3, true),
             "oriole · 3 unread · Do not disturb"
         );
+    }
+
+    #[test]
+    fn the_tray_offers_an_update_by_its_version() {
+        assert_eq!(update_label(None), "Check for updates");
+        assert_eq!(update_label(Some("0.6.0")), "Update to 0.6.0…");
     }
 
     #[test]

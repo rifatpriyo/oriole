@@ -23,7 +23,7 @@ Both skills were written for other products. Where they clash with oriole or wit
 | Translucent bars with `backdrop-filter` | No glass anywhere | Glass never belongs in the content layer |
 | Emil: soft shadows instead of borders | 1 px `--border` edges. The dropdown menu is the only surface with a shadow | Thin edges are part of the brand |
 | Emil: springs, an animation library, drag gestures, floating toasts | CSS transitions, CSS keyframes, Svelte's own transitions and `flip`, and a few short Web Animations through `play` in `motion.ts` | Nothing in oriole is dragged, and a floating toast would hide under the native service page |
-| Emil: staggered entrances and delight in rare moments | No staggers, apart from the lock screen's first appearance after a launch, the find bar and the notification history. The welcome grid appears at once | The start screen is seen often, and calm beats lively |
+| Emil: staggered entrances and delight in rare moments | No staggers, apart from the lock screen's first appearance after a launch, the find bar, the notification history and the update popup. The welcome grid appears at once | The start screen is seen often, and calm beats lively |
 | Apple: spend boldness on one signature element | Loading is shown two ways only: a service's icon **fills with its colour**, and the **ring**, the icon's chat bubble, marks files being saved and update checks | The icon itself says what is loading. Everything else stays quiet |
 
 ## Motion
@@ -73,7 +73,7 @@ Both skills were written for other products. Where they clash with oriole or wit
 
 ## The ring
 
-`src/lib/components/brand/ProgressRing.svelte` marks files being saved, on the Downloads tile and in the Downloads list, and an update being checked or installed in About. Service tiles never use it. It is a round-capped arc travelling around a faint track, in `--primary`. It is always `aria-hidden`; the text or `aria-busy` beside it carries the meaning.
+`src/lib/components/brand/ProgressRing.svelte` marks files being saved, on the Downloads tile and in the Downloads list, and an update being checked or installed, in About and in the update popup. Service tiles never use it. It is a round-capped arc travelling around a faint track, in `--primary`. It is always `aria-hidden`; the text or `aria-busy` beside it carries the meaning.
 
 - It fades in after 200 ms, so work that finishes sooner shows nothing.
 - Under reduced motion it holds still and pulses its opacity over 1.6 s, so it never looks stalled.
@@ -145,7 +145,7 @@ Under reduced motion there are only fades and colour changes: no shake, slide, r
 
 **The button**
 
-- It sits in the title bar just left of Minimise, with a 1 px line between them, because it belongs to oriole and not to the window. It has the caption buttons' size, hover and press, and never their close red.
+- It sits in the title bar just left of Minimise, and right of the update button when there is one, with a 1 px line between them, because it belongs to oriole and not to the window. It has the caption buttons' size, hover and press, and never their close red.
 - It is a clock, not a bell. The bell is Do not disturb's.
 - The count is a `--primary` pill that stops at 9+. It pops in, then rolls as it changes, and the icon swings 8° once. Do not disturb keeps the icon still. Opening the panel turns the icon 20° and back.
 - It isn't there while oriole is locked.
@@ -170,6 +170,54 @@ Under reduced motion there are only fades and colour changes: no shake, slide, r
 | Closing | The contents fade in 120 ms, then the page gets its width back in one step |
 
 Under reduced motion both have only fades and colour changes. In a contrast theme they use system colours, with `Highlight` for the dot, the count, pressed options and the chosen filter.
+
+## The update popup
+
+`src/lib/components/updates/UpdateDialog.svelte` shows what's new in a version that is ready, and is the only place that installs it. `src-tauri/src/updates.rs` checks for it and decides when it may open.
+
+**Covering the page**
+
+- It covers the rail and the content area, never the title bar, so the window can still be moved and closed.
+- It can't float over a service page, because the native page would lie on top. Rust hides the page first, then the popup fades in. It fades out first, then the page comes back. The page's bounds never change.
+- Locking closes it at once, and it comes back after unlocking.
+
+**A calm moment**
+
+- It never interrupts. It opens only when someone comes back to oriole: the window becomes active or returns from the tray, then 600 ms pass.
+- Not while oriole is locked or asking for a new PIN, not during Do not disturb, not for a skipped version, and not again after Later until the next weekly check.
+- An update found while oriole is in use shows only the title bar's button. Found while oriole is in the tray, it raises one banner per version.
+- A check that finds nothing, or fails, shows nothing at all.
+
+**Layout**
+
+- The scrim is `--background` at 72 %, flat, without blur. Clicking it does nothing, because a stray click is not an answer.
+- The card is `--card` with a `--border` edge and no shadow, at most 460 px wide. A 1 px line of `--primary` at 18 % lights its top edge.
+- The mark, the version and the date come first, then New, Improved, Fixed and anything else. Only the notes scroll, under 16 px fades that appear where there is more. The buttons never move.
+- In a low window the header lies on its side, so the notes keep their room at 520 × 440.
+- The download takes the buttons' place, at the same height. From then on Later, Skip and Esc do nothing.
+- Release notes are data, never HTML. `releaseNotes.ts` turns Markdown into plain words.
+
+**Motion**
+
+| Moment | What moves |
+| --- | --- |
+| Opening | The scrim fades in over 200 ms. The card follows 40 ms later from 12 px and 97 %, over 280 ms. The mark hops once and its sparkle turns 12°. The header settles 40 ms apart, then the first eight lines of the notes 28 ms apart. All of it takes about 600 ms |
+| Update now | The buttons and the progress crossfade in 160 ms |
+| Closing | The card fades to 98 % in 120 ms and the scrim in 160 ms, then the page comes back |
+
+Under reduced motion everything only fades. In a contrast theme the card is `Canvas` with a `CanvasText` edge, and the version, the dots and the progress are `Highlight`.
+
+**The title bar's button**
+
+- The order from left to right is update, history, the 1 px line, then the window buttons. It is there only while an update is waiting, isn't skipped, and oriole is unlocked.
+- It opens from 0 to 46 px wide once, its icon rises 4 px and its dot pops. After that it holds still: no pulse, no loop, nothing that asks again. Only the title bar is HTML all the way across, so this is the one width that may animate.
+
+## The support link
+
+- It is the last thing in About, and the only mention of support in oriole. It never appears on the rail, the start screen, the lock screen, the update popup, a banner or the tray, and oriole never prompts for it.
+- It stays muted: one sentence, a ghost button, and a line that says it is optional. No `--primary`, badge, heart, exclamation mark or amount.
+- Its one flourish is the cup, which rises 2 px and settles when the pointer is on it.
+- Don't make it louder.
 
 ## The rail
 
@@ -225,5 +273,7 @@ While any service has something unread, a dot sits on the lower right of the tas
 
 - A switch changes on the click and its save is queued (`src/lib/saveQueue.ts`). Clicks are never ignored. A failed save rolls back only that switch.
 - A successful download's toast leaves after 8 s, paused while it is hovered or focused, and while oriole is not the active window. A failure stays until it is dismissed.
+- oriole's own links are fixed in Rust (`src-tauri/src/outside.rs`). The shell asks for one by name and never passes a URL.
+- The first automatic update check comes 90 seconds after the first launch of the version that adds it, then every 7 days.
 - Errors say what went wrong and how to fix it, using names people see on screen. A failed load offers Try again.
 - Nothing the shell draws may float over a visible service page. Anything new near the content area must **take space** from it, as a row or column beside the measured area in `ContentArea.svelte`, or cover it while Rust hides the page.

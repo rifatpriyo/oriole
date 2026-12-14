@@ -1,16 +1,18 @@
 <script lang="ts">
   // Oriole's own title bar: the mark, the name and the open pane on the left,
-  // the history button and the window buttons on the right. The rest of the bar drags the window, and a
+  // the update and history buttons and the window buttons on the right. The rest of the bar drags the window, and a
   // double-click maximises it, as a native caption does.
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { onMount } from 'svelte';
   import { APP_NAME } from '$lib/brand';
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
   import HistoryButton from '$lib/components/history/HistoryButton.svelte';
+  import UpdateButton from '$lib/components/updates/UpdateButton.svelte';
   import { lock } from '$lib/lock.svelte';
+  import { updates } from '$lib/updates.svelte';
   import { windowActive } from '$lib/windowActive.svelte';
 
-  let { pane }: { pane: string | null } = $props();
+  let { pane, openUpdate }: { pane: string | null; openUpdate: () => void } = $props();
 
   const appWindow = getCurrentWindow();
   let maximized = $state(false);
@@ -43,7 +45,8 @@
 
   <div class="controls">
     {#if lock.shellVisible}
-      <HistoryButton disabled={lock.phase !== 'open'} />
+      <UpdateButton disabled={lock.phase !== 'open' || updates.popup !== null} open={openUpdate} />
+      <HistoryButton disabled={lock.phase !== 'open' || updates.popup !== null} />
     {/if}
     <button type="button" aria-label="Minimise" title="Minimise" onclick={() => void appWindow.minimize()}>
       <span aria-hidden="true">&#xE921;</span>
