@@ -153,7 +153,9 @@ pub async fn activate_service(
 
     let mut session = views.session.lock().await;
     let bounds = session.bounds.unwrap_or(measured_bounds);
-    let overlay_open = session.activation.overlay.is_some();
+    let update_open = session.activation.update_open;
+    // Either way the previous page is hidden already, and stays so.
+    let overlay_open = session.activation.overlay.is_some() || update_open;
     let result = session
         .activation
         .finish(request_id, service_id, |previous| {
@@ -163,6 +165,10 @@ pub async fn activate_service(
                 // oriole may have locked, or the service been removed, while it was opening.
                 crate::lock::require_unlocked(app)?;
                 crate::addons::require(app, service_id)?;
+                // The page shows once the update popup has closed.
+                if update_open {
+                    return Ok(());
+                }
                 let previous_to_hide = previous
                     .as_ref()
                     .filter(|view| !overlay_open && view.label() != webview.label());
@@ -251,11 +257,12 @@ async fn set_overlay(
     // Checked under the session lock: `conceal` waits for it, so nothing
     // shown here can outlast the lock screen.
     crate::lock::require_unlocked(shell.app_handle())?;
+    let update_open = session.activation.update_open;
     let result = session
         .activation
         .set_overlay(request_id, overlay, open, |active, target| {
             if let Some(view) = service_view(shell.app_handle(), active) {
-                if target.is_some() {
+                if target.is_some() || update_open {
                     view.hide()
                 } else {
                     show_view(&view, None, bounds)
@@ -287,6 +294,36 @@ async fn set_overlay(
     Ok(result)
 }
 
+/// Hides the service page for the update popup, or shows it again once the
+/// popup has gone. The shell decides where the keyboard goes after that.
+pub async fn set_update_open(app: &AppHandle, open: bool) -> Result<(), String> {
+    let views = app.state::<ServiceViews>();
+    let mut session = views.session.lock().await;
+    if open {
+        // Checked under the session lock, as in `set_overlay`.
+        crate::lock::require_unlocked(app)?;
+    }
+    if session.activation.update_open != open {
+        if let Some(view) = service_view(app, session.activation.uncovered()) {
+            if open {
+                view.hide()
+            } else {
+                show_unfocused(&view, session.bounds)
+            }
+            .map_err(|error| format!("Could not change the view. {error}"))?;
+        }
+        session.activation.update_open = open;
+    }
+    crate::updates::popup_changed(app, open);
+    drop(session);
+    if open {
+        focus_shell(app);
+    } else {
+        see_visible(app).await;
+    }
+    Ok(())
+}
+
 /// Hides every service page and popup because oriole is locking, and returns
 /// the service that was open. The lock is already on, so nothing can show a
 /// page again once this has hidden it.
@@ -294,6 +331,7 @@ pub async fn conceal(app: &AppHandle) -> Option<Service> {
     let views = app.state::<ServiceViews>();
     let mut session = views.session.lock().await;
     let open = session.activation.suspend();
+    crate::updates::popup_changed(app, false);
     // Highlights go while the pages are still there to clear.
     crate::find::close(app);
     for service in Service::ALL {
@@ -1187,6 +1225,14 @@ fn restrict_remote(_webview: &Webview, _block_external_schemes: bool, _popup: bo
             }
         });
     }
+}
+
+fn show_unfocused(webview: &Webview, bounds: Option<Rect>) -> tauri::Result<()> {
+    if let Some(bounds) = bounds {
+        webview.set_bounds(bounds)?;
+    }
+    wake(webview);
+    webview.show()
 }
 
 fn show_view(webview: &Webview, previous: Option<&Webview>, bounds: Rect) -> tauri::Result<()> {

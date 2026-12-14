@@ -338,7 +338,7 @@ fn toast_xml(service: Service, banner: &Banner, icon: Option<&Path>, silent: boo
     )
 }
 
-/// The banner after Do not disturb. It names services, never people or messages.
+/// A banner from oriole itself. It never names people or messages.
 fn summary_xml(title: &str, body: &str) -> String {
     format!(
         r#"<toast><visual><binding template="ToastGeneric"><text hint-maxLines="1">{}</text><text>{}</text></binding></visual></toast>"#,
@@ -347,18 +347,43 @@ fn summary_xml(title: &str, body: &str) -> String {
     )
 }
 
-/// Shows one banner from oriole itself. Clicking it opens the window.
+/// What a banner from oriole itself is about. A new one replaces the last one
+/// of its kind only.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+enum Own {
+    Summary,
+    Update,
+}
+
+/// Shows the banner after Do not disturb. Clicking it opens the window.
 pub fn show_summary(app: &AppHandle, title: &'static str, body: String) {
+    show_own(app, Own::Summary, title.into(), body, |app| {
+        desktop::restore(app);
+    });
+}
+
+/// Says that a new version is ready. Clicking it shows what's new.
+pub fn show_update(app: &AppHandle, title: String, body: String) {
+    show_own(
+        app,
+        Own::Update,
+        title,
+        body,
+        crate::updates::open_from_banner,
+    );
+}
+
+fn show_own(app: &AppHandle, kind: Own, title: String, body: String, clicked: fn(&AppHandle)) {
     crate::webviews::after_callback(app, move |_app| {
         #[cfg(windows)]
-        if let Err(error) = windows::show_summary(_app, title, &body) {
+        if let Err(error) = windows::show_own(_app, kind, &title, &body, clicked) {
             eprintln!(
                 "Windows could not deliver a desktop alert (0x{:08X}).",
                 error.code().0 as u32
             );
         }
         #[cfg(not(windows))]
-        let _ = (title, body);
+        let _ = (kind, title, body, clicked);
     });
 }
 

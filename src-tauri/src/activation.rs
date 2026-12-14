@@ -23,6 +23,9 @@ pub struct Activation {
     dropped: u64,
     pub active: Option<Service>,
     pub overlay: Option<Overlay>,
+    /// The update popup is open. It lies over everything, so a pane under it
+    /// stays open and comes back as it was.
+    pub update_open: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -54,8 +57,13 @@ impl Activation {
         }
     }
 
-    /// The service on screen. A pane hides it.
+    /// The service on screen. A pane or the update popup hides it.
     pub fn visible(&self) -> Option<Service> {
+        self.uncovered().filter(|_| !self.update_open)
+    }
+
+    /// The service that is on screen once the update popup has gone.
+    pub fn uncovered(&self) -> Option<Service> {
         self.active.filter(|_| self.overlay.is_none())
     }
 
@@ -76,6 +84,7 @@ impl Activation {
     pub fn suspend(&mut self) -> Option<Service> {
         self.dropped = self.latest_request;
         self.overlay = None;
+        self.update_open = false;
         self.active.take()
     }
 
@@ -384,5 +393,24 @@ mod tests {
             panic!("nothing left to uncover")
         });
         assert_eq!(late.active, Some(Discord));
+    }
+
+    #[test]
+    fn the_update_popup_hides_the_service_and_leaves_the_pane_under_it() {
+        let mut activation = Activation::default();
+        activation.request(1);
+        activation.finish(1, Telegram, |_| Ok(()));
+        activation.update_open = true;
+        assert_eq!(activation.visible(), None);
+        assert_eq!(activation.uncovered(), Some(Telegram));
+
+        activation.update_open = false;
+        activation.set_settings(2, true, |_| Ok(()));
+        activation.update_open = true;
+        assert!(activation.current().settings_open);
+        assert_eq!(activation.uncovered(), None);
+
+        activation.suspend();
+        assert!(!activation.update_open);
     }
 }
