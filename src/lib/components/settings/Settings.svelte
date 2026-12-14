@@ -18,7 +18,9 @@
   import MoreServices from './MoreServices.svelte';
   import RailPositionPicker from './RailPositionPicker.svelte';
   import RemoveService from './RemoveService.svelte';
+  import ReportProblem from './ReportProblem.svelte';
   import SleepSettings from './SleepSettings.svelte';
+  import SupportLine from './SupportLine.svelte';
   import ThemePicker from './ThemePicker.svelte';
   import UpdateCheck from './UpdateCheck.svelte';
 
@@ -607,6 +609,8 @@
           <UpdateCheck />
           <p>{TAGLINE}</p>
           <p>Formerly Messaging.</p>
+          <ReportProblem />
+          <SupportLine />
         </div>
       </section>
     </div>
