@@ -172,8 +172,14 @@ html:not(.js) .needs-js { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .is-hopping { animation: hop var(--hop) var(--ease-out); }
-  .js [data-reveal]:not(.is-in) { opacity: 0; }
-  .js [data-reveal].is-in { animation: rise 320ms var(--ease-out); }
+  html { scroll-behavior: smooth; }
+}
+/* Sections fade in once. With scroll timelines, scroll.css does it instead. */
+@supports not (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .js [data-reveal]:not(.is-in) { opacity: 0; }
+    .js [data-reveal].is-in { animation: rise 320ms var(--ease-out); }
+  }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .wordmark:hover img,
@@ -198,6 +204,14 @@ html:not(.js) .needs-js { display: none; }
   border-bottom: 1px solid transparent;
   background: var(--bg);
   transition: border-color var(--base) ease;
+}
+/* nav.js watches this strip at the top of the page. */
+.nav-top {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 8px;
+  pointer-events: none;
 }
 .nav.is-scrolled,
 .nav.is-open { border-bottom-color: var(--edge); }

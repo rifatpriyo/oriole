@@ -5,9 +5,12 @@ export function setUpNav() {
   const nav = document.querySelector('[data-nav]');
   if (!nav) return;
 
-  const edge = () => nav.classList.toggle('is-scrolled', window.scrollY > 8);
-  window.addEventListener('scroll', edge, { passive: true });
-  edge();
+  // A strip 8 px tall at the top of the page. Once it is off screen, the page
+  // has scrolled, and nothing has to listen to the scroll itself.
+  const top = document.createElement('div');
+  top.className = 'nav-top';
+  document.body.prepend(top);
+  new IntersectionObserver(([entry]) => nav.classList.toggle('is-scrolled', !entry.isIntersecting)).observe(top);
 
   const toggle = nav.querySelector('.nav-toggle');
   const links = nav.querySelector('.nav-links');

@@ -1,0 +1,20 @@
+/* Scroll motion. Scrolling stays native, only transform and opacity move, by a
+   little, and everything is at rest by the time it is read or motion is reduced.
+
+   animation-timeline and animation-range always come after the animation
+   shorthand, which resets them. Where scroll timelines aren't supported,
+   reveal.js and site.css fade the sections in once instead. */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* ------------------------------------------------------------ reveals */
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(16px); }
+    }
+    [data-reveal] {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
