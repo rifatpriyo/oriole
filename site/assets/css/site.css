@@ -16,8 +16,6 @@ body {
   margin: 0;
   color: var(--ink);
   font: 1.0625rem / 1.6 var(--font-text);
-  /* The hero's glow and the cropped phone window reach past the page's edge. */
-  overflow-x: clip;
 }
 h1, h2, h3, p, ul, figure { margin: 0; }
 ul { padding: 0; list-style: none; }
@@ -75,6 +73,8 @@ main:focus { outline: none; }
   font-family: var(--font-mono);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
+  /* Cascadia Mono is heavy at 400 beside Segoe UI. */
+  font-weight: 350;
 }
 .visually-hidden {
   position: absolute;
@@ -288,6 +288,148 @@ html:not(.js) .needs-js { display: none; }
   /* Without them, the links take a second row. */
   html:not(.js) .nav-bar { flex-wrap: wrap; padding-block: 12px; }
   html:not(.js) .nav-links { order: 1; flex-wrap: wrap; width: 100%; margin: 0 -12px; }
+}
+
+/* ------------------------------------------------------------------ hero */
+.hero {
+  padding-block: clamp(48px, 7vw, 96px) var(--section);
+  /* The glow and the cropped phone window reach past the page's edge. */
+  overflow-x: clip;
+}
+.hero-text {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.hero h1 {
+  max-width: 13.5em;
+  margin-top: 28px;
+  font-size: clamp(2.6rem, 6vw, 5rem);
+  font-weight: 640;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+/* The line breaks after the comma where there is room. */
+.hero h1 span { display: inline-block; }
+@media (min-width: 640px) {
+  .hero h1 span { display: block; }
+}
+.lede {
+  margin-top: 24px;
+  color: var(--ink-2);
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  line-height: 1.55;
+}
+.news-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+  transition: border-color var(--fast) ease, color var(--fast) ease;
+}
+.news-pill::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.news-pill:focus-visible { border-radius: 999px; }
+.hero-actions {
+  display: grid;
+  justify-items: center;
+  margin-top: 36px;
+}
+.hero-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 28px;
+  margin-bottom: 24px;
+}
+.text-link { color: var(--ink); font-weight: 600; }
+.hero-actions .quiet { margin-top: 4px; font-size: 0.9375rem; }
+.other-system {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  margin-top: 24px;
+  font-size: 0.9375rem;
+}
+.other-system[hidden] { display: none; }
+
+.hero-figure {
+  position: relative;
+  /* Keeps the glow behind the window and in front of the page. */
+  isolation: isolate;
+  max-width: 1120px;
+  margin: clamp(64px, 7vw, 96px) auto 0;
+}
+/* The only glow on the site, as behind oriole's lock screen. */
+.hero-figure::before,
+.hero-figure::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero-figure::before {
+  inset: -22% -12% 10%;
+  background: radial-gradient(closest-side, rgb(228 220 208 / 0.1), transparent);
+}
+.hero-figure::after {
+  inset: 10% -20% -18% 20%;
+  background: radial-gradient(closest-side, rgb(228 220 208 / 0.06), transparent);
+}
+.hero-figure figcaption {
+  margin-top: 20px;
+  font-size: 0.875rem;
+  text-align: center;
+}
+.perch {
+  position: absolute;
+  z-index: 1;
+  right: 13%;
+  /* The bubble's lowest point rests on the window's edge. */
+  bottom: calc(100% - 1px);
+  width: auto;
+  height: 28px;
+  pointer-events: none;
+}
+@media (max-width: 639.98px) {
+  .perch { right: calc(var(--gutter) + 12px); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .news-pill:hover { border-color: var(--edge-strong); color: var(--ink); }
+}
+/* The entrance, once, in about a second. The bird's hop comes last, from
+   mock-window.js. */
+@keyframes window-rise {
+  from { opacity: 0; transform: translateY(20px); }
+}
+@keyframes drift {
+  to { transform: translate(-5%, -4%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-text > * { animation: rise 400ms var(--ease-out) backwards; }
+  .hero-text > :nth-child(2) { animation-delay: 40ms; }
+  .hero-text > :nth-child(3) { animation-delay: 80ms; }
+  .hero-text > :nth-child(4) { animation-delay: 120ms; }
+  .hero .app-frame { animation: window-rise 480ms var(--ease-out) 220ms backwards; }
+  .hero-figure::after { animation: drift 20s ease-in-out infinite alternate; }
 }
 
 /* ---------------------------------------------------------------- footer */
