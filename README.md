@@ -7,7 +7,7 @@
 <p><strong>Your messaging, mail and classroom services in one calm Windows app.</strong></p>
 
 <p>
-  <a href="CHANGELOG.md#v053"><img alt="Version 0.5.3" src="https://img.shields.io/badge/version-0.5.3-e4dcd0?style=flat-square&labelColor=2b2622"></a>
+  <a href="CHANGELOG.md#v054"><img alt="Version 0.5.4" src="https://img.shields.io/badge/version-0.5.4-e4dcd0?style=flat-square&labelColor=2b2622"></a>
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078d4?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square">
   <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-ff3e00?style=flat-square">
@@ -28,7 +28,7 @@
 </p>
 
 <p>
-  <a href="#-whats-new-in-v053">What's new</a> ·
+  <a href="#-whats-new-in-v054">What's new</a> ·
   <a href="#-themes">Themes</a> ·
   <a href="#-using-oriole">Using oriole</a> ·
   <a href="#-build-on-windows">Build</a> ·
@@ -106,18 +106,18 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
   </tr>
 </table>
 
-## ✨ What's new in v0.5.3
+## ✨ What's new in v0.5.4
 
-**Find anything on the page, and see what you missed.**
+**oriole finds its own updates, and stays quiet about it.**
 
 | | |
 | --- | --- |
-| 🔎 **Find in page** | Press **Ctrl+F** in any chat or inbox. Every match is highlighted, and **Enter** steps through them. |
-| 🎯 **Narrow it down** | **Match case** and **Whole word** are in the find bar, next to a count of the matches. |
-| 🕘 **Notification history** | The clock button at the top right lists your last 50 notifications, including those that came during Do not disturb. |
-| 🧹 **Nothing is saved** | The history is kept in memory only. Quitting oriole clears it, and it can't be opened while oriole is locked. |
+| 🗓️ **Checks once a week** | oriole looks for a new version by itself. You hear nothing when there is none. Turn it off under **Settings → About**. |
+| ✨ **What's new, at a calm moment** | A popup lists what is new, improved and fixed. It waits until you come back to oriole, and stays away during Do not disturb and while oriole is locked. |
+| ⬆️ **You decide** | Choose **Update now**, **Later** or **Skip this version**. Nothing downloads until you choose Update now. |
+| 🐞 **Report a problem** | **Settings → About** opens a GitHub issue or an email that is already filled in. |
 
-See the [changelog](CHANGELOG.md#v053) for the details.
+See the [changelog](CHANGELOG.md#v054) for the details.
 
 ## 🎨 Themes
 
@@ -210,7 +210,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 pnpm tauri build --no-sign
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.3_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
+The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.4_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
 
 ### Publishing a release
 
@@ -343,7 +343,7 @@ Google may block sign-in in embedded browsers, and some schools disable it. Gmai
 
 <br>
 
-Windows startup registration only works in the installed build. Build and install `oriole_0.5.3_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
+Windows startup registration only works in the installed build. Build and install `oriole_0.5.4_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
 
 </details>
 
@@ -359,6 +359,24 @@ oriole moves Messaging's folders the first time it opens, and it can't while Mes
 ## 📜 Release history
 
 The [changelog](CHANGELOG.md) has every release in full, including the original v0.1 milestones. Versions before v0.4.0 were released as Messaging.
+
+<details>
+<summary><strong>v0.5.3</strong> · Find in page and notification history</summary>
+
+<br>
+
+**Find anything on the page, and see what you missed.**
+
+| | |
+| --- | --- |
+| 🔎 **Find in page** | Press **Ctrl+F** in any chat or inbox. Every match is highlighted, and **Enter** steps through them. |
+| 🎯 **Narrow it down** | **Match case** and **Whole word** are in the find bar, next to a count of the matches. |
+| 🕘 **Notification history** | The clock button at the top right lists your last 50 notifications, including those that came during Do not disturb. |
+| 🧹 **Nothing is saved** | The history is kept in memory only. Quitting oriole clears it, and it can't be opened while oriole is locked. |
+
+See the [changelog](CHANGELOG.md#v053) for the details.
+
+</details>
 
 <details>
 <summary><strong>v0.5.2</strong> · Sleep to save memory</summary>

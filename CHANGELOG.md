@@ -4,6 +4,7 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 | Version | Date | Highlights |
 | --- | --- | --- |
+| [v0.5.4](#v054) | 2026-12-14 | Weekly update checks with a what's-new popup, and a way to report a problem |
 | [v0.5.3](#v053) | 2026-12-14 | Find in page with Ctrl+F, and a history of your last 50 notifications |
 | [v0.5.2](#v052) | 2026-12-13 | Services you choose can sleep when unused, to save memory |
 | [v0.5.1](#v051) | 2026-12-13 | A PIN lock, Do not disturb, and optional services including Outlook |
@@ -20,9 +21,9 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 ---
 
-## Unreleased
+## v0.5.4
 
-oriole now checks for updates by itself and shows what's new.
+**2026-12-14** · oriole checks for updates once a week and shows what's new.
 
 ### Added
 
