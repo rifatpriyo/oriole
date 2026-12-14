@@ -182,3 +182,19 @@
   .things { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .thing--wide { grid-row: span 2; }
 }
+
+/* ---------------------------------------------------------------- themes */
+.themes { display: grid; gap: 28px; margin-top: clamp(64px, 7vw, 96px); }
+.themes-side,
+.themes-stage { min-width: 0; }
+.themes-room { position: relative; }
+.themes-line { min-height: 3em; margin-top: 14px; color: var(--ink-2); font-size: 0.875rem; line-height: 1.5; }
+.themes-note { max-width: none; color: var(--ink-2); font-size: 0.9375rem; text-align: center; }
+/* The window comes first where there is no room beside it. */
+@media (max-width: 1023.98px) {
+  .themes-stage { order: -1; padding-top: 28px; }
+}
+@media (min-width: 1024px) {
+  .themes { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(28px, 3.5vw, 48px); }
+  .themes-note { grid-column: 1 / -1; margin-top: 20px; }
+}

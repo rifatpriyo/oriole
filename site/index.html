@@ -106,7 +106,6 @@
                     <button class="aw-tile" type="button" data-service="gmail" data-name="Gmail" aria-label="Gmail, 2 unread"><span class="fill-icon"><img src="assets/services/gmail.svg" alt="" draggable="false"></span><span class="aw-badge" aria-hidden="true">2</span></button>
                     <button class="aw-tile" type="button" data-service="telegram" data-name="Telegram" aria-label="Telegram"><span class="fill-icon"><img src="assets/services/telegram.svg" alt="" draggable="false"></span></button>
                   </div>
-                  <!-- Part 2 gives the bell a life of its own. -->
                   <div class="aw-rail-end" aria-hidden="true">
                     <span class="aw-tile"><svg><use href="assets/icons.svg#bell"/></svg></span>
                     <span class="aw-tile"><svg><use href="assets/icons.svg#download"/></svg></span>
@@ -832,8 +831,105 @@
       </div>
     </section>
 
-    <!-- Part 2 fills this section: the themes. -->
-    <section id="themes"></section>
+    <section class="section section--deep" id="themes" aria-labelledby="themes-title">
+      <div class="page section-intro">
+        <h2 id="themes-title" data-reveal>Six ways to look at it.</h2>
+        <p class="lede" data-reveal>Pick one in Settings → Appearance. The rail, the panes and the title bar change at once, and no service reloads. Service pages keep their own look.</p>
+      </div>
+      <div class="page themes" data-demo="themes" inert>
+        <div class="themes-side">
+          <div class="themes-room">
+            <div class="app-piece themes-piece" data-theme="oriole">
+              <p class="ap-heading" id="appearance-label">Appearance</p>
+              <p class="ap-help">Colours for the rail, panes and window caption. Service pages keep their own look.</p>
+              <div class="ap-group">
+                <div class="theme-cards" role="radiogroup" aria-labelledby="appearance-label" data-themes>
+                  <button class="theme-card" type="button" role="radio" aria-checked="false" aria-label="Match Windows. Follows Windows: oriole when dark, Paper when light" data-value="system">
+                  <span class="theme-frame" aria-hidden="true"><span class="preview-split"><span class="preview" data-theme="paper"><span class="preview-rail"><i></i><i></i><i></i></span><span class="preview-panel"><i></i><i></i><b></b></span></span><span class="preview" data-theme="oriole"><span class="preview-rail"><i></i><i></i><i></i></span><span class="preview-panel"><i></i><i></i><b></b></span></span></span><span class="theme-check"><svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg></span></span>
+                  <span class="theme-name">Match Windows</span>
+                  <span class="theme-about">Follows Windows: oriole when dark, Paper when light</span>
+                </button>
+                  <button class="theme-card" type="button" role="radio" aria-checked="true" aria-label="oriole. Warm charcoal and soft ivory, like the app icon" data-value="oriole">
+                  <span class="theme-frame" aria-hidden="true"><span class="preview" data-theme="oriole"><span class="preview-rail"><i></i><i></i><i></i></span><span class="preview-panel"><i></i><i></i><b></b></span></span><span class="theme-check"><svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg></span></span>
+                  <span class="theme-name">oriole</span>
+                  <span class="theme-about">Warm charcoal and soft ivory, like the app icon</span>
+                </button>
+                  <button class="theme-card" type="button" role="radio" aria-checked="false" aria-label="Paper. Warm ivory, terracotta accent" data-value="paper">
+                  <span class="theme-frame" aria-hidden="true"><span class="preview" data-theme="paper"><span class="preview-rail"><i></i><i></i><i></i></span><span class="preview-panel"><i></i><i></i><b></b></span></span><span class="theme-check"><svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg></span></span>
+                  <span class="theme-name">Paper</span>
+                  <span class="theme-about">Warm ivory, terracotta accent</span>
+                </button>
+                  <button class="theme-card" type="button" role="radio" aria-checked="false" aria-label="Lamplight. Warm graphite, amber controls, soft ivory text" data-value="lamplight">
+                  <span class="theme-frame" aria-hidden="true"><span class="preview" data-theme="lamplight"><span class="preview-rail"><i></i><i></i><i></i></span><span class="preview-panel"><i></i><i></i><b></b></span></span><span class="theme-check"><svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg></span></span>
+                  <span class="theme-name">Lamplight</span>
+                  <span class="theme-about">Warm graphite, amber controls, soft ivory text</span>
+                </button>
+                  <button class="theme-card" type="button" role="radio" aria-checked="false" aria-label="Graphite. Charcoal and mint" data-value="graphite">
+                  <span class="theme-frame" aria-hidden="true"><span class="preview" data-theme="graphite"><span class="preview-rail"><i></i><i></i><i></i></span><span class="preview-panel"><i></i><i></i><b></b></span></span><span class="theme-check"><svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg></span></span>
+                  <span class="theme-name">Graphite</span>
+                  <span class="theme-about">Charcoal and mint</span>
+                </button>
+                  <button class="theme-card" type="button" role="radio" aria-checked="false" aria-label="Midnight. Deep navy, sky accent" data-value="midnight">
+                  <span class="theme-frame" aria-hidden="true"><span class="preview" data-theme="midnight"><span class="preview-rail"><i></i><i></i><i></i></span><span class="preview-panel"><i></i><i></i><b></b></span></span><span class="theme-check"><svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg></span></span>
+                  <span class="theme-name">Midnight</span>
+                  <span class="theme-about">Deep navy, sky accent</span>
+                </button>
+                </div>
+                <p class="rail-label" id="side-label">Sidebar position</p>
+                <div class="rail-sides" role="radiogroup" aria-labelledby="side-label" data-sides-choice>
+                <button class="rail-side" type="button" role="radio" aria-checked="true" data-value="left"><svg aria-hidden="true"><use href="assets/icons.svg#panel-left"/></svg>Left</button>
+                <button class="rail-side" type="button" role="radio" aria-checked="false" data-value="top"><svg aria-hidden="true"><use href="assets/icons.svg#panel-top"/></svg>Top</button>
+                <button class="rail-side" type="button" role="radio" aria-checked="false" data-value="right"><svg aria-hidden="true"><use href="assets/icons.svg#panel-right"/></svg>Right</button>
+                <button class="rail-side" type="button" role="radio" aria-checked="false" data-value="bottom"><svg aria-hidden="true"><use href="assets/icons.svg#panel-bottom"/></svg>Bottom</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="themes-line needs-js" aria-live="polite" data-system-line>Choose Match Windows to follow your own system.</p>
+        </div>
+        <div class="themes-stage">
+          <div class="app-frame app-frame--fluid">
+            <img class="perch" src="assets/brand/oriole-mark.svg" alt="" width="19" height="28" data-perch>
+            <div class="app-window" data-app-window data-theme="oriole" data-rail="left">
+              <div class="aw-title" aria-hidden="true">
+                <div class="aw-brand"><svg class="aw-mark"><use href="assets/icons.svg#mark"/></svg><span class="aw-name">oriole</span><span class="aw-divider"></span><span class="aw-pane">Discord</span></div>
+                <div class="aw-controls">
+                  <span class="aw-caption aw-caption--history"><svg><use href="assets/icons.svg#history"/></svg></span>
+                  <span class="aw-controls-line"></span>
+                  <span class="aw-caption"><svg><use href="assets/icons.svg#minimise"/></svg></span>
+                  <span class="aw-caption"><svg><use href="assets/icons.svg#maximise"/></svg></span>
+                  <span class="aw-caption aw-caption--close"><svg><use href="assets/icons.svg#close"/></svg></span>
+                </div>
+              </div>
+              <div class="aw-rail">
+                <div class="aw-services">
+                  <button class="aw-tile" type="button" aria-selected="true" data-service="discord" data-name="Discord" aria-label="Discord"><span class="fill-icon"><img src="assets/services/discord.svg" alt="" draggable="false"></span></button>
+                  <button class="aw-tile" type="button" data-service="whatsapp" data-name="WhatsApp" aria-label="WhatsApp, 3 unread"><span class="fill-icon"><img src="assets/services/whatsapp.svg" alt="" draggable="false"></span><span class="aw-badge" aria-hidden="true">3</span></button>
+                  <button class="aw-tile" type="button" data-service="slack" data-name="Slack" aria-label="Slack"><span class="fill-icon"><img src="assets/services/slack.svg" alt="" draggable="false"></span></button>
+                  <button class="aw-tile" type="button" data-service="gmail" data-name="Gmail" aria-label="Gmail, 2 unread"><span class="fill-icon"><img src="assets/services/gmail.svg" alt="" draggable="false"></span><span class="aw-badge" aria-hidden="true">2</span></button>
+                </div>
+                <div class="aw-rail-end" aria-hidden="true">
+                  <span class="aw-tile"><svg><use href="assets/icons.svg#bell"/></svg></span>
+                  <span class="aw-tile"><svg><use href="assets/icons.svg#download"/></svg></span>
+                  <span class="aw-tile"><svg><use href="assets/icons.svg#settings"/></svg></span>
+                </div>
+              </div>
+              <div class="aw-panel">
+                    <div class="aw-page aw-page--stream" data-service="discord"><p class="visually-hidden">An example page for Discord, with made-up people.</p>
+                      <div class="aw-side"><p class="t-title">Friday games</p><div class="aw-channel is-open"><p class="t-body t-cut">game-night</p></div><div class="aw-channel"><p class="t-body t-cut">general</p></div><div class="aw-channel"><p class="t-body t-cut">music</p></div><div class="aw-channel"><p class="t-body t-cut">photos</p></div></div>
+                      <div class="aw-main"><div class="aw-head"><p class="t-title">game-night</p></div><div class="aw-stream">
+                        <div class="aw-post"><div class="aw-avatar" aria-hidden="true"><span>F</span></div><div><div class="aw-post-by"><p class="t-body t-strong">Farhan</p><p class="t-small">19:02</p></div><p class="t-body">Game night is moving to Thursday. Does that work?</p></div></div>
+                        <div class="aw-post"><div class="aw-avatar" aria-hidden="true"><span>L</span></div><div><div class="aw-post-by"><p class="t-body t-strong">Lina</p><p class="t-small">19:04</p></div><p class="t-body">Works for me. Same time?</p></div></div>
+                        <div class="aw-post"><div class="aw-avatar" aria-hidden="true"><span>T</span></div><div><div class="aw-post-by"><p class="t-body t-strong">Tom</p><p class="t-small">19:11</p></div><p class="t-body">Nine is better, I finish late on Thursdays</p></div></div>
+                        <div class="aw-post"><div class="aw-avatar" aria-hidden="true"><span>F</span></div><div><div class="aw-post-by"><p class="t-body t-strong">Farhan</p><p class="t-small">19:12</p></div><p class="t-body">Nine it is. I’ll bring the new map</p></div></div></div>
+                        <div class="aw-compose"><p class="t-small">Write in game-night</p></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="themes-note">In oriole and Paper, even the small help text meets a 7:1 contrast ratio, and oriole's tests check it.</p>
+      </div>
+    </section>
 
     <!-- Part 3 fills this section: the memory figures. -->
     <section id="memory"></section>

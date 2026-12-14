@@ -142,7 +142,7 @@
 /* A row on its way out: stage.js closes its height. */
 .is-closing { overflow: hidden; }
 /* The old colours, leaving over the new ones. */
-.is-fading { position: absolute; z-index: 4; top: 0; left: 0; pointer-events: none; }
+.is-fading { position: absolute; z-index: 4; top: 0; left: 0; width: 100%; pointer-events: none; }
 
 /* A grey line where a page would have words. */
 .sketch { display: grid; gap: 10px; }
@@ -1034,4 +1034,85 @@
   from { opacity: 0; }
   50% { opacity: 1; transform: rotate(12deg); }
   to { transform: none; }
+}
+
+/* -------------------------------------------------- Settings, Appearance */
+/* ThemePicker, ThemePreview and RailPositionPicker. */
+.themes-piece { padding: 18px 16px 16px; }
+.themes-piece .ap-group { padding: 12px; container-type: inline-size; }
+.theme-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.app-piece :is(.theme-card, .rail-side) {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  transition:
+    background-color var(--fast) ease,
+    border-color var(--fast) ease,
+    transform var(--fast) var(--ease-out);
+}
+.app-piece .theme-card { display: flex; flex-direction: column; gap: 2px; padding: 8px 8px 10px; }
+.app-piece :is(.theme-card, .rail-side)[aria-checked="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+:is(.theme-card, .rail-side):focus-visible { border-radius: 12px; outline-offset: 2px; }
+.theme-card:active { transform: scale(0.98); }
+.rail-side:active { transform: scale(0.97); }
+.theme-frame { position: relative; height: 74px; margin-bottom: 6px; overflow: hidden; border: 1px solid var(--border); border-radius: 4px; }
+.theme-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 2px var(--card);
+  color: var(--primary-foreground);
+}
+.theme-check svg { width: 14px; height: 14px; }
+.theme-card:not([aria-checked="true"]) .theme-check { display: none; }
+.theme-name { font-weight: 600; }
+.theme-about { color: var(--muted-foreground); font-size: 12px; line-height: 1.35; }
+
+.preview { display: grid; grid-template-columns: 22px minmax(0, 1fr); height: 100%; background: var(--background); }
+.preview-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 7px; background: var(--rail); box-shadow: inset -1px 0 var(--border); }
+.preview-rail i { position: relative; width: 12px; height: 12px; border-radius: 4px; background: var(--muted); }
+.preview-rail i:first-child { outline: 1px solid var(--selected-border); background: var(--selected); }
+.preview-rail i:first-child::before { content: ""; position: absolute; top: 2px; left: -5px; width: 2px; height: 8px; border-radius: 0 1px 1px 0; background: var(--primary); }
+.preview-panel { display: flex; flex-direction: column; gap: 5px; margin: 8px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); }
+.preview-panel i { width: 80%; height: 4px; border-radius: 2px; background: var(--foreground); }
+.preview-panel i + i { width: 55%; background: var(--muted-foreground); }
+.preview-panel b { width: 34px; max-width: 100%; height: 9px; margin-top: auto; border-radius: 999px; background: var(--primary); }
+.preview-split { display: grid; grid-template-columns: 1fr 1fr; height: 100%; }
+.preview-split .preview:last-child { grid-template-columns: 0 minmax(0, 1fr); }
+.preview-split .preview:last-child .preview-rail { visibility: hidden; }
+
+.rail-label { margin: 16px 0 8px; font-weight: 500; line-height: 1.2; }
+.rail-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.app-piece .rail-side { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 12px; }
+.rail-side svg { width: 18px; height: 18px; stroke-width: 1.75; }
+@container (min-width: 480px) { .rail-sides { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (hover: hover) and (pointer: fine) {
+  .app-piece :is(.theme-card, .rail-side):hover { background: var(--accent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.theme-card, .rail-side):active { transform: none; }
+}
+/* Below the window, the cards are one row to swipe through. */
+@media (max-width: 1023.98px) {
+  .theme-cards {
+    grid-template-columns: none;
+    grid-auto-columns: 184px;
+    grid-auto-flow: column;
+    margin-inline: -12px;
+    padding: 3px 12px 12px;
+    overflow: auto hidden;
+    scroll-padding-inline: 12px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+  .theme-card { scroll-snap-align: start; }
+  .rail-label { margin-top: 10px; }
 }

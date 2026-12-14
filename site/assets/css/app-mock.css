@@ -137,6 +137,44 @@
   .app-window { font-size: 14px; }
 }
 
+/* A window that was made smaller, in the themes section: it takes the width it
+   is given, and its parts keep their size. */
+.app-frame--fluid { margin-right: 0; overflow-x: visible; }
+.app-frame--fluid .app-window {
+  width: 100%;
+  height: 34em;
+  /* On a phone the rail must still fit across. */
+  font-size: min(15px, 100cqi / 25);
+}
+/* Its themes change and the service pages don't, as in oriole. Discord's page is
+   dark and the others are light. */
+.app-frame--fluid .aw-page {
+  --background: #ffffff;
+  --foreground: #1f2328;
+  --card: #f6f7f8;
+  --selected: #eceef1;
+  --selected-border: #d5d9de;
+  --muted: #e6e8eb;
+  --muted-foreground: #5b626b;
+  --border: #e3e5e8;
+  background: var(--background);
+  color: var(--foreground);
+}
+.app-frame--fluid .aw-page[data-service="discord"] {
+  --background: #202127;
+  --foreground: #eaebf0;
+  --card: #292b33;
+  --selected: #363944;
+  --selected-border: #4b4f5e;
+  --muted: #3b3e4a;
+  --muted-foreground: #adb0bd;
+  --border: #33353f;
+}
+@container (max-width: 560px) {
+  .app-frame--fluid .aw-page { grid-template-columns: minmax(0, 1fr); width: auto; }
+  .app-frame--fluid .aw-side { display: none; }
+}
+
 /* ------------------------------------------------------------- title bar */
 .aw-title {
   grid-area: title;

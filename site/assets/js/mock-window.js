@@ -24,12 +24,16 @@ function setUpAppWindow(root) {
   const pages = new Map();
   let current = null;
   let stopOpening = null;
+  /** A window can begin with a service open. Its page is in the HTML then. */
+  const opened = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
 
   const isHorizontal = () => /top|bottom/.test(root.dataset.rail);
 
   rail.setAttribute('role', 'tablist');
   rail.setAttribute('aria-label', 'Services');
-  rail.setAttribute('aria-orientation', isHorizontal() ? 'horizontal' : 'vertical');
+  const orient = () => rail.setAttribute('aria-orientation', isHorizontal() ? 'horizontal' : 'vertical');
+  orient();
+  new MutationObserver(orient).observe(root, { attributeFilter: ['data-rail'] });
   panel.id = `${id}-panel`;
   panel.setAttribute('role', 'tabpanel');
   panel.setAttribute('aria-label', 'Start screen');
@@ -92,6 +96,11 @@ function setUpAppWindow(root) {
     panel.replaceChildren(pages.get(tab.dataset.service));
     tab.querySelector('.aw-badge')?.remove();
     tab.setAttribute('aria-label', tab.dataset.name);
+  }
+
+  if (opened) {
+    pages.set(opened.dataset.service, panel.querySelector('.aw-page'));
+    select(opened);
   }
 
   rail.addEventListener('click', (event) => {
