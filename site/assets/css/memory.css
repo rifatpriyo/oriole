@@ -95,7 +95,7 @@
 .is-asleep .tm-name { color: var(--ink-2); }
 /* The switch keeps its full contrast: it still works. */
 .is-unopened .tm-name,
-.is-unopened .tm-mb { color: color-mix(in srgb, var(--ink) 55%, var(--surface)); }
+.is-unopened .tm-mb { color: color-mix(in srgb, var(--ink) 58%, var(--surface)); }
 .is-unopened img { opacity: 0.55; }
 
 /* Awake, Asleep, Not opened. */
@@ -173,7 +173,9 @@
 .memory-bars { display: grid; gap: 20px; margin-top: 48px; }
 .bar-label { color: var(--ink-2); font-size: 0.9375rem; }
 .bar-label b { color: var(--ink); font-weight: 600; }
-.bar { height: 22px; margin-top: 8px; padding: 2px; overflow: hidden; border: 1px solid var(--edge-strong); border-radius: 6px; background: var(--bg-deep); }
+/* Clip, not hidden: hidden would make it a scroller, and scroll.css measures the
+   page's scroll. */
+.bar { height: 22px; margin-top: 8px; padding: 2px; overflow: clip; border: 1px solid var(--edge-strong); border-radius: 6px; background: var(--bg-deep); }
 .bar-fill { display: flex; height: 100%; }
 .bar-fill span { flex: none; width: var(--w, 0); overflow: hidden; transition: width 240ms var(--ease-out); }
 /* The gap between two is part of the first, so an empty one takes no room. */

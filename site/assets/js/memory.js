@@ -98,7 +98,7 @@ export function setUpMemory() {
       const share = percent ? `${percent}%` : 'less than 1%';
       const about = percent ? 'about ' : '';
       const article = gigabytes === 8 ? 'an' : 'a';
-      line.innerHTML = `for your browser, your games and everything else. That's ${about}<b>${share}</b> of ${article} <b>${gigabytes} GB</b> PC.`;
+      line.innerHTML = `for your browser, your games and everything else. That's ${about}<b>${share}</b> of ${article} <b>${gigabytes}&nbsp;GB</b> PC.`;
       dock.innerHTML = `<b>${formatMb(back)} back</b> · ${share} of ${gigabytes} GB`;
       countTo(back);
       return `${formatMb(back)} back. That's ${about}${share} of ${article} ${gigabytes} GB PC.`;

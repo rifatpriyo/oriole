@@ -28,6 +28,7 @@
 </p>
 
 <p>
+  <a href="https://rifatpriyo.github.io/oriole/"><strong>Website</strong></a> ·
   <a href="#-install"><strong>Install</strong></a> ·
   <a href="#-whats-new-in-v054">What's new</a> ·
   <a href="#-themes">Themes</a> ·
