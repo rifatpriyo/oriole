@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- The picture that other sites show beside a link to oriole. Nothing links
+     here. To make site/og.png again, see "Social image" in site/README.md. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1200">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="robots" content="noindex">
+  <title>oriole, the social image</title>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="stylesheet" href="assets/css/app-mock.css">
+  <link rel="stylesheet" href="assets/css/og.css">
+</head>
+<body>
+  <main class="og">
+    <div class="og-words">
+      <p class="og-name"><img src="assets/brand/oriole-app-icon.svg" alt="" width="96" height="96">oriole</p>
+      <h1>Everything that pings you, <span>in one calm place.</span></h1>
+    </div>
+    <div class="og-window" aria-hidden="true">
+      <div class="app-frame">
+        <img class="perch" src="assets/brand/oriole-mark.svg" alt="" width="19" height="28">
+        <div class="app-window" data-theme="oriole" data-rail="left">
+          <div class="aw-title" aria-hidden="true">
+            <div class="aw-brand"><svg class="aw-mark"><use href="assets/icons.svg#mark"/></svg><span class="aw-name">oriole</span><span class="aw-divider"></span><span class="aw-pane">Discord</span></div>
+            <div class="aw-controls">
+              <span class="aw-caption aw-caption--history"><svg><use href="assets/icons.svg#history"/></svg></span>
+              <span class="aw-controls-line"></span>
+              <span class="aw-caption"><svg><use href="assets/icons.svg#minimise"/></svg></span>
+              <span class="aw-caption"><svg><use href="assets/icons.svg#maximise"/></svg></span>
+              <span class="aw-caption aw-caption--close"><svg><use href="assets/icons.svg#close"/></svg></span>
+            </div>
+          </div>
+          <div class="aw-rail">
+            <div class="aw-services">
+              <div class="aw-tile" aria-selected="true" data-service="discord" data-name="Discord" aria-label="Discord"><span class="fill-icon"><img src="assets/services/discord.svg" alt="" draggable="false"></span></div>
+              <div class="aw-tile" data-service="whatsapp" data-name="WhatsApp" aria-label="WhatsApp, 3 unread"><span class="fill-icon"><img src="assets/services/whatsapp.svg" alt="" draggable="false"></span><span class="aw-badge" aria-hidden="true">3</span></div>
+              <div class="aw-tile" data-service="slack" data-name="Slack" aria-label="Slack"><span class="fill-icon"><img src="assets/services/slack.svg" alt="" draggable="false"></span></div>
+              <div class="aw-tile" data-service="gmail" data-name="Gmail" aria-label="Gmail, 2 unread"><span class="fill-icon"><img src="assets/services/gmail.svg" alt="" draggable="false"></span><span class="aw-badge" aria-hidden="true">2</span></div>
+            </div>
+            <div class="aw-rail-end" aria-hidden="true">
+              <span class="aw-tile"><svg><use href="assets/icons.svg#bell"/></svg></span>
+              <span class="aw-tile"><svg><use href="assets/icons.svg#download"/></svg></span>
+              <span class="aw-tile"><svg><use href="assets/icons.svg#settings"/></svg></span>
+            </div>
+          </div>
+          <div class="aw-panel">
+                <div class="aw-page aw-page--stream" data-service="discord"><p class="visually-hidden">An example page for Discord, with made-up people.</p>
+                  <div class="aw-side"><p class="t-title">Friday games</p><div class="aw-channel is-open"><p class="t-body t-cut">game-night</p></div><div class="aw-channel"><p class="t-body t-cut">general</p></div><div class="aw-channel"><p class="t-body t-cut">music</p></div><div class="aw-channel"><p class="t-body t-cut">photos</p></div></div>
+                  <div class="aw-main"><div class="aw-head"><p class="t-title">game-night</p></div><div class="aw-stream">
+                    <div class="aw-post"><div class="aw-avatar" aria-hidden="true"><span>F</span></div><div><div class="aw-post-by"><p class="t-body t-strong">Farhan</p><p class="t-small">19:02</p></div><p class="t-body">Game night is moving to Thursday. Does that work?</p></div></div>
+                    <div class="aw-post"><div class="aw-avatar" aria-hidden="true"><span>L</span></div><div><div class="aw-post-by"><p class="t-body t-strong">Lina</p><p class="t-small">19:04</p></div><p class="t-body">Works for me. Same time?</p></div></div>
+                    <div class="aw-post"><div class="aw-avatar" aria-hidden="true"><span>T</span></div><div><div class="aw-post-by"><p class="t-body t-strong">Tom</p><p class="t-small">19:11</p></div><p class="t-body">Nine is better, I finish late on Thursdays</p></div></div>
+                    <div class="aw-post"><div class="aw-avatar" aria-hidden="true"><span>F</span></div><div><div class="aw-post-by"><p class="t-body t-strong">Farhan</p><p class="t-small">19:12</p></div><p class="t-body">Nine it is. I’ll bring the new map</p></div></div></div>
+                    <div class="aw-compose"><p class="t-small">Write in game-night</p></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

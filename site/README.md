@@ -24,9 +24,12 @@ Run the tests with `node --test "tests/site/*.mjs"`. They live outside `site/` s
 
 ## Each release
 
-- Change the words after the version in the small pill above the headline, in `index.html`.
-- Nothing else has to change. The version, date, size, file name and download links come from the latest GitHub release.
-- The same values are also written in `index.html` for visitors without JavaScript. Bring them up to date when you are there anyway. Those visitors' download links always lead to the latest release.
+Two things in `index.html` to change by hand:
+
+- The words after the version in the small pill above the headline.
+- `softwareVersion` in the `application/ld+json` block, which search engines read.
+
+Nothing else has to change. The version, date, size, file name and download links on the page come from the latest GitHub release, and the changelog page comes from `CHANGELOG.md`. The same values are also written in `index.html` for visitors without JavaScript. Bring them up to date when you are there anyway. Those visitors' download links always lead to the latest release.
 
 ## Where things are
 
@@ -49,6 +52,8 @@ Run the tests with `node --test "tests/site/*.mjs"`. They live outside `site/` s
 | `assets/js/scroll-cue.js` | The wheel hint in the hero |
 | `assets/js/closing.js` | The bird that lands on the closing line |
 | `assets/js/service-strip.js`, `reveal.js`, `nav.js` | The row of services, the fade-in for browsers without scroll timelines, and the nav |
+| `og-template.html`, `og.png`, `assets/css/og.css` | The social image, see below |
+| `robots.txt`, `sitemap.xml` | For search engines |
 | `assets/icons.svg` | Line icons from Lucide, and the mark in the text's colour |
 | `assets/brand/`, `assets/services/` | Copies of `docs/brand/` and `public/service-icons/`. Copy them again if those change |
 
@@ -69,6 +74,16 @@ node scripts/site-changelog.mjs
 ```
 
 The Pages workflow runs it before publishing, so the live page is always current. Run it yourself after changing the nav or the footer, to see the result here.
+
+## Social image
+
+`og.png` is the picture other sites show beside a link to oriole. It is a screenshot of `og-template.html`, which nothing links to. After changing that page, take it again from the repository root, with the preview running:
+
+```powershell
+& "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 "--screenshot=$PWD\site\og.png" http://localhost:8080/og-template.html
+```
+
+Keep it under 300 KB.
 
 ## Memory figures
 
