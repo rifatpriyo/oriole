@@ -89,6 +89,8 @@ Keep it under 300 KB.
 
 Every figure in the memory section is in the JSON block `memory-data` in `index.html`, with its source. `assets/js/memory-model.js` does the sums. The default figures are also written into the HTML, for visitors without JavaScript, and a test fails when the two differ.
 
+The section opens with all five apps on and all five services asleep, which works out to 2.3 GB back. It is an estimate and says so. Don't call a number measured until `measured` below holds one.
+
 `measured` is `null` until there are figures from a real PC. To fill it in, on Windows:
 
 1. Quit the desktop apps you aren't measuring. Open oriole, open every service and sign in.

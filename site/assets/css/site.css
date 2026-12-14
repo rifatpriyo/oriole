@@ -78,6 +78,7 @@ main:focus { outline: none; }
   /* Cascadia Mono is heavy at 400 beside Segoe UI. */
   font-weight: 350;
 }
+.keep { white-space: nowrap; }
 .visually-hidden {
   position: absolute;
   width: 1px;
