@@ -934,8 +934,53 @@
     <!-- Part 3 fills this section: the memory figures. -->
     <section id="memory"></section>
 
-    <!-- Part 2 fills this section: privacy. -->
-    <section id="privacy"></section>
+    <section class="section" id="privacy" aria-labelledby="privacy-title">
+      <div class="page section-intro">
+        <h2 id="privacy-title" data-reveal>Quiet about you, too.</h2>
+        <p class="lede" data-reveal>oriole has no server and no account, so there's nowhere for your messages to go except the services you signed in to.</p>
+      </div>
+      <div class="page">
+        <figure class="reach" data-reach>
+          <p class="reach-label">Each service's own website, as in your browser</p>
+          <div class="reach-services" aria-hidden="true">
+            <img src="assets/services/discord.svg" alt="" width="36" height="36">
+            <img src="assets/services/whatsapp.svg" alt="" width="36" height="36">
+            <img src="assets/services/classroom.svg" alt="" width="36" height="36">
+            <img src="assets/services/slack.svg" alt="" width="36" height="36">
+            <img src="assets/services/teams.svg" alt="" width="36" height="36">
+            <img src="assets/services/gmail.svg" alt="" width="36" height="36">
+            <img src="assets/services/telegram.svg" alt="" width="36" height="36">
+          </div>
+          <svg class="reach-lines" viewBox="0 0 700 134" aria-hidden="true"><path pathLength="1" d="M350 130C350 70 50 70 50 4"/><path pathLength="1" d="M350 130C350 70 150 70 150 4"/><path pathLength="1" d="M350 130C350 70 250 70 250 4"/><path pathLength="1" d="M350 130V4"/><path pathLength="1" d="M350 130C350 70 450 70 450 4"/><path pathLength="1" d="M350 130C350 70 550 70 550 4"/><path pathLength="1" d="M350 130C350 70 650 70 650 4"/></svg>
+          <img src="assets/brand/oriole-app-icon.svg" alt="oriole" width="72" height="72">
+          <svg class="reach-lines reach-lines--thin" viewBox="0 0 10 64" aria-hidden="true"><path pathLength="1" d="M5 2V62"/></svg>
+          <svg class="reach-github" role="img" aria-label="GitHub"><use href="assets/icons.svg#github"/></svg>
+          <p class="reach-label">Once a week: is there a new version? (you can turn this off)</p>
+          <figcaption>That's everything oriole itself connects to.</figcaption>
+        </figure>
+        <div class="promises">
+          <div data-reveal>
+            <h3>In oriole</h3>
+            <ul class="facts">
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#hard-drive"/></svg>Sign-ins stay on your PC, each service in its own profile folder.</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#bell"/></svg>Alerts say “New message” unless you ask for more.</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#history"/></svg>Notification history lives in memory and is gone when you quit.</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#lock-keyhole"/></svg>The PIN keeps people out of the window. It isn't encryption, and only a salted hash of it is stored.</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#app-window"/></svg>Downloaded programs never run from oriole.</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#bug"/></svg>Report a problem shows you everything before anything is sent, and never includes your services, accounts, messages or file names.</li>
+            </ul>
+          </div>
+          <div data-reveal>
+            <h3>On this website</h3>
+            <ul class="facts">
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#cookie"/></svg>No cookies and no analytics.</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#server"/></svg>Fonts, images and scripts are served from this site.</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#globe"/></svg>The only outside request is to GitHub, for the latest version number and download link.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- Part 3 fills this section: questions and answers. -->
     <section id="faq"></section>

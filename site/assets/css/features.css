@@ -198,3 +198,32 @@
   .themes { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(28px, 3.5vw, 48px); }
   .themes-note { grid-column: 1 / -1; margin-top: 20px; }
 }
+
+/* --------------------------------------------------------------- privacy */
+/* Who oriole talks to: the services above it, and GitHub once a week. */
+.reach { display: grid; justify-items: center; max-width: 700px; margin: clamp(56px, 6vw, 88px) auto 0; text-align: center; }
+.reach-label { color: var(--ink-2); font-size: 0.9375rem; text-wrap: balance; }
+.reach-services { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; width: 100%; margin: 20px 0 12px; }
+.reach-services img { width: clamp(26px, 5.2vw, 36px); height: clamp(26px, 5.2vw, 36px); object-fit: contain; }
+/* Each line starts at oriole and ends under a service. */
+.reach-lines { display: block; width: 100%; fill: none; stroke: var(--edge-strong); stroke-linecap: round; stroke-width: 2; }
+.reach-lines--thin { width: 10px; margin-block: 8px; stroke-width: 1; }
+/* The icon is as dark as the page, so it gets an edge. */
+.reach > img { margin-top: 10px; border-radius: 18px; box-shadow: 0 0 0 1px var(--edge-strong); }
+.reach-github { width: 28px; height: 28px; margin-bottom: 14px; color: var(--ink); }
+.reach figcaption { margin-top: 32px; font-size: 1.0625rem; font-weight: 600; }
+@media (max-width: 639.98px) {
+  .reach-lines:not(.reach-lines--thin) { stroke-width: 3; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .js .reach path { stroke-dasharray: 1 1.1; stroke-dashoffset: 1.05; }
+  .js .reach.is-drawn path { stroke-dashoffset: 0; transition: stroke-dashoffset 600ms var(--ease-out); }
+}
+.promises { display: grid; gap: 56px; margin-top: clamp(72px, 8vw, 112px); }
+.promises h3 { font-size: 1.5rem; letter-spacing: -0.02em; }
+.promises .facts { margin-top: 12px; }
+.promises .facts li { align-items: flex-start; padding-block: 14px; line-height: 1.5; text-wrap: pretty; }
+.promises .facts svg { margin-top: 4px; }
+@media (min-width: 768px) {
+  .promises { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 88px); }
+}
