@@ -1,7 +1,9 @@
 // The page's entry point. It wires the modules together and does nothing else.
 import { setUpChapterClock } from './demos/chapters.js';
+import { setUpDnd } from './demos/dnd.js';
 import { setUpDownloads } from './demos/downloads.js';
 import { setUpFind } from './demos/find.js';
+import { setUpHistory } from './demos/history.js';
 import { setUpProfiles } from './demos/profiles.js';
 import { setUpStartup } from './demos/startup.js';
 import { setUpAppWindows } from './mock-window.js';
@@ -25,5 +27,7 @@ setUpStartup();
 setUpProfiles();
 setUpFind();
 setUpDownloads();
+setUpDnd();
+setUpHistory();
 setUpOtherSystem();
 setUpRelease();

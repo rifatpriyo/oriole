@@ -461,7 +461,46 @@
           </div>
           <figure class="bubble chapter-figure" data-reveal>
             <p class="shown-in mono">Shown in oriole</p>
-            <!-- figure: focus -->
+            <p class="visually-hidden">A part of oriole's rail with four services, two of them with unread counts, and the bell that turns on Do not disturb. Google Classroom is open beside it.</p>
+            <div data-demo="dnd" inert>
+              <div class="app-piece dnd-piece" data-theme="oriole">
+                <div class="aw-rail">
+                  <div class="aw-services" aria-hidden="true">
+                    <span class="aw-tile" data-tile="whatsapp" data-name="WhatsApp"><img src="assets/services/whatsapp.svg" alt="" draggable="false"><span class="aw-badge roll"><span>2</span></span></span>
+                    <span class="aw-tile" aria-selected="true" data-tile="classroom" data-name="Classroom"><img src="assets/services/classroom.svg" alt="" draggable="false"></span>
+                    <span class="aw-tile" data-tile="slack" data-name="Slack"><img src="assets/services/slack.svg" alt="" draggable="false"><span class="aw-badge aw-badge--dot" hidden></span></span>
+                    <span class="aw-tile" data-tile="gmail" data-name="Gmail"><img src="assets/services/gmail.svg" alt="" draggable="false"><span class="aw-badge roll"><span>1</span></span></span>
+                  </div>
+                  <div class="aw-rail-end">
+                    <button class="aw-tile" type="button" aria-label="Do not disturb" aria-pressed="false" aria-haspopup="menu" aria-expanded="false" data-bell>
+                      <span class="dnd" aria-hidden="true">
+                        <svg class="dnd-time" viewBox="0 0 44 44" data-off><circle class="dnd-track" cx="22" cy="22" r="21"/><circle class="dnd-arc" cx="22" cy="22" r="21" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 22 22)"/></svg>
+                        <span class="dnd-ripple"></span>
+                        <span class="dnd-bell"><svg aria-hidden="true"><use href="assets/icons.svg#bell"/></svg></span>
+                        <span class="dnd-moon"><svg aria-hidden="true"><use href="assets/icons.svg#moon"/></svg><i></i><i></i><i></i></span>
+                      </span>
+                    </button>
+                    <span class="aw-tile" aria-hidden="true"><svg aria-hidden="true"><use href="assets/icons.svg#download"/></svg></span>
+                    <span class="aw-tile" aria-hidden="true"><svg aria-hidden="true"><use href="assets/icons.svg#settings"/></svg></span>
+                  </div>
+                </div>
+                <div class="quiet-page" aria-hidden="true">
+                  <p class="ap-title">Lab report 3</p>
+                  <p class="ap-help">Physics · due Friday 23:59</p>
+                  <div class="sketch"><span></span><span></span><span></span><span></span></div>
+                  <div class="sketch"><span></span><span></span><span></span></div>
+                </div>
+                <div class="win-toast-place" role="status">
+                  <div class="win-toast" hidden>
+                    <div class="win-toast-head"><img src="assets/brand/oriole-app-icon-small.svg" alt="" width="16" height="16">oriole<button type="button" aria-label="Close the alert" data-close><svg aria-hidden="true"><use href="assets/icons.svg#x"/></svg></button></div>
+                    <div class="win-toast-body"><p><b>While Do not disturb was on</b><span data-text></span></p></div>
+                  </div>
+                </div>
+              </div>
+              <div class="demo-foot">
+                <p class="needs-js">Click the bell. Demo time runs 60× faster.</p>
+              </div>
+            </div>
           </figure>
         </article>
 
@@ -478,7 +517,97 @@
           </div>
           <figure class="bubble chapter-figure" data-reveal>
             <p class="shown-in mono">Shown in Midnight</p>
-            <!-- figure: catching-up -->
+            <p class="visually-hidden">The right end of oriole's window with the notification history open. It lists five notifications from WhatsApp, Slack, Discord and Gmail. Two say only that something is new, one came during Do not disturb, and one is from a service whose alerts are off.</p>
+            <div data-demo="history" inert>
+              <div class="app-piece history-piece" data-theme="midnight">
+                <div class="aw-title">
+                  <div class="aw-controls">
+                    <button class="aw-caption aw-caption--history" type="button" aria-label="Notification history" aria-expanded="true" data-history><span class="history-clock"><svg aria-hidden="true"><use href="assets/icons.svg#history"/></svg><span class="history-badge" aria-hidden="true" hidden>5</span></span></button>
+                    <span class="aw-controls-line" aria-hidden="true"></span>
+                    <span class="aw-caption" aria-hidden="true"><svg aria-hidden="true"><use href="assets/icons.svg#minimise"/></svg></span>
+                    <span class="aw-caption" aria-hidden="true"><svg aria-hidden="true"><use href="assets/icons.svg#maximise"/></svg></span>
+                    <span class="aw-caption aw-caption--close" aria-hidden="true"><svg aria-hidden="true"><use href="assets/icons.svg#close"/></svg></span>
+                  </div>
+                </div>
+                <div class="history-page" aria-hidden="true">
+                  <p><img src="assets/services/discord.svg" alt="" width="24" height="24" draggable="false"><b data-name>Discord</b></p>
+                  <div class="sketch"><span></span><span></span><span></span><span></span></div>
+                  <div class="sketch"><span></span><span></span><span></span></div>
+                </div>
+                <div class="history-panel" role="region" aria-label="Notification history">
+                  <header>
+                    <p class="ap-heading">Notifications</p>
+                    <div class="history-side" data-calm>
+                      <span class="history-count roll" data-count><span>5</span></span>
+                      <button class="ap-button ap-button--ghost" type="button" data-clear>Clear all</button>
+                      <button class="ap-button ap-button--ghost ap-button--icon" type="button" aria-label="Close, Esc" data-close><svg aria-hidden="true"><use href="assets/icons.svg#x"/></svg></button>
+                    </div>
+                    <div class="history-side" data-asking hidden>
+                      <span data-total>Clear all 5?</span>
+                      <button class="ap-button ap-button--soft ap-button--small" type="button" data-yes>Clear</button>
+                      <button class="ap-button ap-button--ghost ap-button--small" type="button" data-cancel>Cancel</button>
+                    </div>
+                  </header>
+                  <div class="history-pills" role="group" aria-label="Show notifications from">
+                    <button type="button" data-from="" aria-pressed="true"><span class="history-mark"></span><span>All</span></button>
+                    <button type="button" data-from="discord" aria-pressed="false"><span><img src="assets/services/discord.svg" alt="" width="14" height="14" draggable="false">Discord</span></button>
+                    <button type="button" data-from="whatsapp" aria-pressed="false"><span><img src="assets/services/whatsapp.svg" alt="" width="14" height="14" draggable="false">WhatsApp</span></button>
+                    <button type="button" data-from="slack" aria-pressed="false"><span><img src="assets/services/slack.svg" alt="" width="14" height="14" draggable="false">Slack</span></button>
+                    <button type="button" data-from="gmail" aria-pressed="false"><span><img src="assets/services/gmail.svg" alt="" width="14" height="14" draggable="false">Gmail</span></button>
+                  </div>
+                  <div class="history-list">
+                    <p class="history-day">Today</p>
+                    <ul>
+                      <li data-from="whatsapp" data-name="WhatsApp">
+                        <button class="history-open" type="button">
+                          <span class="history-icon"><img src="assets/services/whatsapp.svg" alt="WhatsApp" width="24" height="24" draggable="false"><span class="history-dot"><span class="visually-hidden">Unread</span></span></span>
+                          <span class="history-text"><span class="history-first"><b>Priya</b><time>2 min</time></span><span class="history-body">Can you send the notes from today?</span></span>
+                        </button>
+                        <button class="history-dismiss" type="button" aria-label="Dismiss"><svg aria-hidden="true"><use href="assets/icons.svg#x"/></svg></button>
+                      </li>
+                      <li data-from="slack" data-name="Slack">
+                        <button class="history-open" type="button" tabindex="-1">
+                          <span class="history-icon"><img src="assets/services/slack.svg" alt="" width="24" height="24" draggable="false"><span class="history-dot"><span class="visually-hidden">Unread</span></span></span>
+                          <span class="history-text"><span class="history-first"><b>Slack</b><time>24 min</time></span><span class="history-body">New message</span></span>
+                        </button>
+                        <button class="history-dismiss" type="button" aria-label="Dismiss" tabindex="-1"><svg aria-hidden="true"><use href="assets/icons.svg#x"/></svg></button>
+                      </li>
+                      <li data-from="discord" data-name="Discord">
+                        <button class="history-open" type="button" tabindex="-1">
+                          <span class="history-icon"><img src="assets/services/discord.svg" alt="Discord" width="24" height="24" draggable="false"><span class="history-dot"><span class="visually-hidden">Unread</span></span></span>
+                          <span class="history-text"><span class="history-first"><b>Kofi</b><time>1 h</time><span class="history-why" title="Arrived during Do not disturb"><svg aria-hidden="true"><use href="assets/icons.svg#moon"/></svg><span class="visually-hidden">Arrived during Do not disturb</span></span></span><span class="history-body">Game night is on. Bring snacks</span></span>
+                        </button>
+                        <button class="history-dismiss" type="button" aria-label="Dismiss" tabindex="-1"><svg aria-hidden="true"><use href="assets/icons.svg#x"/></svg></button>
+                      </li>
+                      <li data-from="gmail" data-name="Gmail">
+                        <button class="history-open" type="button" tabindex="-1">
+                          <span class="history-icon"><img src="assets/services/gmail.svg" alt="" width="24" height="24" draggable="false"></span>
+                          <span class="history-text"><span class="history-first"><b>Gmail</b><time>3 h</time><span class="history-why" title="Desktop alerts are off for Gmail"><svg aria-hidden="true"><use href="assets/icons.svg#bell-off"/></svg><span class="visually-hidden">Desktop alerts are off for Gmail</span></span></span><span class="history-body">New email</span></span>
+                        </button>
+                        <button class="history-dismiss" type="button" aria-label="Dismiss" tabindex="-1"><svg aria-hidden="true"><use href="assets/icons.svg#x"/></svg></button>
+                      </li>
+                      <li data-from="whatsapp" data-name="WhatsApp">
+                        <button class="history-open" type="button" tabindex="-1">
+                          <span class="history-icon"><img src="assets/services/whatsapp.svg" alt="WhatsApp" width="24" height="24" draggable="false"></span>
+                          <span class="history-text"><span class="history-first"><b>Hana</b><time>11:52</time></span><span class="history-body">The train is on time for once</span></span>
+                        </button>
+                        <button class="history-dismiss" type="button" aria-label="Dismiss" tabindex="-1"><svg aria-hidden="true"><use href="assets/icons.svg#x"/></svg></button>
+                      </li>
+                    </ul>
+                    <div class="history-empty" data-empty hidden>
+                      <span><svg aria-hidden="true"><use href="assets/icons.svg#history"/></svg></span>
+                      <p class="ap-label">No notifications yet</p>
+                      <p>New messages from your services show up here while oriole is running.</p>
+                    </div>
+                  </div>
+                  <p class="history-foot">Last 50 notifications. They're cleared when you quit oriole.</p>
+                </div>
+              </div>
+              <div class="demo-foot">
+                <p class="needs-js">Dismiss one, or filter by service.</p>
+                <button class="demo-button" type="button" data-again hidden>Replay</button>
+              </div>
+            </div>
           </figure>
         </article>
 
