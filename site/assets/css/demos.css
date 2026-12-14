@@ -1,5 +1,5 @@
 /* What is drawn inside the figures: parts of oriole at their real size, and the
-   parts of Windows around it. Sizes, colours and motion are copied from the
+   parts of Windows around it. features.css then zooms the chapters' figures. Sizes, colours and motion are copied from the
    components in src/lib/components. Colours are the theme scopes in
    app-mock.css, so any piece can take any data-theme. */
 
@@ -185,8 +185,8 @@
 .win-time { margin-left: 6px; text-align: right; }
 
 /* ---------------------------------------------- 08:30, startup and tray */
-.settings-piece { padding: 22px clamp(14px, 4%, 24px) 24px; }
-.settings-piece .ap-heading:not(:first-child) { margin-top: 24px; }
+.settings-piece { padding: 18px clamp(14px, 4%, 24px) 20px; }
+.settings-piece .ap-heading:not(:first-child) { margin-top: 20px; }
 .ap-row {
   display: flex;
   align-items: center;
@@ -291,11 +291,13 @@
 @media (min-width: 960px) and (max-width: 1167.98px) {
   .profiles { gap: 8px; padding: 10px; }
   .profile-page { padding-inline: 9px; }
-  .profile-account { padding-inline: 7px; font-size: 11.5px; }
 }
 @media (max-width: 559.98px) {
   .profiles { grid-template-columns: minmax(0, 1fr); }
   .profiles > .profiles-line { border: 0; border-top: 1px dashed var(--selected-border); }
+  /* One at a time: the choice above switches, as the rail does in oriole. */
+  .js .profiles-line,
+  .js .profile:not(.is-selected) { display: none; }
 }
 
 /* -------------------------------------------------- 10:40, the find bar */
@@ -430,10 +432,10 @@
 .find-page .is-current { outline: 1px solid #b86e00; background: #ffb13b; }
 
 /* ----------------------------------------------------- 12:10, downloads */
-.downloads-piece { display: flex; flex-direction: column; height: 572px; }
-/* Where the buttons go under the names (below), every row still fits. */
-@media (max-width: 519.98px), (min-width: 960px) and (max-width: 1167.98px) {
-  .downloads-piece { height: 752px; }
+.downloads-piece { display: flex; flex-direction: column; height: 532px; }
+@media (max-width: 639.98px) {
+  .downloads-piece { height: 470px; }
+  .downloads-pane { padding-block: 12px; }
 }
 .toast {
   display: flex;
@@ -451,7 +453,7 @@
 .downloads-pane {
   flex: 1;
   min-height: 0;
-  padding: 22px clamp(12px, 4%, 24px) 24px;
+  padding: 16px clamp(12px, 4%, 24px) 18px;
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--input) transparent;
@@ -500,7 +502,7 @@
 .file-actions { display: flex; flex: none; gap: 4px; }
 .file-note { color: var(--foreground); font-size: 13px; }
 .file-note:not(:empty) { padding: 0 14px 12px 46px; }
-@container (max-width: 400px) {
+@container (max-width: 340px) {
   .file { flex-wrap: wrap; }
   .file-text { flex-basis: calc(100% - 32px); }
   .file-actions { width: 100%; justify-content: flex-end; }
@@ -696,7 +698,7 @@
 .history-piece {
   display: grid;
   grid-template: "title title" 40px "page panel" minmax(0, 1fr) / minmax(0, 1fr) auto;
-  height: 548px;
+  height: 504px;
   container-type: inline-size;
 }
 .history-piece > .aw-title { justify-content: flex-end; }
@@ -933,7 +935,7 @@
 @keyframes key-wash { from { opacity: 0.28; } to { opacity: 0; } }
 /* Only a picture of the app's link: nothing to reset here. */
 .lock-forgot { margin-top: 6px; color: var(--muted-foreground); font-size: 13px; }
-.demo-aside { max-width: none; margin-top: 2px; color: var(--ink-2); font-size: 0.8125rem; line-height: 1.45; }
+.demo-aside { max-width: none; margin-top: 8px; color: var(--ink-2); font-size: 0.8125rem; line-height: 1.45; }
 @media (hover: hover) and (pointer: fine) {
   .app-piece .lock-key:hover:not(:disabled) { border-color: var(--selected-border); background: var(--accent); }
 }
@@ -954,6 +956,14 @@
   .lock-dots > span::after { transform: none; }
 }
 @keyframes lock-fade { to { opacity: 0; } }
+
+/* Shorter on a phone. What doesn't fit scrolls, as it does in oriole. */
+@media (max-width: 639.98px) {
+  .find-piece,
+  .dnd-piece { height: 396px; }
+  .history-piece { height: 440px; }
+  .lock-piece { height: 430px; }
+}
 
 /* ------------------------------------------------- 20:00, desktop alerts */
 /* The lower right corner of a dark Windows desktop. */
@@ -1050,7 +1060,7 @@
 /* ThemePicker, ThemePreview and RailPositionPicker. */
 .themes-piece { padding: 18px 16px 16px; }
 .themes-piece .ap-group { padding: 12px; container-type: inline-size; }
-.theme-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.theme-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .app-piece :is(.theme-card, .rail-side) {
   min-width: 0;
   border: 1px solid var(--border);
@@ -1102,7 +1112,8 @@
 .rail-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .app-piece .rail-side { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 12px; }
 .rail-side svg { width: 18px; height: 18px; stroke-width: 1.75; }
-@container (min-width: 480px) { .rail-sides { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (min-width: 400px) { .theme-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 400px) { .rail-sides { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (hover: hover) and (pointer: fine) {
   .app-piece :is(.theme-card, .rail-side):hover { background: var(--accent); }
 }

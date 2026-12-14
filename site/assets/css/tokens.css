@@ -37,7 +37,7 @@
 
   --page: 1200px;
   --gutter: 24px;
-  --section: clamp(96px, 14vw, 180px);
+  --section: clamp(64px, 8vw, 112px);
   --nav-height: 64px;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

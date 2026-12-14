@@ -64,6 +64,13 @@ export function after(element, ms, run, held = () => false) {
 
 export const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
+/**
+ * How large a drawn piece is on the page beside its real size. The chapters'
+ * figures are zoomed (features.css), and boxes are measured as they look while
+ * lengths inside the piece are its own.
+ */
+export const scaleOf = (element) => element.getBoundingClientRect().width / element.offsetWidth || 1;
+
 /** One small movement on something that is already there. Nothing under reduced motion. */
 export function play(element, frames, duration, easing = EASE_OUT) {
   if (element && !reduced()) element.animate(frames, { duration, easing });
@@ -206,12 +213,15 @@ export function openMenu(button, piece, entries, { look = '', side = false } = {
   // Beside the button or under it, and always inside the piece.
   const box = piece.getBoundingClientRect();
   const at = button.getBoundingClientRect();
+  const scale = scaleOf(piece);
+  const right = (at.right - box.left) / scale;
+  const bottom = (at.bottom - box.top) / scale;
   const room = (value, size, whole) => Math.max(4, Math.min(value, whole - size - 4));
-  const left = side ? at.right - box.left + 6 : at.right - box.left - menu.offsetWidth;
-  let top = side ? at.bottom - box.top - menu.offsetHeight : at.bottom - box.top + 4;
-  if (!side && top + menu.offsetHeight > box.height - 4) top = at.top - box.top - menu.offsetHeight - 4;
-  menu.style.setProperty('--x', `${room(left, menu.offsetWidth, box.width)}px`);
-  menu.style.setProperty('--y', `${room(top, menu.offsetHeight, box.height)}px`);
+  const left = side ? right + 6 : right - menu.offsetWidth;
+  let top = side ? bottom - menu.offsetHeight : bottom + 4;
+  if (!side && top + menu.offsetHeight > piece.offsetHeight - 4) top = (at.top - box.top) / scale - menu.offsetHeight - 4;
+  menu.style.setProperty('--x', `${room(left, menu.offsetWidth, piece.offsetWidth)}px`);
+  menu.style.setProperty('--y', `${room(top, menu.offsetHeight, piece.offsetHeight)}px`);
   menu.classList.add('is-open');
   button.setAttribute('aria-expanded', 'true');
 
