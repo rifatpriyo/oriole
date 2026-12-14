@@ -20,6 +20,25 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 ---
 
+## Unreleased
+
+oriole now checks for updates by itself and shows what's new.
+
+### Added
+
+- oriole checks for a new version once a week, quietly. You hear nothing when there is none. The first check comes 90 seconds after you open this version
+- A popup shows what's new in an update, with Update now, Later and Skip this version. It waits until you come back to oriole, and stays away during Do not disturb and while oriole is locked
+- An arrow at the top right opens the update whenever you like, until you install or skip it
+- A switch in Settings, under About, turns the weekly check off
+- Report a problem, in Settings under About, opens a GitHub issue or an email that is already filled in
+
+### Improved
+
+- The tray menu says Update to the new version once there is one
+- Updates are installed from the popup, which shows the download as it goes
+
+---
+
 ## v0.5.3
 
 **2026-12-14** · Find in page with Ctrl+F, and a history of your last 50 notifications.

@@ -99,7 +99,10 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
       <h3>🕘 Notification history</h3>
       The last 50 notifications, kept only while oriole is running. The button is at the top right.
     </td>
-    <td width="33%" valign="top"></td>
+    <td width="33%" valign="top">
+      <h3>⬆️ Weekly update check</h3>
+      Checks for updates once a week and shows what's new. Nothing downloads until you choose Update now.
+    </td>
   </tr>
 </table>
 
@@ -164,7 +167,8 @@ Pick a theme under **Settings → Appearance**. It applies instantly, recolours 
 | **Download files in place** | Downloads save to your Windows Downloads folder. The download button on the rail lists them, newest first, with **Open**, **Show in folder** and **Remove from list**. |
 | **Keep it running** | Turn on **Close to system tray** to keep oriole running when the window closes. The tray menu offers **Open oriole**, **Do not disturb**, **Lock oriole**, **Check for updates** and **Quit oriole**. |
 | **See what's unread** | A small dot sits on the taskbar and tray icons while any service has something new. Turn it off under **Settings → Windows startup and tray**. |
-| **Stay up to date** | **Settings → About → Check for updates** finds, verifies and installs a new version. oriole never checks on its own. |
+| **Stay up to date** | oriole checks for a new version once a week and shows what's new the next time you come back to it. Choose **Update now**, **Later** or **Skip this version**. Until you update or skip it, an arrow at the top right opens the same notes. To check yourself, or to turn the weekly check off, go to **Settings → About**. |
+| **Report a problem** | **Settings → About → Report a problem** opens a GitHub issue or an email that is already filled in. You see all of it before you send it. |
 | **Start with Windows** | **Start in the tray when I sign in to Windows** launches oriole quietly, and **Load at sign-in** chooses which services preload. This needs the installed build. |
 | **Opt in to alerts** | Turn on **Desktop alerts** per service in Settings. Banners say "New message" unless you turn on **Show sender and message in alerts**. Selecting one restores oriole and opens that service. The service's own notification setting and Windows notification settings must also allow it. |
 | **Find in a page** | Press **Ctrl+F** in any chat or inbox to search what is on the page. **Enter** and **Shift+Enter** step through the matches, and **Esc** closes the bar. Chats load older messages as you scroll, so only what is loaded can be found. This needs a recent Microsoft Edge WebView2, which Windows keeps up to date. |
@@ -178,7 +182,7 @@ Pick a theme under **Settings → Appearance**. It applies instantly, recolours 
 
 ## 🛡️ Privacy and safety
 
-- **Your sessions stay on your PC.** Each service has its own WebView2 profile in your local app data folder. oriole has no server and sends nothing about you anywhere. It contacts GitHub only when you check for updates.
+- **Your sessions stay on your PC.** Each service has its own WebView2 profile in your local app data folder. oriole has no server and sends nothing about you anywhere. The weekly update check requests only `latest.json` from github.com, and sends nothing about you beyond what any download sends. You can turn it off.
 - **The PIN is a privacy lock, not encryption.** It keeps people who use your PC from reading messages in oriole. It does not protect the files in your Windows account. oriole stores only a salted hash of the PIN.
 - **Links leave only when you click them.** An external link you click opens in your default browser with the full URL. A page cannot open your browser on its own, and a popup it opens without a click is blocked unless it belongs to the service, such as a sign-in window.
 - **Programs are never launched.** `.exe`, `.msi`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.scr`, `.lnk` and similar downloads only ever open in their folder.
@@ -268,7 +272,9 @@ Versions before 0.5.0 have no updater, so install 0.5.0 by hand once.
 | `src-tauri/src/taskbar.rs` | The unread dot on the taskbar and tray icons |
 | `src-tauri/src/desktop.rs`, `src-tauri/src/startup.rs` | Tray, close-to-tray and Windows startup |
 | `src-tauri/src/appearance.rs` | The saved theme and sidebar position, and the native title bar colours |
-| `src-tauri/src/updates.rs` | Checking for, verifying and installing updates |
+| `src-tauri/src/updates.rs`, `src-tauri/src/update_schedule.rs` | Checking for, verifying and installing updates, and when to check and to show one |
+| `src/lib/updates.svelte.ts`, `src/lib/components/updates/` | The update popup and the title bar's update button |
+| `src-tauri/src/outside.rs` | The few pages oriole itself opens, and the text of a problem report |
 | `src-tauri/src/trace.rs` | The opt-in link and download trace |
 | `src-tauri/src/migrate.rs` | Moving Messaging's sign-ins, settings and startup entry over to oriole |
 | `src-tauri/windows/installer-hooks.nsh` | The installer step that offers to remove Messaging |
@@ -295,6 +301,22 @@ $env:ORIOLE_DEBUG_LINKS = "1"
 ```
 
 Each line starts with `[links]` and names the view, the URL and the decision, for example `-> Create svc-discord-popup-1 (file window)`. `data:` URLs are shortened, and nothing is written to disk. Debug builds also allow DevTools in service views and popups.
+
+</details>
+
+<details>
+<summary><strong>Testing the weekly update check without waiting a week</strong></summary>
+
+<br>
+
+In a debug build, `ORIOLE_UPDATE_INTERVAL_SECS` replaces both the 7 days and the 90 seconds after launch. Release builds ignore it.
+
+```powershell
+$env:ORIOLE_UPDATE_INTERVAL_SECS = "60"
+pnpm tauri dev
+```
+
+For an installed build, quit oriole and change `lastSuccessMs` in `%APPDATA%\app.oriole\update-check.json`.
 
 </details>
 

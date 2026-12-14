@@ -49,7 +49,7 @@
   .error { color: var(--destructive); }
 
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .cup:hover :global(svg) { animation: cup-rise calc(2 * var(--duration)) var(--ease-in-out); }
+    .cup:hover :global(svg) { animation: cup-rise var(--duration) var(--ease-in-out); }
   }
   @keyframes cup-rise {
     50% { transform: translateY(-2px); }

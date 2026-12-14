@@ -106,14 +106,16 @@ class Updates {
     try {
       const { available } = await invoke<{ available: boolean }>('check_for_update');
       this.#follow(await invoke<UpdateState>('update_state'));
+      // Update now was pressed in the meantime.
+      if (this.underway) return;
       this.phase = available ? 'idle' : 'current';
     } catch (cause) {
-      this.#fail('check', cause);
+      if (!this.underway) this.#fail('check', cause);
     }
   }
 
   async install() {
-    if (this.busy) return;
+    if (this.underway) return;
     this.progress = { downloaded: 0, total: null };
     this.phase = 'downloading';
     try {
