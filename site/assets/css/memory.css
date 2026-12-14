@@ -1,0 +1,263 @@
+/* 23:00, the memory section: the number, the switches, two drawn Task Managers
+   and the two bars. Colours are the site's own, also where Windows is drawn. */
+.memory {
+  position: relative;
+  width: min(var(--page), 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+.memory h2 { margin-top: 16px; }
+.memory h3 { font-size: 1.5rem; letter-spacing: -0.02em; }
+.memory-head { display: grid; gap: 48px; }
+.memory-big {
+  color: var(--ink-2);
+  font: 620 clamp(3.5rem, 7.2vw, 6rem) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.memory-big b { color: var(--ink); font-weight: inherit; white-space: nowrap; }
+/* "No memory back yet" is longer than any number. */
+.memory-big.is-none { color: var(--ink); font-size: clamp(2.5rem, 5vw, 3.5rem); letter-spacing: -0.03em; }
+.memory-line { margin-top: 16px; color: var(--ink-2); }
+.memory-line b { color: var(--ink); font-weight: 600; }
+
+/* ---------------------------------------------------------- the switches */
+.memory-controls { display: flex; flex-wrap: wrap; gap: 24px 48px; margin-top: clamp(48px, 5vw, 64px); }
+.memory-controls [hidden] { display: none; }
+.control-label { margin-bottom: 10px; color: var(--ink-2); font-size: 0.9375rem; }
+.memory .demo-choice { margin: 0; }
+.app-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.app-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 4px 12px 4px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  cursor: pointer;
+  transition: background-color var(--fast) ease, border-color var(--fast) ease, color var(--fast) ease, transform var(--fast) var(--ease-out);
+}
+.app-chip:focus-visible { border-radius: 999px; }
+.app-chip:active { transform: scale(0.97); }
+.app-chip img { width: 20px; height: 20px; opacity: 0.6; transition: opacity var(--fast) ease; }
+.app-chip svg { width: 14px; height: 14px; }
+.app-chip[aria-pressed="true"] { border-color: var(--edge-strong); background: var(--surface-2); color: var(--ink); }
+.app-chip[aria-pressed="true"] img { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .app-chip:hover { border-color: var(--edge-strong); color: var(--ink); }
+}
+
+/* ---------------------------------------------------- Task Manager, drawn */
+.tm-room { display: grid; gap: 24px; margin-top: 40px; }
+.tm-side { min-width: 0; }
+.tm-side h3 { margin-bottom: 14px; font-size: 1.25rem; }
+.tm {
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--edge-strong);
+  font: 13px / 18px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  container-type: inline-size;
+}
+.tm svg { width: 12px; height: 12px; }
+.tm-title { display: flex; align-items: center; justify-content: space-between; height: 32px; padding-left: 12px; background: var(--bg-deep); font-size: 12px; }
+.tm-title span { display: flex; gap: 34px; padding-right: 17px; color: var(--ink-2); }
+.tm-title svg { width: 10px; height: 10px; }
+.tm table { width: 100%; padding-bottom: 6px; border-spacing: 0; }
+.tm [hidden] { display: none; }
+.tm th { font-weight: 400; text-align: left; }
+.tm th,
+.tm td { height: 36px; padding: 0 12px; }
+.tm thead th { height: 52px; padding-block: 6px; border-bottom: 1px solid var(--edge); color: var(--ink-2); font-size: 12px; vertical-align: bottom; }
+.tm thead th + th { border-left: 1px solid var(--edge); }
+.tm .tm-mb { width: 92px; text-align: right; }
+.tm td.tm-mb {
+  /* Task Manager's heat map. memory.js sets --heat, from 0 to 1. */
+  background: color-mix(in srgb, var(--amber) calc(6% + 30% * var(--heat, 0)), transparent);
+  font: 350 12px / 18px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background-color var(--base) ease;
+}
+.tm-share { display: block; color: var(--ink); font: 350 17px / 22px var(--font-mono); }
+.tm .tm-group th { height: 34px; color: var(--ink); font-weight: 600; }
+.tm-name { display: flex; align-items: center; gap: 8px; padding-left: 20px; }
+.tm-name img { flex: none; width: 16px; height: 16px; object-fit: contain; }
+.tm-name--oriole { padding-left: 0; }
+.tm-fold { display: grid; flex: none; place-items: center; width: 24px; height: 24px; margin: 0 -2px 0 -10px; padding: 0; border: 0; background: none; color: var(--ink-2); cursor: pointer; }
+.tm-fold svg { transition: transform var(--base) var(--ease-out); }
+.tm-fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.tm-part .tm-name { padding-left: 42px; }
+.is-asleep .tm-name { color: var(--ink-2); }
+/* The switch keeps its full contrast: it still works. */
+.is-unopened .tm-name,
+.is-unopened .tm-mb { color: color-mix(in srgb, var(--ink) 58%, var(--surface)); }
+.is-unopened img { opacity: 0.55; }
+
+/* Awake, Asleep, Not opened. */
+.state { display: flex; align-items: center; gap: 8px; }
+.state svg { flex: none; width: 14px; height: 14px; color: var(--ink-2); visibility: hidden; }
+.is-asleep .state svg { visibility: visible; }
+.state-choice { display: flex; padding: 2px; border: 1px solid var(--edge-strong); border-radius: 7px; background: var(--bg); }
+.state-choice button {
+  min-height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--fast) ease, color var(--fast) ease;
+}
+.state-choice button:focus-visible { border-radius: 5px; outline-offset: 0; }
+.state-choice [aria-checked="true"] { background: var(--edge-strong); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .state-choice button:hover { color: var(--ink); }
+}
+/* Too narrow for three columns: a service's switch goes under its name. Rows as
+   grids can lose their meaning, so this table's roles are written out. */
+@container (max-width: 479.98px) {
+  [role="table"],
+  [role="table"] :is(thead, tbody:not([hidden])) { display: block; }
+  [role="table"] tr:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 92px; }
+  [role="table"] :is(th, td) { display: grid; align-items: center; height: auto; min-height: 36px; }
+  [role="table"] thead th { align-items: end; }
+  [role="table"] thead th:nth-child(2) { position: absolute; opacity: 0; }
+  [role="table"] td:empty { display: none; }
+  [role="table"] .tm-mb { grid-area: 1 / 2 / 3; width: auto; justify-content: end; }
+  [role="table"] .tm-part td:not(.tm-mb) { padding: 0 8px 10px 36px; }
+  .tm-part .tm-name { padding-left: 24px; }
+  .state-choice button { min-height: 30px; }
+}
+
+@container (max-width: 329.98px) {
+  [role="table"] .tm-part .tm-mb { grid-row: 1; }
+  [role="table"] .tm-part td:not(.tm-mb) { grid-column: 1 / 3; }
+}
+
+.tm-switch { display: none; }
+@media (max-width: 1099.98px) {
+  .js .tm-switch { display: inline-flex; justify-self: start; }
+  .js .tm-side h3 { display: none; }
+  .js [data-show="without"] .tm-side--with,
+  .js [data-show="with"] .tm-side--without { display: none; }
+  /* The bar at the bottom of the screen must not cover what has focus. */
+  .memory :is(a, button) { scroll-margin-bottom: 72px; }
+}
+/* Room for the clock in the margin, as beside the chapters. */
+@media (min-width: 1024px) {
+  .memory { width: min(var(--page), 100% - 176px); }
+}
+@media (min-width: 1100px) {
+  .memory-head { grid-template-columns: minmax(0, 1fr) fit-content(56%); align-items: end; gap: 64px; }
+  /* As wide as its longest number, so the words beside it stay put. */
+  .memory-result { width: clamp(28rem, 39vw, 33.5rem); }
+  .tm-room { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 28px; }
+}
+
+/* -------------------------------------------------------------- the bars */
+/* Each is as long as the PC's memory, as on Task Manager's Performance page. */
+[data-app="whatsapp"] { --c: #24c869; }
+[data-app="discord"] { --c: #5865f2; }
+[data-app="teams"] { --c: #a3a8fc; }
+[data-app="slack"] { --c: #e01e5a; }
+[data-app="outlook"] { --c: #28a8ea; }
+[data-app="itself"] { --c: var(--ivory); }
+.memory-bars { display: grid; gap: 20px; margin-top: 48px; }
+.bar-label { color: var(--ink-2); font-size: 0.9375rem; }
+.bar-label b { color: var(--ink); font-weight: 600; }
+/* Clip, not hidden: hidden would make it a scroller, and scroll.css measures the
+   page's scroll. */
+.bar { height: 22px; margin-top: 8px; padding: 2px; overflow: clip; border: 1px solid var(--edge-strong); border-radius: 6px; background: var(--bg-deep); }
+.bar-fill { display: flex; height: 100%; }
+.bar-fill span { flex: none; width: var(--w, 0); overflow: hidden; transition: width 240ms var(--ease-out); }
+/* The gap between two is part of the first, so an empty one takes no room. */
+.bar-fill span::before { content: ""; display: block; height: 100%; margin-right: 2px; border-radius: 2px; background: var(--paint, color-mix(in srgb, var(--c) 70%, transparent)); }
+.is-hatched { --paint: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 70%, transparent) 0 3px, color-mix(in srgb, var(--c) 22%, transparent) 3px 6px); }
+.bar-key { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--ink-2); font-size: 0.875rem; line-height: 1.5; }
+.bar-key li { display: flex; align-items: center; gap: 8px; }
+.bar-key li[hidden] { display: none; }
+.bar-key li::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: var(--paint, color-mix(in srgb, var(--c) 70%, transparent)); }
+@media (forced-colors: active) {
+  .bar-fill span::before,
+  .bar-key li::before { forced-color-adjust: none; }
+  .tm { border: 1px solid CanvasText; }
+  .app-chip[aria-pressed="true"],
+  .state-choice [aria-checked="true"],
+  .demo-choice [aria-checked="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+  .tm td.tm-mb { background: none; }
+}
+
+/* ------------------------------------------------------- facts and notes */
+.memory-facts { display: grid; margin-top: clamp(72px, 8vw, 112px); border-block: 1px solid var(--edge); }
+.memory-facts li { padding: 28px 0; }
+.memory-facts li + li { border-top: 1px solid var(--edge); }
+.memory-facts b { font: 620 2.75rem / 1.1 var(--font-display); letter-spacing: -0.03em; white-space: nowrap; }
+.memory-facts p { margin-top: 8px; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.5; }
+@media (min-width: 640px) {
+  .memory-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .memory-facts li { padding: 28px; }
+  .memory-facts li:nth-child(odd) { padding-left: 0; }
+  .memory-facts li:nth-child(even) { border-left: 1px solid var(--edge); }
+  .memory-facts li:nth-child(2) { border-top: 0; }
+}
+@media (min-width: 1100px) {
+  .memory-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .memory-facts li { padding: 32px 24px; border: 0; }
+  .memory-facts li:nth-child(odd) { padding-left: 24px; }
+  .memory-facts li:first-child { padding-left: 0; }
+  .memory-facts li + li { border-top: 0; border-left: 1px solid var(--edge); }
+}
+.refs { font-size: 0.75em; line-height: 0; }
+.refs a { padding: 4px 1px; color: inherit; }
+
+.memory-notes { display: grid; gap: 56px; margin-top: clamp(56px, 6vw, 80px); color: var(--ink-2); font-size: 0.9375rem; }
+.memory-notes > * { min-width: 0; }
+.memory-notes :is(h3, h4, b) { color: var(--ink); }
+.memory-notes b { font-weight: 600; }
+.memory-notes ol { display: grid; gap: 10px; margin: 16px 0 0; padding-left: 1.6em; }
+.memory-notes li::marker { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.memory-notes li { max-width: 62ch; padding-left: 4px; text-wrap: pretty; overflow-wrap: anywhere; }
+.memory-notes a { color: inherit; }
+.memory-notes a[href^="#"] { text-decoration: none; }
+.memory-notes p { margin-top: 14px; }
+.memory-notes [data-sources] { font-size: 0.875rem; }
+.memory-check { margin-top: 28px; padding: 20px 24px 22px; border: 1px solid var(--edge); border-radius: var(--radius-card); background: var(--surface); }
+.memory-check h4 { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
+.memory-check p { margin-top: 8px; }
+.memory-check a { color: var(--ink); }
+@media (min-width: 1024px) {
+  .memory-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 6vw, 88px); }
+}
+
+/* ------------------------------------------------- the result on a phone */
+.memory-dock { display: none; }
+@media (max-width: 1099.98px) {
+  .js .memory-dock {
+    position: sticky;
+    z-index: 5;
+    bottom: 0;
+    display: block;
+    max-width: none;
+    margin-top: 48px;
+    padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--edge-strong);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(100%);
+    visibility: hidden;
+    transition: transform var(--base) var(--ease-out), opacity var(--base) var(--ease-out), visibility var(--base);
+  }
+  .js .memory-dock.is-up { opacity: 1; transform: none; visibility: visible; }
+  .memory-dock b { color: var(--ink); font-weight: 600; }
+}

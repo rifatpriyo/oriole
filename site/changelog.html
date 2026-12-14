@@ -1,0 +1,436 @@
+<!-- Generated from CHANGELOG.md by scripts/site-changelog.mjs. Don't edit. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self'; connect-src https://api.github.com; base-uri 'self'; form-action 'none'">
+  <meta name="theme-color" content="#1c1916">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <title>What's new in oriole</title>
+  <meta name="description" content="Every change to oriole, newest first.">
+  <link rel="canonical" href="https://rifatpriyo.github.io/oriole/changelog.html">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://rifatpriyo.github.io/oriole/changelog.html">
+  <meta property="og:title" content="What's new in oriole">
+  <meta property="og:description" content="Every change to oriole, newest first.">
+  <meta property="og:site_name" content="oriole">
+  <meta property="og:image" content="https://rifatpriyo.github.io/oriole/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="oriole. Everything that pings you, in one calm place. Beside it, oriole's window with a chat open.">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="stylesheet" href="assets/css/changelog.css">
+  <script type="module" src="assets/js/changelog.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the page</a>
+
+  <header class="nav" data-nav>
+    <nav class="page nav-bar" aria-label="Main">
+      <a class="wordmark" href="./"><img src="assets/brand/oriole-mark.svg" alt="" width="15" height="22">oriole</a>
+      <div class="nav-links" id="nav-links">
+        <a href="./#features">Features</a>
+        <a href="./#themes">Themes</a>
+        <a href="./#memory">Memory</a>
+        <a href="./#privacy">Privacy</a>
+        <a href="./#faq">Questions</a>
+        <a href="changelog.html" aria-current="page">Changelog</a>
+      </div>
+      <div class="nav-actions">
+        <a class="nav-github" href="https://github.com/rifatpriyo/oriole"><svg aria-hidden="true"><use href="assets/icons.svg#github"/></svg><span>GitHub</span></a>
+        <a class="button button--small" href="./#download">Download</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="page changelog" tabindex="-1">
+    <header class="changelog-head">
+      <h1>What's new in oriole</h1>
+      <p class="lede">Every change, newest first. oriole was called Messaging before 0.4.0.</p>
+    </header>
+    <div class="changelog-room">
+      <nav class="versions" aria-label="Versions">
+        <ul>
+          <li><a href="#v054">v0.5.4 <time datetime="2026-12-14">14 Dec 2026</time></a></li>
+          <li><a href="#v053">v0.5.3 <time datetime="2026-12-14">14 Dec 2026</time></a></li>
+          <li><a href="#v052">v0.5.2 <time datetime="2026-12-13">13 Dec 2026</time></a></li>
+          <li><a href="#v051">v0.5.1 <time datetime="2026-12-13">13 Dec 2026</time></a></li>
+          <li><a href="#v050">v0.5.0 <time datetime="2026-12-12">12 Dec 2026</time></a></li>
+          <li><a href="#v041">v0.4.1 <time datetime="2026-12-12">12 Dec 2026</time></a></li>
+          <li><a href="#v040">v0.4.0 <time datetime="2026-12-11">11 Dec 2026</time></a></li>
+          <li><a href="#v033">v0.3.3 <time datetime="2026-12-11">11 Dec 2026</time></a></li>
+          <li><a href="#v032">v0.3.2 <time datetime="2026-12-10">10 Dec 2026</time></a></li>
+          <li><a href="#v031">v0.3.1 <time datetime="2026-12-10">10 Dec 2026</time></a></li>
+          <li><a href="#v030">v0.3.0 <time datetime="2026-12-10">10 Dec 2026</time></a></li>
+          <li><a href="#v021">v0.2.1 <time datetime="2026-12-06">6 Dec 2026</time></a></li>
+          <li><a href="#v020">v0.2.0 <time datetime="2026-12-06">6 Dec 2026</time></a></li>
+          <li><a href="#v010">v0.1.0 <time datetime="2026-12-06">6 Dec 2026</time></a></li>
+        </ul>
+      </nav>
+      <div class="entries">
+        <article class="entry" aria-labelledby="v054">
+          <p class="entry-date mono"><time datetime="2026-12-14">14 Dec 2026</time></p>
+          <h2 id="v054">v0.5.4 <span class="latest">Latest</span></h2>
+          <p class="entry-summary">oriole checks for updates once a week and shows what's new.</p>
+<h3>Added</h3>
+<ul>
+<li>oriole checks for a new version once a week, quietly. You hear nothing when there is none. The first check comes 90 seconds after you open this version</li>
+<li>A popup shows what's new in an update, with Update now, Later and Skip this version. It waits until you come back to oriole, and stays away during Do not disturb and while oriole is locked</li>
+<li>An arrow at the top right opens the update whenever you like, until you install or skip it</li>
+<li>A switch in Settings, under About, turns the weekly check off</li>
+<li>Report a problem, in Settings under About, opens a GitHub issue or an email that is already filled in</li>
+</ul>
+<h3>Improved</h3>
+<ul>
+<li>The tray menu says Update to the new version once there is one</li>
+<li>Updates are installed from the popup, which shows the download as it goes</li>
+</ul>
+        </article>
+
+        <article class="entry" aria-labelledby="v053">
+          <p class="entry-date mono"><time datetime="2026-12-14">14 Dec 2026</time></p>
+          <h2 id="v053">v0.5.3</h2>
+          <p class="entry-summary">Find in page with Ctrl+F, and a history of your last 50 notifications.</p>
+<h3>✨ What you'll notice</h3>
+<table>
+<thead><tr><th scope="col">Where</th><th scope="col">What changed</th></tr></thead>
+<tbody>
+<tr><td><strong>Find in page</strong></td><td>Press Ctrl+F in any chat or inbox. A bar opens above the page, every match is highlighted, and a count shows where you are. Enter and Shift+Enter, or F3 and Shift+F3, step through the matches. Match case and Whole word narrow the search.</td></tr>
+<tr><td><strong>Ctrl+F inside services</strong></td><td>Discord, Slack and Microsoft Teams have their own Ctrl+F. In oriole it now opens oriole's find bar instead. Each site's own search is still there to click.</td></tr>
+<tr><td><strong>Notification history</strong></td><td>A button at the top right lists the last 50 notifications, with a count of new ones. It includes those that came during Do not disturb or while a service's alerts were off. Select one to open its service, dismiss it, or clear them all.</td></tr>
+<tr><td><strong>Nothing is saved</strong></td><td>The history is kept in memory only and is cleared when you quit oriole. Sender and message appear only if <strong>Show sender and message in alerts</strong> was on when the notification arrived. It can't be opened while oriole is locked.</td></tr>
+</tbody>
+</table>
+<h3>🔧 Under the hood</h3>
+<ul>
+<li>Find uses WebView2's native Find API, so nothing is added to the service's page. It needs a WebView2 Runtime recent enough to have it. On an older one the bar says so.</li>
+</ul>
+        </article>
+
+        <article class="entry" aria-labelledby="v052">
+          <p class="entry-date mono"><time datetime="2026-12-13">13 Dec 2026</time></p>
+          <h2 id="v052">v0.5.2</h2>
+          <p class="entry-summary">Services you choose can sleep when unused, to save memory.</p>
+<h3>✨ What you'll notice</h3>
+<table>
+<thead><tr><th scope="col">Where</th><th scope="col">What changed</th></tr></thead>
+<tbody>
+<tr><td><strong>Sleep to save memory</strong></td><td>Choose services in Settings that may sleep after 5, 15, 30 or 60 minutes without use. A sleeping service uses very little memory, keeps your place and any draft, and wakes when you open it. You get no new badges or alerts from it until then. Every service stays awake unless you choose otherwise, and so does one that is open, playing sound, using the microphone, saving a file or showing a pop-up window.</td></tr>
+</tbody>
+</table>
+<h3>🔧 Under the hood</h3>
+<ul>
+<li>Sleeping uses WebView2's own suspend, so the page isn't closed or reloaded. The choices are in a new settings file, <code>sleep-settings.json</code>.</li>
+</ul>
+        </article>
+
+        <article class="entry" aria-labelledby="v051">
+          <p class="entry-date mono"><time datetime="2026-12-13">13 Dec 2026</time></p>
+          <h2 id="v051">v0.5.1</h2>
+          <p class="entry-summary">A PIN lock, Do not disturb, and optional services.</p>
+<blockquote>
+<p><strong>Important</strong></p>
+<p>You'll be asked to create a PIN the first time you open this version.</p>
+<p>Messenger is no longer in the sidebar by default. Add it back in Settings → Services → Add a service; you'll still be signed in.</p>
+</blockquote>
+<h3>✨ What you'll notice</h3>
+<table>
+<thead><tr><th scope="col">Where</th><th scope="col">What changed</th></tr></thead>
+<tbody>
+<tr><td><strong>PIN lock</strong></td><td>oriole opens on a lock screen and asks for your 4-digit PIN. Five wrong PINs in a row start a wait of 30 seconds, which doubles each time up to 15 minutes. While oriole is locked, alerts never show who wrote or what they said.</td></tr>
+<tr><td><strong>Forgot PIN?</strong></td><td>Hold the button to reset it. This signs you out of every service and restarts oriole. Your settings and downloaded files stay.</td></tr>
+<tr><td><strong>Privacy and security</strong></td><td>A new section in Settings: change your PIN, lock now, or lock after 1, 5, 15 or 60 minutes away. If you choose a time, oriole also locks when you lock Windows. The tray menu has <strong>Lock oriole</strong> too.</td></tr>
+<tr><td><strong>Do not disturb</strong></td><td>A bell above Downloads holds back alerts for a set time, until tomorrow morning, or until you turn it off. An arc around it shows the time left. Sounds inside services are muted too, including calls, unless you turn that off in Settings. Badges and the unread dot still update, and one alert at the end says which services had something new.</td></tr>
+<tr><td><strong>Optional services</strong></td><td><strong>Settings → Services → Add a service</strong> adds Messenger or Outlook, with a personal or a work or school account. Removing one keeps its sign-in unless you also delete its data.</td></tr>
+<tr><td><strong>Sidebar order</strong></td><td>Discord, WhatsApp, Classroom, Slack, Microsoft Teams, Gmail, then any optional services, and Telegram last. The start screen, Settings and Downloads use the same order.</td></tr>
+<tr><td><strong>Loading</strong></td><td>A service's icon now takes 2 seconds to fill with its colour, instead of 1.</td></tr>
+</tbody>
+</table>
+<h3>🔧 Under the hood</h3>
+<ul>
+<li>Rust enforces the lock: it stores only a salted Argon2id hash, checks and counts the attempts, hides every service page and popup, and refuses to show anything while locked. The lock keeps people who use your PC out of oriole. It does not encrypt your profile folders.</li>
+<li>A reset deletes the sign-ins on the next launch, before any page opens. Only folders directly inside oriole's <code>profiles</code> folder are ever deleted.</li>
+<li>New settings files: <code>pin.json</code>, <code>lock-settings.json</code>, <code>dnd.json</code> and <code>services.json</code>.</li>
+<li>New dependency: the <code>argon2</code> crate.</li>
+</ul>
+        </article>
+
+        <article class="entry" aria-labelledby="v050">
+          <p class="entry-date mono"><time datetime="2026-12-12">12 Dec 2026</time></p>
+          <h2 id="v050">v0.5.0</h2>
+          <p class="entry-summary">See what is unread from the taskbar, put the sidebar where you like it, and update from inside the app.</p>
+<h3>✨ What you'll notice</h3>
+<table>
+<thead><tr><th scope="col">Where</th><th scope="col">What changed</th></tr></thead>
+<tbody>
+<tr><td><strong>Loading</strong></td><td>The first time you open a service, its icon turns black and white and fills with its colour over about a second, on the rail and on the start screen. If the service needs longer, the icon gently breathes until it is ready. This replaces the spinning ring, which now only marks files being saved. A service that is already loaded opens at once, as before. With reduced motion on, the colour fades in instead.</td></tr>
+<tr><td><strong>Hover</strong></td><td>A service's icon gives one small bounce when the pointer reaches it, on the rail and on the start screen. With reduced motion on, it stays still.</td></tr>
+<tr><td><strong>Sidebar position</strong></td><td>The sidebar can sit on the left, top, right or bottom. Choose under <strong>Settings → Appearance</strong>. It moves at once and is remembered between launches.</td></tr>
+<tr><td><strong>Start screen</strong></td><td>Scrolls when the window is too short to show every service.</td></tr>
+<tr><td><strong>Unread dot</strong></td><td>A small amber dot appears on oriole's taskbar and tray icons while any service has something unread, and goes away once you have read it. A desktop alert from a service that shows no count now marks that service too. Turn the taskbar and tray dot off with <strong>Show an unread dot on the taskbar icon</strong> in Settings. The tray tooltip says how many services have something new.</td></tr>
+<tr><td><strong>The name</strong></td><td>oriole is now written in lowercase everywhere: title bar, taskbar, tray, notifications, installer, Start menu and Installed apps. Your sign-ins, settings and theme stay as they were.</td></tr>
+<tr><td><strong>Check for updates</strong></td><td><strong>Settings → About</strong> and the tray menu can now check for a new version, show what changed, then download and install it. oriole closes and reopens by itself. Only updates signed with oriole's own key are installed, and oriole never checks on its own. Versions before 0.5.0 can't do this, so install 0.5.0 by hand once.</td></tr>
+</tbody>
+</table>
+        </article>
+
+        <article class="entry" aria-labelledby="v041">
+          <p class="entry-date mono"><time datetime="2026-12-12">12 Dec 2026</time></p>
+          <h2 id="v041">v0.4.1</h2>
+          <p class="entry-summary">Design polish. Nothing new to learn: Oriole just feels steadier.</p>
+<h3>✨ What you'll notice</h3>
+<table>
+<thead><tr><th scope="col">Where</th><th scope="col">What changed</th></tr></thead>
+<tbody>
+<tr><td><strong>Loading</strong></td><td>One loading indicator everywhere: the ring from the icon's chat bubble, on rail tiles, the Downloads button, the start screen and the Downloads list. It appears only if loading takes longer than a moment, so quick opens no longer flash. With reduced motion on, it holds still and gently pulses.</td></tr>
+<tr><td><strong>Rail</strong></td><td>After the first tooltip, moving down the rail shows each tooltip at once, sliding to the next tile instead of blinking. Unread badges fade in. Buttons show the normal arrow pointer, as in Windows.</td></tr>
+<tr><td><strong>Title bar</strong></td><td>Dims when Oriole is in the background, like Windows' own title bars.</td></tr>
+<tr><td><strong>Themes</strong></td><td>Switching between Paper and a dark theme crossfades instead of flashing. Muted text in Oriole and Paper is a little brighter, for easier reading at small sizes. Theme cards respond to a press.</td></tr>
+<tr><td><strong>Settings</strong></td><td>Switches never ignore a click, even while another one is saving. A failed save puts back only the switch that failed. The Appearance group is a plain card, like the others. If a group fails to load, <strong>Try again</strong> loads it again. If startup registration can't change, <strong>Open Startup apps</strong> takes you straight to the right page in Windows Settings.</td></tr>
+<tr><td><strong>Downloads</strong></td><td>Long file names keep their extension visible (<code>Q3 Board Deck — FINAL (rev….pdf</code>). Day headings are in sentence case. The list no longer shifts sideways when a scrollbar appears.</td></tr>
+<tr><td><strong>Download alerts</strong></td><td>A finished download's notice waits while Oriole is in the background or minimised, so you see it when you come back. A failed download's notice stays until you dismiss it.</td></tr>
+<tr><td><strong>Menus and buttons</strong></td><td>Menus open with a quick, smooth curve and close faster than they open. Buttons press in slightly. Switches respond to the pointer.</td></tr>
+<tr><td><strong>Errors</strong></td><td>Messages name what failed in plain words, such as &quot;Could not open Telegram.&quot;</td></tr>
+</tbody>
+</table>
+        </article>
+
+        <article class="entry" aria-labelledby="v040">
+          <p class="entry-date mono"><time datetime="2026-12-11">11 Dec 2026</time></p>
+          <h2 id="v040">v0.4.0</h2>
+          <p class="entry-summary">Messaging is now <strong>Oriole</strong>. Same eight services, new name, new icon and a calmer default look. Your sign-ins come with you.</p>
+<h3>🐦 A new name and icon</h3>
+<p>Oriole is a songbird. The icon is a soft ivory bird perched on a round chat bubble, which doubles as the letter O, on a warm charcoal tile.</p>
+<table>
+<thead><tr><th scope="col">Where</th><th scope="col">What changed</th></tr></thead>
+<tbody>
+<tr><td><strong>Windows</strong></td><td>The title bar, taskbar, Alt+Tab, Start menu, Apps &amp; features, tray and notification header all say <strong>Oriole</strong> and show the new icon. Sizes of 32 px and below use a tuned version with a bigger glyph.</td></tr>
+<tr><td><strong>Tray</strong></td><td>The tray icon uses that small version at the size Windows draws it, so it stays crisp at 100 % and at higher scaling. The menu reads <strong>Open Oriole</strong> and <strong>Quit Oriole</strong>.</td></tr>
+<tr><td><strong>Installer</strong></td><td><code>Oriole_0.4.0_x64-setup.exe</code>, with its own icon, header and sidebar. The app installs to <code>%LOCALAPPDATA%\Oriole</code> and the program is now <code>oriole.exe</code>.</td></tr>
+<tr><td><strong>Title bar</strong></td><td>Oriole draws its own title bar: the mark, <strong>Oriole</strong> and the open service or pane on the left, and minimise, maximise and close on the right. Drag it to move the window and double-click it to maximise. Snapping by dragging to a screen edge or with Win+Z still works; the snap layouts flyout that appears over the maximise button is the one thing the native bar had that this one doesn't.</td></tr>
+<tr><td><strong>Inside the app</strong></td><td>The mark also appears above <strong>Welcome to Oriole</strong> on the start screen and in Settings → About. Service logos are unchanged.</td></tr>
+</tbody>
+</table>
+<h3>🎨 The Oriole theme, and a softer shell</h3>
+<table>
+<thead><tr><th scope="col">Area</th><th scope="col">What changed</th></tr></thead>
+<tbody>
+<tr><td><strong>Oriole theme</strong></td><td>Warm charcoal and soft ivory, taken from the icon, with ivory as the only accent. It is the new default, and <strong>Match Windows</strong> now uses it in dark mode (Paper in light mode). If you chose a theme before, you keep it.</td></tr>
+<tr><td><strong>Wider rail</strong></td><td>The rail is 72 px wide with 48 px tiles and slightly larger icons.</td></tr>
+<tr><td><strong>Corners and rings</strong></td><td>Softer 12 px corners, fully round badges and buttons in the download strip, and round-capped rings while a service opens or files save, echoing the icon's bubble.</td></tr>
+<tr><td><strong>Detail</strong></td><td>Lighter 1.75 px line icons, Segoe UI Variable Display for headings, and a soft neutral shadow on menus. Six theme cards in Settings, three across when the window is wide.</td></tr>
+</tbody>
+</table>
+<h3>📦 Your data moves with you</h3>
+<p>Nothing to do by hand. The first time Oriole opens, it moves Messaging's settings and every service's sign-in into Oriole's own folders, and removes what Messaging registered with Windows.</p>
+<table>
+<thead><tr><th scope="col">Step</th><th scope="col">What happens</th></tr></thead>
+<tbody>
+<tr><td><strong>Install</strong></td><td>The installer offers to remove Messaging. It runs Messaging's uninstaller without its delete-app-data option, so sign-ins and settings stay on disk.</td></tr>
+<tr><td><strong>First launch</strong></td><td><code>%APPDATA%\app.desktop-messaging</code> and <code>%LOCALAPPDATA%\app.desktop-messaging</code> are renamed to the <code>app.oriole</code> folders. They are moved in one step, never copied, so a profile can't be half moved. Your theme, switches and Downloads list come along.</td></tr>
+<tr><td><strong>Messaging still open</strong></td><td>If a folder can't be moved, usually because Messaging is still running, Oriole explains how to quit Messaging and closes without creating anything. The next launch tries again.</td></tr>
+<tr><td><strong>Start at sign-in</strong></td><td>If Messaging started with Windows, Oriole does now, and Windows' Startup apps lists Oriole only. A startup entry you turned off in Task Manager stays off.</td></tr>
+<tr><td><strong>Leftovers</strong></td><td>Messaging's notification identity and banner icon are removed.</td></tr>
+</tbody>
+</table>
+<h3>🔧 Other changes</h3>
+<ul>
+<li>The link and download trace is switched on with <code>ORIOLE_DEBUG_LINKS=1</code>. <code>MESSAGING_DEBUG_LINKS=1</code> still works in this release.</li>
+<li>Windows Settings → System → Notifications lists <strong>Oriole</strong>.</li>
+</ul>
+<h3>✅ Tests</h3>
+<ul>
+<li>Folder move: moved, both present, nothing to move, and a failed move that leaves the old folder untouched.</li>
+<li>Startup hand-over: carried over, turned off in Task Manager, left alone outside an installed build, and a failure that keeps Messaging's entry.</li>
+<li>The Oriole theme as the default and as Match Windows' dark choice, its contrast pairs and its title bar colours.</li>
+<li>The app name matches <code>productName</code>, and a scan fails on any leftover use of the old name outside the migration code.</li>
+</ul>
+        </article>
+
+        <article class="entry" aria-labelledby="v033">
+          <p class="entry-date mono"><time datetime="2026-12-11">11 Dec 2026</time></p>
+          <h2 id="v033">v0.3.3</h2>
+          <p class="entry-summary">Desktop notifications arrive, and they look like they came from the service.</p>
+<h3>🐛 Fixed: no desktop notifications from any service</h3>
+<p>Desktop alerts were switched on, but no banner ever appeared. Three separate faults each blocked notifications.</p>
+<table>
+<thead><tr><th scope="col">What went wrong</th><th scope="col">How it was fixed</th></tr></thead>
+<tbody>
+<tr><td><strong>No service could notify.</strong> A page raises a notification only once the browser allows it, and no service profile had been allowed. Windows had no notification history for Messaging at all.</td><td>Each service's own site is granted notification permission when its view opens (<code>SetPermissionState</code>), and a permission request from a trusted service origin is allowed. Other sites still have to ask. The <strong>Desktop alerts</strong> switches still decide whether a banner appears.</td></tr>
+<tr><td><strong>Pages thought you were always looking.</strong> In WebView2, <code>document.hasFocus()</code> follows focus inside Messaging, not whether Messaging is the active window. Chat pages took that to mean the user was reading, so they skipped notifications. WhatsApp also marked new messages read, and sent read receipts, while Messaging was behind another app.</td><td>A small page script lets Messaging report when its window is inactive. <code>hasFocus()</code> then returns false and the page receives <code>blur</code>, as a browser tab does when its window goes to the background. Messaging follows foreground changes with a system hook (<code>EVENT_SYSTEM_FOREGROUND</code>), because the main window gets no focus event while keyboard focus is inside a service page.</td></tr>
+<tr><td><strong>Plain banners.</strong> Banners showed only the service name and &quot;New message&quot;, with no picture and the default sound.</td><td>Each banner carries the service's logo, and the developer build registers the Messaging icon. Chats play the Windows chat sound and Gmail plays the mail sound. A page that asks for silence stays silent.</td></tr>
+</tbody>
+</table>
+<h3>✨ Added: message previews, off by default</h3>
+<p><strong>Settings → Show sender and message in alerts</strong> shows who wrote and the start of the message, with &quot;via Discord&quot; (or the service's name) underneath. Previews are cut at 200 characters, and page text is escaped before Windows sees it. It is off by default, because Windows keeps banners in its notification centre where anyone who can see the screen can read them.</p>
+<h3>Notes</h3>
+<ul>
+<li>Some services have their own switch, saved separately for each place you use them. The Discord inside Messaging had desktop notifications off, even though another Discord had them on. Gmail's desktop notifications are off by default.</li>
+<li>WhatsApp doesn't notify for messages you send yourself, even to your own chat.</li>
+</ul>
+<p><strong>How it was found.</strong> The trace now logs each notification a page raises and each change of Messaging's active state. Test notifications showed what Windows received. With previews off it was &quot;Discord – New message&quot;; with previews on it was the sender, the text and &quot;via Discord&quot;. A recorder in the Discord page showed its focus events and that it never tried to notify until its own switch was on.</p>
+<p><strong>Checked</strong> with real messages: Telegram and Discord direct messages showed banners while Messaging was in the background. WhatsApp from a friend and Gmail were not rechecked after the focus fix.</p>
+<p><strong>Tests:</strong> banner text with and without previews, escaping of page text, the icon and sound choice, the preview setting's default, and the focus script.</p>
+        </article>
+
+        <article class="entry" aria-labelledby="v032">
+          <p class="entry-date mono"><time datetime="2026-12-10">10 Dec 2026</time></p>
+          <h2 id="v032">v0.3.2</h2>
+          <p class="entry-summary">The sidebar shows unread counts for more services.</p>
+<h3>🐛 Fixed: unread badges only appeared for WhatsApp</h3>
+<p>The sidebar reads each service's unread count from its page title. The parser only accepted a few exact title formats, and most services use different ones.</p>
+<table>
+<thead><tr><th scope="col">What went wrong</th><th scope="col">How it was fixed</th></tr></thead>
+<tbody>
+<tr><td><strong>Discord</strong> writes the current page after its name, as in <code>(261) Discord | Friends</code>. The parser accepted only a bare <code>Discord</code>.</td><td>Titles that start with <code>Discord | </code> count too. A leading <code>•</code> (unread without a count) shows a dot.</td></tr>
+<tr><td><strong>Gmail</strong> work and school accounts end their title with the organisation's mail name, not <code>Gmail</code>, and write large counts with a comma, as in <code>Inbox (1,466)</code>.</td><td>Any product name after the account is accepted, and thousands separators are read when each group has three digits.</td></tr>
+<tr><td><strong>Slack</strong> never reported its title, so it could not show a badge.</td><td>Slack reports its title. A leading <code>*</code> (unread) or <code>!</code> (mention) shows a dot, since Slack's title has no number.</td></tr>
+<tr><td><strong>Classroom</strong> never reported its title.</td><td>It reports its title for tracing. It has no unread count in its title, so it shows no badge.</td></tr>
+</tbody>
+</table>
+<p>A dot is announced to screen readers as &quot;unread messages&quot; instead of &quot;• unread&quot;.</p>
+<p><strong>How it was found.</strong> The debug trace now logs each service's title shape, with contact, chat and account names masked as <code>x</code>. Reading it showed the formats above.</p>
+<p><strong>Checked</strong> in the running app. The Discord dot and the Slack markers are covered by tests but were not seen in a real title.</p>
+<p><strong>Tests:</strong> Discord titles with a page name, Gmail Workspace titles and grouped thousands, and the Slack markers.</p>
+        </article>
+
+        <article class="entry" aria-labelledby="v031">
+          <p class="entry-date mono"><time datetime="2026-12-10">10 Dec 2026</time></p>
+          <h2 id="v031">v0.3.1</h2>
+          <p class="entry-summary">Attachments download when you click them, and the shell gets a new look.</p>
+<h3>🐛 Fixed: attachments did nothing when clicked</h3>
+<p>In v0.3.0, clicking an attachment in Discord did nothing. No window opened, no file was saved, and nothing appeared in Downloads. Two faults caused it, and fixing them uncovered two more.</p>
+<table>
+<thead><tr><th scope="col">What went wrong</th><th scope="col">How it was fixed</th></tr></thead>
+<tbody>
+<tr><td><strong>Clicks were swallowed.</strong> <code>tauri-plugin-opener</code> added a click script to every webview, service views included. It cancelled each <code>target=&quot;_blank&quot;</code> link and sent an IPC call that service views cannot make, so WebView2 never saw the click.</td><td>The script is turned off with <code>open_js_links_on_click(false)</code>. The shell never used it, and links are routed by <code>links.rs</code>.</td></tr>
+<tr><td><strong>File windows were refused.</strong> Discord, WhatsApp and Telegram denied every new window to a file host.</td><td>Each service has a named list of attachment hosts (<code>attachment_host</code>), which <code>internal_destination</code> also uses so the two cannot drift. A deliberate click to an attachment host, or to a <code>blob:</code> file created by the service's own page (<code>same_service_blob</code>), opens a hidden service popup for every service. The popup is shown only if it displays a document. Scripted popups stay blocked.</td></tr>
+<tr><td><strong>Downloads stuck on Saving.</strong> Chromium closes a popup that only fetched a file and hands the download to the page that opened it, so WebView2 never reports the download finishing.</td><td>The popup is kept hidden until its file arrives at the destination Messaging chose. WebView2 writes to a temporary file and renames it on completion, so the arrival marks the download done, and the popup then closes. If the file never arrives, for example after a network failure, the row is marked failed after six hours or at the next restart.</td></tr>
+<tr><td><strong>A second Downloads panel.</strong> WebView2's built-in Downloads flyout opened over the service when a download was handed back.</td><td>The flyout is closed as soon as it opens.</td></tr>
+</tbody>
+</table>
+<p>Also in this fix:</p>
+<ul>
+<li>Popups may navigate to their service's own <code>blob:</code> files, so WhatsApp's <code>window.open('')</code> then <code>w.location = blobUrl</code> pattern is no longer cancelled. A pending popup whose first destination is such a file waits for a document or a download instead of closing.</li>
+<li>Hidden popups wait 60 seconds for a document or download instead of 10, since WhatsApp decrypts a file before it opens it.</li>
+</ul>
+<p><strong>How it was found.</strong> A new trace prints every popup, navigation and download decision. Debug builds always print it, and release builds print it when <code>MESSAGING_DEBUG_LINKS=1</code> is set. Reading it while clicking attachments in a signed-in Discord showed each fault in turn. Debug builds also enable DevTools in service views and popups.</p>
+<p><strong>Checked</strong> in signed-in Discord: file names, Download icons, the same file twice and an archive. A Gmail attachment and a WhatsApp document saved from the chat still work. WhatsApp documents that open a window first have not been checked on their own.</p>
+<h3>✨ Added: themes and a redesigned shell</h3>
+<ul>
+<li>Rebuilt the shell interface with shadcn-svelte components on Tailwind CSS v4 and Lucide icons. Fonts and icons are bundled locally.</li>
+<li>Added the <strong>Graphite</strong>, <strong>Lamplight</strong>, <strong>Midnight</strong> and <strong>Paper</strong> themes and a <strong>Match Windows</strong> option, chosen in Settings → Appearance with live previews. The choice is saved in <code>appearance.json</code>, applied before the window is shown, and recolours the native title bar and window background. Service pages are not affected.</li>
+<li>Redesigned the rail with clear hover, pressed, selected, opening and focus states, ringed unread badges and a saving ring on Downloads.</li>
+<li>Added a start screen with all eight services and a spinner while a service opens.</li>
+<li>Errors now appear as an alert above the content with a <strong>Retry</strong> button. The download strip gained <strong>Open</strong>, <strong>Show in folder</strong> or <strong>Show downloads</strong>, and its 8 second countdown pauses on hover or focus.</li>
+<li>Reorganised Settings into Appearance, Windows startup and tray, Services and About. Switches update at once and roll back on failure.</li>
+<li>Downloads are grouped by day, with file-type icons, relative times, a row menu and a program badge. Focus returns to the heading when rows are removed, and <strong>Esc</strong> in a menu closes only the menu.</li>
+</ul>
+<h3>🧪 Tests</h3>
+<ul>
+<li>Added <code>pnpm test</code> (Vitest) with contrast checks for every theme, and Rust tests for theme persistence.</li>
+<li>New Rust unit tests cover <code>same_service_blob</code>, <code>attachment_host</code>, <code>file_destination</code> and popup navigation.</li>
+<li>The shell was verified under the production CSP in Microsoft Edge and in a custom-protocol build of the app. A Windows high contrast pass on real hardware is still pending.</li>
+</ul>
+        </article>
+
+        <article class="entry" aria-labelledby="v030">
+          <p class="entry-date mono"><time datetime="2026-12-10">10 Dec 2026</time></p>
+          <h2 id="v030">v0.3.0</h2>
+          <p class="entry-summary">Downloads, inside Messaging.</p>
+<h3>✨ Added</h3>
+<ul>
+<li>In-app downloads. Files from every service view and service popup save to the Windows Downloads folder instead of doing nothing.</li>
+<li>A Downloads button on the rail, with a badge for downloads in progress, and a Downloads pane listing each file's service and state, with <strong>Open</strong>, <strong>Show in folder</strong>, <strong>Remove</strong> and <strong>Clear finished</strong>.</li>
+<li>A toast when a download finishes. Clicking it opens the file, or opens the pane for a failed download.</li>
+<li>Download history, saved to <code>downloads.json</code> in the app data folder so it survives a restart.</li>
+</ul>
+<h3>🔒 Safety</h3>
+<ul>
+<li>File names are cleaned for Windows and numbered when already taken (<code>file (1).pdf</code>). The Downloads folder is created if missing. <code>blob:</code> and <code>data:</code> downloads are supported.</li>
+<li>Executable files are only shown in their folder and never opened. Paths are looked up in the backend by download id.</li>
+</ul>
+<h3>🔧 Changed</h3>
+<ul>
+<li>Settings and Downloads share one overlay model in the shell. <strong>Esc</strong> closes either pane.</li>
+</ul>
+<p>Covered by new unit tests. Live verification in signed-in Gmail, Slack, Discord and WhatsApp was pending at release. Discord, Gmail and WhatsApp were checked for v0.3.1.</p>
+        </article>
+
+        <article class="entry" aria-labelledby="v021">
+          <p class="entry-date mono"><time datetime="2026-12-06">6 Dec 2026</time></p>
+          <h2 id="v021">v0.2.1</h2>
+          <p class="entry-summary">External links open in the default browser.</p>
+<ul>
+<li>Deliberate external web links open in the Windows default browser, including Drive share links and links whose popups receive a URL after opening.</li>
+<li>The running service page and its draft are kept while the browser opens. Provider confirmation, internal navigation, sign-in flows and known attachment routes stay in their existing flow.</li>
+<li>The browser receives the full path, query and fragment. Cancelled prompts and automatic popups do not launch the browser.</li>
+<li>The shared routing was verified in Discord and Telegram WebView2 fixtures. Live signed-in Discord verification was pending at release.</li>
+</ul>
+        </article>
+
+        <article class="entry" aria-labelledby="v020">
+          <p class="entry-date mono"><time datetime="2026-12-06">6 Dec 2026</time></p>
+          <h2 id="v020">v0.2.0</h2>
+          <p class="entry-summary">New shell, Settings pane, Messenger and Gmail.</p>
+<ul>
+<li><strong>Milestone 11.</strong> Redesigned the Windows shell with a compact service rail, keyboard and mouse tooltips, a native title that follows the selected service, and a dedicated Settings pane. Existing service views stay loaded while Settings is open.</li>
+<li><strong>Milestone 12.</strong> Added Messenger and Gmail in separate persistent profiles, with independent startup and desktop-alert settings. Gmail and Classroom can use separate Google accounts. The two new services show unread counts when the provider title and page match.</li>
+</ul>
+<p>See the <a href="https://github.com/rifatpriyo/oriole/blob/v0.2.0/README.md" rel="noopener">v0.2.0 README</a> for the full release overview and screenshot.</p>
+        </article>
+
+        <article class="entry" aria-labelledby="v010">
+          <p class="entry-date mono"><time datetime="2026-12-06">6 Dec 2026</time></p>
+          <h2 id="v010">v0.1.0</h2>
+          <p class="entry-summary">The first eight-service build.</p>
+<p>The original development milestones are reproduced below. The <a href="https://github.com/rifatpriyo/oriole/blob/0197ffa/README.md" rel="noopener">v0.1 README</a> includes the release overview and build instructions.</p>
+<ol>
+<li><strong>Telegram.</strong> Built the Windows shell and sidebar. Telegram was the first native child webview, with a stable profile, one view per service, resize-aware positioning, and retry when creation fails. App commands stayed scoped to the local shell.</li>
+<li><strong>Discord.</strong> Added a separate profile and a shared Rust service registry. Switching started hiding and showing existing views, so a chat or channel could stay open. The activation code ignores stale requests when a newer sidebar click arrives during loading.</li>
+<li><strong>WhatsApp.</strong> Reused the switcher and persistent profiles for the official WhatsApp Web client. WhatsApp handles QR refresh and phone linking in its own page. The three chat tabs can switch without reloading.</li>
+<li><strong>Classroom deadlines prototype.</strong> Built a local read-only page with Google Desktop OAuth, a loopback callback, PKCE, and Windows Credential Manager for refresh tokens. It fetched published coursework across active courses, showed upcoming deadlines in local time, and opened assignments in the browser. At this stage the prototype needed a developer OAuth client file in the Windows user profile.</li>
+<li><strong>Unread badges.</strong> Added title-change listeners and an in-memory count per service. Hidden views could update their own sidebar buttons. Counts replace earlier values, plain or invalid titles clear the badge, and the parser avoids treating a conversation name such as <code>Study Group (2026)</code> as an unread count.</li>
+<li><strong>Clickable Windows notifications.</strong> Added per-service opt-in alerts from genuine WebView2 notification events. Banners use the service name and <code>New message</code>, and each click targets the service tied to that banner. Alerts are suppressed for the focused service while Messaging is in the foreground.</li>
+<li><strong>System tray.</strong> Added optional close-to-tray, <strong>Show window</strong>, <strong>Quit</strong>, and single-instance restore. Restoring keeps the current tab and loaded views. A notification can arrive while the app is hidden and restore it when clicked.</li>
+<li><strong>Start at Windows sign-in.</strong> Added current-user startup registration and a quiet <code>--minimized</code> launch. An ordinary second launch restores the existing window, and a second quiet launch leaves it as it was.</li>
+<li><strong>Classroom moved to the official website.</strong> The Connect flow was reworked to use build-time app configuration. A subsequent pass replaced the local deadlines page and OAuth integration with a browser shortcut, then moved Classroom into its own persistent in-app webview. The current app opens the official Classroom site in Messaging and builds without Google credentials. Google or a school can still block embedded sign-in.</li>
+<li><strong>Slack and Microsoft Teams.</strong> Added both official clients after Classroom, with separate persistent profiles and same-profile authentication popups. Added opt-in Windows alerts and startup preloads. Teams can report unread counts from its chat pages, and Slack’s badge stays empty.</li>
+</ol>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="page">
+      <div class="footer-top">
+        <div>
+          <a class="wordmark" href="./"><img src="assets/brand/oriole-mark.svg" alt="" width="15" height="22">oriole</a>
+          <p>Made by Rifat Sadeq Priyo. © 2026</p>
+        </div>
+        <ul class="footer-links">
+          <li><a href="https://github.com/rifatpriyo/oriole">Source on GitHub</a></li>
+          <li><a href="https://github.com/rifatpriyo/oriole/releases">Releases</a></li>
+          <li><a href="changelog.html">Changelog</a></li>
+          <li><a href="https://github.com/rifatpriyo/oriole/issues/new">Report a problem</a></li>
+        </ul>
+      </div>
+      <p class="support"><svg aria-hidden="true"><use href="assets/icons.svg#coffee"/></svg><span>If oriole saves you some time, you can <a href="https://www.supportkori.com/rifatpriyo">buy me a coffee</a>.</span></p>
+      <div class="small-print">
+        <p>Service names and logos belong to their owners. oriole isn't affiliated with them.</p>
+        <p>Parts of oriole build on <a href="https://github.com/Muntahi-Safwan/Cloister">Cloister</a> by Muntahi Safwan, under the MIT licence.</p>
+        <p>Set in Bricolage Grotesque and Segoe UI.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,607 @@
+/* oriole's window, drawn in HTML. Colours, sizes and layout are the app's own,
+   from src/app.css, TitleBar, ServiceRail, Welcome and ServiceIconFill.
+
+   The window is 1040 x 660 of the app's pixels. 1em here is 16 of them, so
+   2.5em is the app's 40 px title bar. The em follows the frame's width, and the
+   whole window scales like an image while its text stays sharp. Text sizes are
+   set on the text itself, so every other em keeps its meaning.
+
+   .app-window is a whole window. .app-piece is a part of one at its real size,
+   for the figures further down the page (demos.css). */
+
+/* ---------------------------------------------------------------- themes */
+[data-theme="oriole"] {
+  color-scheme: dark;
+  --background: #1c1916;
+  --foreground: #ede7de;
+  --rail: #161411;
+  --card: #231f1b;
+  --accent: #2b2622;
+  --selected: #342e28;
+  --selected-border: #4d443a;
+  --muted: #3a332c;
+  --muted-foreground: #b3aa9d;
+  --primary: #e4dcd0;
+  --primary-foreground: #1c1916;
+  --border: #2b2622;
+  --input: #8e8478;
+  --destructive: #f2a693;
+}
+[data-theme="paper"] {
+  color-scheme: light;
+  --background: #f7f3eb;
+  --foreground: #29231e;
+  --rail: #eee8de;
+  --card: #fffcf6;
+  --accent: #e9e2d6;
+  --selected: #ebdcce;
+  --selected-border: #d4bfab;
+  --muted: #e2d9cc;
+  --muted-foreground: #594e45;
+  --primary: #984327;
+  --primary-foreground: #fffcf6;
+  --border: #d9cec1;
+  --input: #817367;
+  --destructive: #a3261b;
+}
+[data-theme="lamplight"] {
+  color-scheme: dark;
+  --background: #121110;
+  --foreground: #ede8e1;
+  --rail: #0e0d0c;
+  --card: #1a1917;
+  --accent: #1f1d1a;
+  --selected: #2a2724;
+  --selected-border: #4a3f31;
+  --muted: #2a2724;
+  --muted-foreground: #a39c92;
+  --primary: #f2a33a;
+  --primary-foreground: #1a1206;
+  --border: #2a2724;
+  --input: #8a8378;
+  --destructive: #f0a493;
+}
+[data-theme="graphite"] {
+  color-scheme: dark;
+  --background: #181d1a;
+  --foreground: #f0f3f0;
+  --rail: #171b1a;
+  --card: #202622;
+  --accent: #272e2b;
+  --selected: #26362f;
+  --selected-border: #45594e;
+  --muted: #38423b;
+  --muted-foreground: #b8c4bc;
+  --primary: #88dfbc;
+  --primary-foreground: #143026;
+  --border: #384039;
+  --input: #819087;
+  --destructive: #ffd0bd;
+}
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --background: #0f1621;
+  --foreground: #edf3fa;
+  --rail: #101a28;
+  --card: #182536;
+  --accent: #1d2b3d;
+  --selected: #26384e;
+  --selected-border: #3a5270;
+  --muted: #2a3a4e;
+  --muted-foreground: #b5c2d2;
+  --primary: #89c1ff;
+  --primary-foreground: #101b29;
+  --border: #304052;
+  --input: #7c90a8;
+  --destructive: #ffb4a8;
+}
+
+/* ----------------------------------------------------- frame and window */
+.app-frame {
+  position: relative;
+  container-type: inline-size;
+}
+.app-window {
+  display: grid;
+  grid-template: "title title" 2.5em "rail panel" minmax(0, 1fr) / 4.5em minmax(0, 1fr);
+  width: 65em;
+  height: 41.25em;
+  overflow: hidden;
+  border-radius: var(--radius-window);
+  background: var(--background);
+  /* Drawn as a ring, so the edge never adds to the 65em. */
+  box-shadow: 0 0 0 1px var(--border);
+  color: var(--foreground);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: calc(100cqi / 65);
+  line-height: 1.45;
+  text-align: left;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.app-window[data-rail="right"] { grid-template: "title title" 2.5em "panel rail" minmax(0, 1fr) / minmax(0, 1fr) 4.5em; }
+.app-window[data-rail="top"] { grid-template: "title" 2.5em "rail" 4.5em "panel" minmax(0, 1fr) / minmax(0, 1fr); }
+.app-window[data-rail="bottom"] { grid-template: "title" 2.5em "panel" minmax(0, 1fr) "rail" 4.5em / minmax(0, 1fr); }
+/* The arrow cursor everywhere, as oriole has on Windows. */
+:where(.app-window, .app-piece),
+:where(.app-window, .app-piece) * { cursor: default; }
+:where(.app-window, .app-piece) p { max-width: none; }
+:where(.app-window, .app-piece) button { padding: 0; border: 0; background: none; text-align: inherit; }
+:where(.app-window, .app-piece) [hidden] { display: none !important; }
+:where(.app-window, .app-piece) :focus-visible { outline-color: var(--primary); }
+
+/* Too small to shrink: show the rail and the left of the page at a readable
+   size, and let the rest run off the edge of the screen. */
+@media (max-width: 639.98px) {
+  .app-frame { margin-right: calc(-1 * var(--gutter)); overflow-x: clip; }
+  .app-window { font-size: 14px; }
+}
+
+/* A window that was made smaller, in the themes section: it takes the width it
+   is given, and its parts keep their size. */
+.app-frame--fluid { margin-right: 0; overflow-x: visible; }
+.app-frame--fluid .app-window {
+  width: 100%;
+  height: 34em;
+  /* On a phone the rail must still fit across. */
+  font-size: min(15px, 100cqi / 25);
+}
+/* Its themes change and the service pages don't, as in oriole. Discord's page is
+   dark and the others are light. */
+.app-frame--fluid .aw-page {
+  --background: #ffffff;
+  --foreground: #1f2328;
+  --card: #f6f7f8;
+  --selected: #eceef1;
+  --selected-border: #d5d9de;
+  --muted: #e6e8eb;
+  --muted-foreground: #5b626b;
+  --border: #e3e5e8;
+  background: var(--background);
+  color: var(--foreground);
+}
+.app-frame--fluid .aw-page[data-service="discord"] {
+  --background: #202127;
+  --foreground: #eaebf0;
+  --card: #292b33;
+  --selected: #363944;
+  --selected-border: #4b4f5e;
+  --muted: #3b3e4a;
+  --muted-foreground: #adb0bd;
+  --border: #33353f;
+}
+@container (max-width: 560px) {
+  .app-frame--fluid .aw-page { grid-template-columns: minmax(0, 1fr); width: auto; }
+  .app-frame--fluid .aw-side { display: none; }
+}
+
+/* ------------------------------------------------------------- title bar */
+.aw-title {
+  grid-area: title;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  background: var(--rail);
+}
+.aw-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5625em;
+  /* Centres the mark over the rail. */
+  padding-left: 1.84375em;
+}
+.app-window:not([data-rail="left"]) .aw-brand { padding-left: 0.875em; }
+.aw-mark {
+  --mark-cut: var(--rail);
+  width: 0.8125em;
+  height: 1.25em;
+  color: var(--primary);
+}
+.aw-name {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-size: 0.875em;
+  font-weight: 600;
+}
+.aw-divider {
+  width: 1px;
+  height: 0.875em;
+  margin-inline: 0.1875em;
+  background: var(--selected-border);
+}
+.aw-pane { color: var(--muted-foreground); font-size: 0.8125em; }
+.aw-controls { display: flex; }
+.aw-caption {
+  display: grid;
+  place-items: center;
+  width: 2.875em;
+  transition: background-color var(--fast) ease, color var(--fast) ease;
+}
+.aw-caption svg { width: 0.75em; height: 0.75em; }
+.aw-caption--history svg { width: 1em; height: 1em; }
+.aw-controls-line {
+  align-self: center;
+  width: 1px;
+  height: 1em;
+  margin-inline: 0.375em;
+  background: var(--border);
+}
+
+/* ------------------------------------------------------------------ rail */
+.aw-rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0.5em;
+  background: var(--rail);
+  /* One edge, facing the page. */
+  box-shadow: inset -1px 0 var(--border);
+}
+.aw-services,
+.aw-rail-end {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375em;
+  padding-block: 0.25em;
+}
+.aw-rail-end { gap: 0.25em; padding: 0; }
+.app-window[data-rail="right"] .aw-rail { box-shadow: inset 1px 0 var(--border); }
+.app-window[data-rail="top"] .aw-rail { box-shadow: inset 0 -1px var(--border); }
+.app-window[data-rail="bottom"] .aw-rail { box-shadow: inset 0 1px var(--border); }
+.app-window:is([data-rail="top"], [data-rail="bottom"]) .aw-rail { flex-direction: row; padding: 0 0.5em; }
+.app-window:is([data-rail="top"], [data-rail="bottom"]) :is(.aw-services, .aw-rail-end) { flex-direction: row; padding: 0 0.25em; }
+
+.aw-tile {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3em;
+  height: 3em;
+  border-radius: 0.75em;
+  color: var(--muted-foreground);
+  transition:
+    background-color var(--fast) ease,
+    box-shadow var(--fast) ease,
+    transform var(--fast) var(--ease-out);
+}
+.aw-tile:focus-visible,
+.aw-start-tile:focus-visible { border-radius: 0.75em; }
+.aw-tile .fill-icon { width: 1.75em; height: 1.75em; pointer-events: none; }
+.aw-tile > svg { width: 1.375em; height: 1.375em; stroke-width: 1.75; }
+.aw-tile[aria-selected="true"] {
+  background: var(--selected);
+  box-shadow: inset 0 0 0 1px var(--selected-border);
+}
+.aw-tile[aria-busy="true"] { cursor: progress; }
+/* The marker sits in the outer gutter, on the window's edge. */
+.aw-tile[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0.75em auto 0.75em -0.75em;
+  width: 0.1875em;
+  border-radius: 0 0.125em 0.125em 0;
+  background: var(--primary);
+}
+.app-window[data-rail="right"] .aw-tile[aria-selected="true"]::before {
+  inset: 0.75em -0.75em 0.75em auto;
+  border-radius: 0.125em 0 0 0.125em;
+}
+.app-window[data-rail="top"] .aw-tile[aria-selected="true"]::before {
+  inset: -0.75em 0.75em auto;
+  width: auto;
+  height: 0.1875em;
+  border-radius: 0 0 0.125em 0.125em;
+}
+.app-window[data-rail="bottom"] .aw-tile[aria-selected="true"]::before {
+  inset: auto 0.75em -0.75em;
+  width: auto;
+  height: 0.1875em;
+  border-radius: 0.125em 0.125em 0 0;
+}
+/* The badge's em is its own 11 px text, so its 18 px height is 1.636em. */
+.aw-badge {
+  position: absolute;
+  top: -0.273em;
+  right: -0.273em;
+  min-width: 1.636em;
+  height: 1.636em;
+  padding-inline: 0.364em;
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: 0 0 0 0.182em var(--rail);
+  color: var(--primary-foreground);
+  font-size: 0.6875em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.636em;
+  text-align: center;
+}
+
+/* Something new, without a number. */
+.aw-badge--dot { top: 0.182em; right: 0.182em; width: 0.909em; min-width: 0.909em; height: 0.909em; padding: 0; }
+
+/* ----------------------------------------------------------------- panel */
+.aw-panel {
+  grid-area: panel;
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: var(--background);
+}
+.aw-panel:focus-visible { outline-offset: -4px; }
+
+/* The start screen. */
+.aw-start {
+  place-self: center;
+  width: 37.5em;
+  padding: 2em 1.25em;
+  text-align: center;
+}
+.aw-start .aw-mark {
+  --mark-cut: var(--background);
+  width: 1.6875em;
+  height: 2.5em;
+  margin: 0 auto 0.875em;
+}
+.aw-start-title {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-size: 1.5em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.aw-start-text {
+  margin: 0.43em 0 1.71em;
+  color: var(--muted-foreground);
+  font-size: 0.875em;
+}
+.aw-start-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.375em, 1fr));
+  gap: 0.625em;
+}
+.app-window .aw-start-tile {
+  display: grid;
+  justify-items: center;
+  gap: 0.5em;
+  width: 100%;
+  padding: 1em 0.5em 0.75em;
+  border: 1px solid var(--border);
+  border-radius: 0.75em;
+  background: var(--card);
+  color: var(--foreground);
+  transition:
+    background-color var(--fast) ease,
+    border-color var(--fast) ease,
+    transform var(--fast) var(--ease-out);
+}
+.aw-start-tile img { width: 2em; height: 2em; object-fit: contain; }
+.aw-start-tile span { font-size: 0.8125em; white-space: nowrap; }
+
+/* The first time a service opens. */
+.aw-opening {
+  display: flex;
+  align-items: center;
+  place-self: center;
+  gap: 0.75em;
+  color: var(--muted-foreground);
+}
+.aw-opening .fill-icon { width: 2.5em; height: 2.5em; }
+.aw-opening p { font-size: 0.875em; }
+
+@media (max-width: 639.98px) {
+  /* Centred in the part of the page that shows. */
+  .aw-start { justify-self: start; width: calc(100cqi - 4.5em); padding: 1em; }
+  .aw-start .aw-mark { margin-bottom: 0.5em; }
+  .aw-start-text { margin-bottom: 1em; }
+  .app-window .aw-start-tile { padding: 0.75em 0.5em 0.625em; }
+  .aw-opening { justify-self: start; justify-content: center; width: calc(100cqi - 4.5em); }
+}
+
+.aw-tile:active,
+.aw-start-tile:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .app-window .aw-tile:not([aria-selected="true"]):hover { background: var(--accent); color: var(--foreground); }
+  .app-window .aw-start-tile:hover { border-color: var(--selected-border); background: var(--accent); }
+  .aw-caption:hover { background: var(--accent); }
+  .aw-caption--close:hover { background: #c42b1c; color: #fff; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .aw-tile:hover .fill-icon,
+  .aw-start-tile:hover img { animation: hop var(--hop) var(--ease-out); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-tile:active,
+  .aw-start-tile:active { transform: none; }
+}
+
+/* ------------------------------------------------------- the fake pages */
+/* Simple pages that suggest what a service is, in oriole's colours, with one
+   small touch of the service's own. They copy nobody's real interface. */
+.aw-page {
+  display: grid;
+  grid-template: minmax(0, 1fr) / 17em minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.aw-page.is-new { animation: fade var(--base) var(--ease-out); }
+.aw-page[data-service="discord"] { --service: #7480f5; }
+.aw-page[data-service="whatsapp"] { --service: #24c869; }
+.aw-page[data-service="classroom"] { --service: #2f9d6a; }
+.aw-page[data-service="slack"] { --service: #e8527f; }
+.aw-page[data-service="teams"] { --service: #8a90f1; }
+.aw-page[data-service="gmail"] { --service: #ea4335; }
+.aw-page[data-service="telegram"] { --service: #29ace3; }
+
+.t-title { font-size: 1em; font-weight: 600; }
+.t-body { font-size: 0.875em; }
+.t-small { color: var(--muted-foreground); font-size: 0.78125em; }
+.t-strong { font-weight: 600; }
+.t-cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aw-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5em;
+  height: 2.5em;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.aw-avatar span { font-size: 0.875em; font-weight: 600; }
+.aw-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125em;
+  min-width: 0;
+  padding: 1.125em 0.625em;
+  border-right: 1px solid var(--border);
+}
+.aw-side > .t-title { padding: 0 0.625em 0.75em; }
+.aw-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.aw-head {
+  display: flex;
+  align-items: center;
+  gap: 0.875em;
+  min-height: 4.25em;
+  padding: 0.75em 1.5em;
+  border-bottom: 1px solid var(--border);
+}
+.aw-compose {
+  margin: 0 1.5em 1.5em;
+  padding: 0.75em 1em;
+  border: 1px solid var(--border);
+  border-radius: 0.75em;
+  background: var(--card);
+}
+
+/* Chats: a list of people and one open conversation. */
+.aw-chat { display: flex; align-items: center; gap: 0.75em; padding: 0.6875em 0.625em; border-radius: 0.75em; }
+.aw-chat.is-open { background: var(--selected); }
+.aw-chat > div:last-child { flex: 1; min-width: 0; }
+.aw-chat-line { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5em; }
+.aw-head .aw-avatar { box-shadow: 0 0 0 0.125em var(--background), 0 0 0 0.25em var(--service); }
+.aw-talk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.625em;
+  padding: 1.5em;
+}
+.aw-bubble {
+  align-self: flex-start;
+  max-width: 70%;
+  padding: 0.5625em 0.875em;
+  border: 1px solid var(--border);
+  border-radius: 1em 1em 1em 0.25em;
+  background: var(--card);
+}
+.aw-bubble.is-mine {
+  align-self: flex-end;
+  border-color: var(--selected-border);
+  border-radius: 1em 1em 0.25em;
+  background: var(--selected);
+}
+
+/* Channels: a narrow list and a stream of messages. */
+.aw-page--stream { grid-template-columns: 13em minmax(0, 1fr); }
+.aw-channel {
+  display: flex;
+  align-items: center;
+  gap: 0.625em;
+  padding: 0.4375em 0.625em;
+  border-radius: 0.5em;
+  color: var(--muted-foreground);
+}
+.aw-channel::before {
+  content: "";
+  flex: none;
+  width: 0.375em;
+  height: 0.375em;
+  border-radius: 50%;
+  background: var(--selected-border);
+}
+.aw-channel.is-open { background: var(--selected); color: var(--foreground); }
+.aw-channel.is-open::before { background: var(--service); }
+.aw-stream {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1.375em;
+  padding: 1.5em;
+}
+.aw-post { display: flex; gap: 0.875em; }
+.aw-post-by { display: flex; align-items: baseline; gap: 0.625em; }
+
+/* Mail: one list. */
+.aw-page--mail { grid-template: auto 1fr / minmax(0, 1fr); padding: 1.5em 1.75em; }
+.aw-page--mail > .t-title { padding: 0 0.8em 0.8em; font-size: 1.25em; }
+.aw-mail {
+  display: grid;
+  grid-template-columns: 0.5em 8.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1em;
+  padding: 1.25em 1em;
+  border-top: 1px solid var(--border);
+}
+.aw-mail::before { content: ""; width: 0.5em; height: 0.5em; border-radius: 50%; }
+.aw-mail.is-unread::before { background: var(--service); }
+.aw-mail.is-unread .aw-mail-name { font-weight: 700; }
+.aw-mail-snippet { margin-left: 0.5em; color: var(--muted-foreground); }
+
+/* Classes: two cards and what's new in them. */
+.aw-page--classes {
+  grid-template: auto auto / repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 1.25em;
+  padding: 1.75em;
+}
+.aw-class { overflow: hidden; border: 1px solid var(--border); border-radius: 1em; background: var(--card); }
+.aw-class::before { content: ""; display: block; height: 0.5em; background: var(--service); }
+.aw-class > div { padding: 1.25em 1.25em 3em; }
+.aw-news { grid-column: 1 / -1; }
+.aw-news > .t-title { padding: 0.75em 0; }
+.aw-news-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  margin-bottom: 0.625em;
+  padding: 1em 1.25em;
+  border: 1px solid var(--border);
+  border-radius: 0.75em;
+  background: var(--card);
+}
+
+@media (max-width: 639.98px) {
+  /* Pages with one wide column fit the part that shows. */
+  .aw-page--stream { grid-template-columns: minmax(0, 1fr); width: calc(100cqi - 4.5em); }
+  .aw-page--stream .aw-side { display: none; }
+  .aw-page--stream :is(.aw-head, .aw-stream) { padding-inline: 1em; }
+  .aw-page--stream .aw-compose { margin: 0 1em 1em; }
+  .aw-page--mail,
+  .aw-page--classes { width: calc(100cqi - 4.5em); padding: 1em; }
+  .aw-page--mail { padding-inline: 0.5em; }
+  .aw-mail { grid-template-columns: 0.5em minmax(0, 1fr) auto; gap: 0.125em 0.625em; padding: 0.75em 0.5em; }
+  .aw-mail .aw-mail-text { grid-area: 2 / 2 / auto / -1; }
+  .aw-page--classes { gap: 0.75em; }
+  .aw-class > div { padding: 0.875em 0.875em 1.5em; }
+  .aw-news-item { display: block; padding: 0.75em 0.875em; }
+}
+
+@media (forced-colors: active) {
+  .aw-tile[aria-selected="true"]::before,
+  .aw-badge { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .aw-tile[aria-selected="true"] { outline: 1px solid Highlight; }
+}

@@ -1,0 +1,732 @@
+/* Base styles, layout, nav, sections and footer. The drawn app window is in
+   app-mock.css. */
+
+/* ------------------------------------------------------------------ base */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  background: var(--bg);
+  scroll-padding-top: var(--nav-height);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 1.0625rem / 1.6 var(--font-text);
+}
+h1, h2, h3, p, ul, figure { margin: 0; }
+ul { padding: 0; list-style: none; }
+img, svg { display: block; }
+/* Lucide's lines: 2 at 16 px and below, 1.75 above, as in oriole. */
+svg { stroke-width: 2; }
+button { font: inherit; color: inherit; }
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(2rem, 4.2vw, 3.25rem);
+  line-height: 1.06;
+}
+@media (min-width: 953px) {
+  /* From here the heading is 40 px or more. */
+  h2 { letter-spacing: -0.03em; }
+}
+p {
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+a {
+  color: var(--ivory);
+  text-decoration-color: var(--edge-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color var(--fast) ease;
+}
+:focus-visible {
+  outline: 2px solid var(--ivory);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+/* The skip link and the 404 page move focus here. It needs no ring. */
+main:focus { outline: none; }
+::selection { background: var(--ivory); color: var(--on-ivory); }
+
+.page {
+  width: 100%;
+  max-width: calc(var(--page) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.section { padding-block: var(--section); }
+.section--deep {
+  border-block: 1px solid var(--edge);
+  background: var(--bg-deep);
+}
+.quiet { color: var(--ink-2); }
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  /* Cascadia Mono is heavy at 400 beside Segoe UI. */
+  font-weight: 350;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Words that are only true when the page's scripts run. */
+html:not(.js) .needs-js { display: none; }
+
+.skip-link {
+  position: fixed;
+  z-index: 20;
+  top: 12px;
+  left: 12px;
+  padding: 10px 16px;
+  border-radius: var(--radius-control);
+  background: var(--ivory);
+  color: var(--on-ivory);
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:not(:focus) { opacity: 0; pointer-events: none; }
+
+/* --------------------------------------------------------------- buttons */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 10px 24px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--ivory);
+  color: var(--on-ivory);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--fast) ease, transform var(--fast) var(--ease-out);
+}
+.button--small {
+  min-height: 36px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+}
+.button--quiet {
+  min-height: 36px;
+  padding: 6px 14px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+.button:focus-visible { border-radius: var(--radius-control); }
+.button--small:focus-visible { border-radius: 999px; }
+.button:active { transform: scale(0.97); }
+
+@media (hover: hover) and (pointer: fine) {
+  a:hover { text-decoration-color: currentColor; }
+  .button:hover { background: color-mix(in srgb, var(--ivory) 88%, white); }
+  .button--quiet:hover { background: var(--edge-strong); }
+}
+
+/* ---------------------------------------------------------------- motion */
+/* The hop: one small bounce, as a service's icon makes in oriole. */
+@keyframes hop {
+  0% { transform: none; }
+  40% { transform: translateY(-4px) scale(1.06); }
+  70% { transform: translateY(1px) scale(0.98); }
+  100% { transform: none; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes fade { from { opacity: 0; } }
+
+/* An icon filling with its colour. motion.js adds the coloured copy. */
+.fill-icon { position: relative; display: block; }
+.fill-icon img { width: 100%; height: 100%; object-fit: contain; }
+.fill-icon.is-filling img:first-child { filter: grayscale(1); opacity: 0.7; }
+.fill-icon .fill-copy {
+  position: absolute;
+  inset: 0;
+  animation: fill-rise var(--fill-time, var(--fill)) var(--ease-out) both;
+}
+@keyframes fill-rise {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .is-hopping { animation: hop var(--hop) var(--ease-out); }
+  /* For links. The Tab key jumps: held down, it starts more smooth scrolls than
+     the browser can keep in order, and focus could end up off screen. */
+  html:not(:has(:focus-visible)) { scroll-behavior: smooth; }
+}
+/* Sections fade in once. With scroll timelines, scroll.css does it instead. */
+@supports not (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .js [data-reveal]:not(.is-in) { opacity: 0; }
+    .js [data-reveal].is-in { animation: rise 320ms var(--ease-out); }
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .wordmark:hover img,
+  .service-list li:hover .fill-icon { animation: hop var(--hop) var(--ease-out); }
+}
+/* Only opacity and colour change. The fill becomes a fade. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: color, background-color, border-color, text-decoration-color, opacity !important;
+  }
+  .button:active { transform: none; }
+  .fill-icon .fill-copy { animation-name: fade; }
+}
+
+/* ------------------------------------------------------------------- nav */
+.nav {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  border-bottom: 1px solid transparent;
+  background: var(--bg);
+  transition: border-color var(--base) ease;
+}
+/* nav.js watches this strip at the top of the page. */
+.nav-top {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 8px;
+  pointer-events: none;
+}
+.nav.is-scrolled,
+.nav.is-open { border-bottom-color: var(--edge); }
+.nav-bar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: var(--nav-height);
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-decoration: none;
+}
+.wordmark img { width: auto; height: 22px; }
+.nav-links {
+  display: flex;
+  gap: 4px;
+  margin-inline: auto;
+}
+.nav-links a,
+.nav-github {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-control);
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  text-decoration: none;
+  transition: color var(--fast) ease;
+}
+.nav-links a:focus-visible,
+.nav-github:focus-visible { border-radius: var(--radius-control); }
+.nav-github svg { width: 18px; height: 18px; }
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nav-toggle { display: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-links a:hover,
+  .nav-github:hover { color: var(--ink); }
+}
+@media (max-width: 1000px) {
+  .nav-github span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 819.98px) {
+  .nav-bar { gap: 8px; }
+  .nav-actions { margin-left: auto; }
+  .nav-toggle {
+    min-height: 36px;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--surface-2);
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+  .nav-toggle:focus-visible { border-radius: 999px; }
+  .js .nav-toggle { display: block; }
+  /* With scripts, the links fold into a panel under the bar. */
+  .js .nav-links {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: none;
+    flex-direction: column;
+    gap: 0;
+    margin: 0;
+    padding: 8px calc(var(--gutter) - 12px) 20px;
+    border-block: 1px solid var(--edge);
+    background: var(--bg);
+  }
+  .js .is-open .nav-links { display: flex; animation: fade var(--base) var(--ease-out); }
+  .js .nav-links a { min-height: 48px; color: var(--ink); font-size: 1.0625rem; }
+  /* Without them, the links take a second row. */
+  html:not(.js) .nav-bar { flex-wrap: wrap; padding-block: 12px; }
+  html:not(.js) .nav-links { order: 1; flex-wrap: wrap; width: 100%; margin: 0 -12px; }
+}
+
+/* ------------------------------------------------------------------ hero */
+.hero {
+  padding-block: clamp(48px, 7vw, 96px) var(--section);
+  /* The glow and the cropped phone window reach past the page's edge. */
+  overflow-x: clip;
+}
+.hero-text {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.hero h1 {
+  max-width: 13.5em;
+  margin-top: 28px;
+  font-size: clamp(2.6rem, 6vw, 5rem);
+  font-weight: 640;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+/* The line breaks after the comma where there is room. */
+.hero h1 span { display: inline-block; }
+@media (min-width: 640px) {
+  .hero h1 span { display: block; }
+}
+.lede {
+  margin-top: 24px;
+  color: var(--ink-2);
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  line-height: 1.55;
+}
+.news-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+  transition: border-color var(--fast) ease, color var(--fast) ease;
+}
+.news-pill::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.news-pill:focus-visible { border-radius: 999px; }
+.hero-actions {
+  display: grid;
+  justify-items: center;
+  position: relative;
+  margin-top: 36px;
+}
+.hero-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 28px;
+  margin-bottom: 24px;
+}
+.text-link { color: var(--ink); font-weight: 600; }
+.hero-actions .quiet { margin-top: 4px; font-size: 0.9375rem; }
+.other-system {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  margin-top: 24px;
+  font-size: 0.9375rem;
+}
+.other-system[hidden] { display: none; }
+
+/* The wheel hint, for a mouse or trackpad. It stands in the space above the
+   window, so nothing moves when it isn't needed. scroll.css turns the wheel. */
+.scroll-cue { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
+  .scroll-cue {
+    position: absolute;
+    top: calc(100% + 32px);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    line-height: 1;
+    pointer-events: none;
+    transition: opacity var(--base) var(--ease-out);
+  }
+  .scroll-cue.is-done { opacity: 0; }
+  .scroll-cue.is-needless { display: none; }
+}
+.cue-body { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.cue-wheel { fill: var(--ivory); }
+@keyframes cue-nudge {
+  50% { transform: translateY(4px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Twice, then still for good. */
+  .is-nudging .cue-wheel {
+    animation:
+      cue-nudge 600ms var(--ease-in-out),
+      cue-nudge 600ms var(--ease-in-out) 1200ms;
+  }
+}
+
+.hero-figure {
+  position: relative;
+  /* Keeps the glow behind the window and in front of the page. */
+  isolation: isolate;
+  max-width: 1120px;
+  margin: clamp(64px, 7vw, 96px) auto 0;
+}
+/* The only glow on the site, as behind oriole's lock screen. */
+.hero-figure::before,
+.hero-figure::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero-figure::before {
+  inset: -22% -12% 10%;
+  background: radial-gradient(closest-side, rgb(228 220 208 / 0.1), transparent);
+}
+.hero-figure::after {
+  inset: 10% -20% -18% 20%;
+  background: radial-gradient(closest-side, rgb(228 220 208 / 0.06), transparent);
+}
+.hero-figure figcaption {
+  margin-top: 20px;
+  font-size: 0.875rem;
+  text-align: center;
+}
+.perch {
+  position: absolute;
+  z-index: 1;
+  right: 13%;
+  /* The bubble's lowest point rests on the window's edge. */
+  bottom: calc(100% - 1px);
+  width: auto;
+  height: 28px;
+  pointer-events: none;
+}
+@media (max-width: 639.98px) {
+  .perch { right: calc(var(--gutter) + 12px); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .news-pill:hover { border-color: var(--edge-strong); color: var(--ink); }
+}
+/* The entrance, once, in about a second. The bird's hop comes last, from
+   mock-window.js. */
+@keyframes window-rise {
+  from { opacity: 0; transform: translateY(20px); }
+}
+@keyframes drift {
+  to { transform: translate(-5%, -4%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-text > * { animation: rise 400ms var(--ease-out) backwards; }
+  .hero-text > :nth-child(2) { animation-delay: 40ms; }
+  .hero-text > :nth-child(3) { animation-delay: 80ms; }
+  .hero-text > :nth-child(4) { animation-delay: 120ms; }
+  .hero .app-frame { animation: window-rise 480ms var(--ease-out) 220ms backwards; }
+  .hero-figure::after { animation: drift 20s ease-in-out infinite alternate; }
+}
+
+/* -------------------------------------------------------------- services */
+.services h2 { max-width: 14em; }
+.services h2 + p { margin-top: 20px; color: var(--ink-2); }
+.service-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 32px 24px;
+  margin-block: 64px 48px;
+}
+.service-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px 8px;
+}
+.service-list li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 14px;
+  width: 104px;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-align: center;
+}
+.service-list .fill-icon { width: 40px; height: 40px; }
+/* The two that aren't there until they are added. */
+.service-extra { padding-left: 24px; border-left: 1px solid var(--edge); }
+.service-extra li { color: var(--ink-2); }
+.service-extra .fill-icon { opacity: 0.6; }
+.service-extra p {
+  max-width: none;
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+@media (min-width: 1200px) {
+  .service-row > .service-list li { width: 118px; }
+}
+/* Narrower tiles keep all nine on one line. */
+@media (max-width: 1199.98px) {
+  .service-list { gap: 28px 4px; }
+  .service-list li { width: 88px; }
+}
+/* Then the two that can be added go below, under a line. */
+@media (max-width: 999.98px) {
+  .service-row { display: block; }
+  .service-list { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .service-list li { width: auto; }
+  .service-extra { margin-top: 28px; padding: 28px 0 0; border-top: 1px solid var(--edge); border-left: 0; }
+  .service-extra .service-list { grid-template-columns: repeat(2, 104px); justify-content: center; }
+}
+@media (max-width: 639.98px) {
+  .service-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .service-row { --fill-time: 900ms; }
+  /* Grey until the row is seen. */
+  .js .service-row:not(.is-seen) .fill-icon img { filter: grayscale(1); opacity: 0.7; }
+  .service-row li:nth-child(2) .fill-copy { animation-delay: 40ms; }
+  .service-row li:nth-child(3) .fill-copy { animation-delay: 80ms; }
+  .service-row li:nth-child(4) .fill-copy { animation-delay: 120ms; }
+  .service-row li:nth-child(5) .fill-copy { animation-delay: 160ms; }
+  .service-row li:nth-child(6) .fill-copy { animation-delay: 200ms; }
+  .service-row li:nth-child(7) .fill-copy { animation-delay: 240ms; }
+  .service-extra li:nth-child(1) .fill-copy { animation-delay: 280ms; }
+  .service-extra li:nth-child(2) .fill-copy { animation-delay: 320ms; }
+}
+
+/* -------------------------------------------------------------- download */
+.download-card {
+  margin-top: 48px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.download-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px 48px;
+  padding: clamp(24px, 4vw, 48px);
+}
+.download-app { display: flex; align-items: center; gap: 20px; }
+.download-app h3 { font-size: 1.625rem; }
+.download-app p { margin-top: 6px; }
+.download-app time { white-space: nowrap; }
+.download-get { display: grid; justify-items: center; gap: 12px; }
+.download-get .mono { overflow-wrap: anywhere; }
+.download-foot p { max-width: none; }
+.download-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 48px;
+  padding: 20px clamp(24px, 4vw, 48px);
+  border-top: 1px solid var(--edge);
+  font-size: 0.9375rem;
+}
+@media (max-width: 639.98px) {
+  .download-app { align-items: flex-start; }
+  .download-get { width: 100%; }
+  .download-get .button { width: 100%; }
+}
+
+/* Questions that open. Native <details>, so they work without scripts. */
+.answers { margin-top: 32px; }
+.answers details { border-bottom: 1px solid var(--edge); }
+.answers summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-block: 20px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.answers summary::-webkit-details-marker { display: none; }
+/* A plus whose upright turns to lie on the other bar: a minus. */
+.plus { position: relative; flex: none; width: 14px; height: 14px; }
+.plus::before,
+.plus::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ink-2);
+}
+.plus::after { transform: rotate(90deg); transition: transform var(--base) var(--ease-out); }
+.answers [open] .plus::after { transform: none; }
+.answers [open] > p { animation: fade var(--theme) var(--ease-out); }
+.answers details > p { padding-bottom: 24px; color: var(--ink-2); }
+.answers strong { color: var(--ink); font-weight: 600; }
+
+/* ---------------------------------------------- questions and the closing */
+.faq .answers { max-width: 760px; margin-top: 40px; }
+.faq summary { font-size: 1.125rem; }
+@media (min-width: 1024px) {
+  .faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 760px); gap: 48px; }
+  .faq .answers { margin-top: -12px; }
+}
+/* The page ends as it began: with the bird, landing. scroll.css flies it in. */
+.closing { padding-block: calc(var(--section) * 1.15) calc(var(--section) * 0.35); overflow-x: clip; text-align: center; }
+.closing h2 { max-width: 13em; margin-inline: auto; font-size: clamp(2.5rem, 5.4vw, 4rem); line-height: 1.12; }
+.closing-end { white-space: nowrap; }
+.closing-flight { display: inline-block; margin-left: 0.14em; }
+/* It stands on the line, as the letters do. */
+.closing-flight img { width: auto; height: 0.86em; }
+.closing .button { margin-top: 44px; }
+.closing .mono { max-width: none; margin-top: 20px; }
+
+/* ---------------------------------------------------------------- footer */
+.footer {
+  padding-block: 64px 48px;
+  border-top: 1px solid var(--edge);
+  background: var(--bg-deep);
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+.footer-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 32px 64px;
+}
+.footer-top p { margin-top: 14px; }
+.footer-links {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 6px 40px;
+}
+.footer-links a {
+  display: inline-block;
+  padding-block: 4px;
+  color: var(--ink);
+  text-decoration-color: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  .footer-links a:hover { text-decoration-color: currentColor; }
+}
+.support {
+  display: flex;
+  gap: 10px;
+  margin-top: 48px;
+}
+.support svg { flex: none; width: 16px; height: 16px; margin-top: 4px; }
+.support a { color: inherit; }
+.small-print {
+  display: grid;
+  gap: 4px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--edge);
+  font-size: 0.875rem;
+}
+.small-print p { max-width: none; }
+.small-print a { color: inherit; }
+
+/* ------------------------------------------------------------------- 404 */
+.lost {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 28px;
+  min-height: calc(100vh - var(--nav-height));
+  min-height: calc(100svh - var(--nav-height));
+  padding-block: 64px;
+  text-align: center;
+}
+.lost h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); }
+.lost img { width: auto; height: 88px; }
+@media (prefers-reduced-motion: no-preference) {
+  .lost img { animation: hop var(--hop) var(--ease-out) 400ms; }
+}
+
+/* ---------------------------------------------------------- bubble frame */
+/* A figure's frame, shaped like the chat bubble in oriole's icon: a soft panel
+   with a small rounded tail at a lower corner. For figures, never for text. */
+.bubble {
+  position: relative;
+  padding: clamp(20px, 4vw, 48px);
+  border: 1px solid var(--edge);
+  border-radius: 36px;
+  background: var(--surface);
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 44px;
+  width: 44px;
+  height: 26px;
+  /* --surface with an --edge outline. An image can't read the tokens. */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 26'%3E%3Cpath d='M0 0h44C34 1 24 8 13 22c-3 4-8 3-8-2C5 12 4 3 0 0Z' fill='%23231f1b'/%3E%3Cpath d='M44 .5C34 1 24 8 13 22c-3 4-8 3-8-2C5 12 4 3 0 .5' fill='none' stroke='%232b2622'/%3E%3C/svg%3E") no-repeat;
+}
+
+@media (forced-colors: active) {
+  .button { border: 1px solid ButtonText; }
+}

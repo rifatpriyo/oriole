@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rifatpriyo.github.io/oriole/sitemap.xml

@@ -1,0 +1,54 @@
+/* The site's design tokens. Colours come from oriole's own theme in src/app.css
+   and docs/brand/README.md. The site is dark for everyone. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../fonts/bricolage-grotesque-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces, from the back to the front. Depth is these steps, not shadows. */
+  --bg: #1c1916;
+  --bg-deep: #161411;
+  --surface: #231f1b;
+  --surface-2: #2b2622;
+  --edge: #2b2622;
+  --edge-strong: #4d443a;
+
+  --ink: #ede7de;
+  --ink-2: #b3aa9d;
+  --ivory: #e4dcd0;
+  --on-ivory: #1c1916;
+  /* Only for "new" and "unread", and the heat in the drawn Task Manager. */
+  --amber: #f5a524;
+  --danger: #f2a693;
+
+  --font-display: "Bricolage Grotesque", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-text: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-window: 22px;
+
+  --page: 1200px;
+  --gutter: 24px;
+  --section: clamp(96px, 14vw, 180px);
+  --nav-height: 64px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --fast: 120ms;
+  --base: 160ms;
+  --theme: 200ms;
+  --hop: 360ms;
+  --fill: 2000ms;
+}
+
+@media (min-width: 1024px) {
+  :root { --gutter: 48px; }
+}
