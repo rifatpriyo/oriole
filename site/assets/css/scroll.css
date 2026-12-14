@@ -3,10 +3,11 @@
 
    animation-timeline and animation-range always come after the animation
    shorthand, which resets them. Where scroll timelines aren't supported,
-   reveal.js and site.css fade the sections in once instead. */
+   reveal.js and site.css fade the sections in once instead. Without scripts,
+   everything is simply at rest. */
 
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
     /* ------------------------------------------------------------ reveals */
     @keyframes reveal {
       from { opacity: 0; transform: translateY(16px); }
@@ -36,6 +37,52 @@
       animation: cue-leave linear both;
       animation-timeline: scroll(root);
       animation-range: 0px 160px;
+    }
+
+    /* --------------------------------------------- hero: the window settles */
+    /* It leans back like a laptop lid not quite open, then faces the visitor.
+       The ease-out sits in the keyframes, so most of it happens early. It ends
+       at none, so the text inside is sharp at rest. */
+    @keyframes settle {
+      from {
+        transform: perspective(1800px) rotateX(6deg) scale(0.97);
+        animation-timing-function: var(--ease-out);
+      }
+      to { transform: none; }
+    }
+    @keyframes glow {
+      from { opacity: 0.7; animation-timing-function: var(--ease-out); }
+      to { opacity: 1; }
+    }
+    .hero-figure { --settled: min(45vh, 420px); }
+    .hero-stage {
+      transform-origin: 50% 100%;
+      animation: settle linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px var(--settled);
+    }
+    .hero-figure::before {
+      animation: glow linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px var(--settled);
+    }
+    /* This one also keeps its slow drift from site.css, on the clock. */
+    .hero-figure::after {
+      animation: drift 20s ease-in-out infinite alternate, glow linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range: normal, 0px var(--settled);
+    }
+    /* The window is cropped on phones, so it doesn't tilt. It grows from the
+       edge of the screen it runs into, or a gap would open there. */
+    @media (max-width: 639.98px) {
+      @keyframes settle-phone {
+        from { transform: scale(0.97); animation-timing-function: var(--ease-out); }
+        to { transform: none; }
+      }
+      .hero-stage {
+        transform-origin: calc(100% + var(--gutter)) 100%;
+        animation-name: settle-phone;
+      }
     }
   }
 }
