@@ -4,6 +4,7 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 | Version | Date | Highlights |
 | --- | --- | --- |
+| [v0.5.5](#v055) | 2026-12-14 | Outlook is in the sidebar from the start |
 | [v0.5.4](#v054) | 2026-12-14 | Weekly update checks with a what's-new popup, and a way to report a problem |
 | [v0.5.3](#v053) | 2026-12-14 | Find in page with Ctrl+F, and a history of your last 50 notifications |
 | [v0.5.2](#v052) | 2026-12-13 | Services you choose can sleep when unused, to save memory |
@@ -18,6 +19,22 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 | [v0.2.1](#v021) | 2026-12-06 | External links open in the default browser |
 | [v0.2.0](#v020) | 2026-12-06 | New shell and Settings panel · Messenger and Gmail |
 | [v0.1.0](#v010) | 2026-12-06 | The first eight-service build |
+
+---
+
+## v0.5.5
+
+**2026-12-14** · Outlook is in the sidebar from the start.
+
+### Added
+
+- Outlook is in the sidebar and on the start screen without adding it first. If you removed it before, it comes back once with this version. Remove it again and it stays away
+- Outlook account, in Settings under Services, switches between a personal account and a work or school account at any time. Before, you had to remove Outlook and add it again
+
+### Improved
+
+- Outlook sits next to Gmail, so your mail is together
+- Messenger is now the only service you add yourself
 
 ---
 
