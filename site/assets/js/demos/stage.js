@@ -103,8 +103,8 @@ export async function dismissRow(row) {
   row.remove();
 }
 
-/** Crossfades a whole drawing while `change` recolours it, as oriole's themes do. */
-export function crossfade(element, change) {
+/** The old look fades off the new one that `change` makes, as with oriole's themes. */
+export function crossfade(element, change, duration = 200) {
   const old = element.cloneNode(true);
   for (const part of [old, ...old.querySelectorAll('[id]')]) part.removeAttribute('id');
   old.setAttribute('aria-hidden', 'true');
@@ -112,7 +112,7 @@ export function crossfade(element, change) {
   old.classList.add('is-fading');
   element.after(old);
   change();
-  const fading = old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease', fill: 'forwards' });
+  const fading = old.animate([{ opacity: 1 }, { opacity: 0 }], { duration, easing: 'ease', fill: 'forwards' });
   fading.onfinish = () => old.remove();
 }
 

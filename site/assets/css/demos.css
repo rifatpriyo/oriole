@@ -803,3 +803,174 @@
 .history-empty svg { width: 40px; height: 40px; stroke-width: 1.5; }
 .history-empty .ap-label { color: var(--foreground); font-size: 14px; }
 .history-foot { flex: none; padding: 10px 16px; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; }
+
+/* ------------------------------------------------ 17:45, the lock screen */
+/* LockScreen, PinDots and PinPad, in the layout they take in a short window. */
+.lock-piece { height: 460px; }
+.lock-chat { display: grid; grid-template: "rail page" 100% / 72px minmax(0, 1fr); height: 100%; font-size: 16px; }
+.lock-chat .aw-tile img { width: 1.75em; height: 1.75em; object-fit: contain; }
+.lock-chat .aw-main { --service: #24c869; }
+.lock {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--background);
+}
+.lock:focus { outline: none; }
+.lock:focus-visible { border-radius: 14px; outline: 2px solid var(--primary); outline-offset: -2px; }
+.lock.is-relocked { animation: fade 200ms var(--ease-out); }
+.lock.is-leaving { pointer-events: none; animation: lock-out 320ms var(--ease-out) both; }
+@keyframes lock-out { to { opacity: 0; transform: scale(1.02); } }
+
+/* Warm light behind the mark, from the theme's accent. */
+.lock-glow {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 52%);
+  pointer-events: none;
+}
+.lock-glow--drift { background: radial-gradient(circle at 60% 60%, color-mix(in srgb, var(--primary) 6%, transparent), transparent 44%); }
+@keyframes glow-drift {
+  0%, 100% { transform: translate(-3%, -2%); }
+  50% { transform: translate(4%, 3%); }
+}
+
+.lock-column { position: relative; display: grid; justify-items: center; width: min(100%, 320px); text-align: center; }
+.lock-emblem { position: relative; display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 4px; color: var(--primary); }
+.lock-emblem > span { position: absolute; inset: 0; border-radius: 50%; }
+.lock-halo { background: radial-gradient(circle, color-mix(in srgb, var(--primary) 16%, transparent), transparent 70%); }
+.lock-mark { --mark-cut: var(--background); width: 27px; height: 40px; overflow: visible; }
+.lock-wait { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; opacity: 0; transition: opacity var(--base) var(--ease-out); }
+.is-waiting .lock-wait { opacity: 1; }
+.lock-track { stroke: color-mix(in srgb, var(--primary) 18%, transparent); }
+.lock-arc { stroke: var(--primary); stroke-linecap: round; transition: stroke-dasharray 1s linear; }
+.lock-ripple { border: 2px solid var(--primary); opacity: 0; }
+@keyframes ripple-out {
+  from { opacity: 0.5; transform: scale(0.5); }
+  to { opacity: 0; transform: scale(3); }
+}
+@keyframes mark-lift { 45% { transform: scale(1.06); } }
+
+.lock-help { min-height: 1.45em; margin-top: 1px; color: var(--muted-foreground); font-size: 13px; font-variant-numeric: tabular-nums; }
+.lock-help.is-problem { color: var(--destructive); }
+.is-waiting .lock-help { color: var(--foreground); }
+
+.lock-dots { --step: 32px; display: flex; gap: 18px; margin: 7px 0 10px; }
+.lock-dots > span { position: relative; width: 14px; height: 14px; }
+.lock-dots > span::before,
+.lock-dots > span::after { content: ""; position: absolute; inset: 0; border-radius: 50%; }
+.lock-dots > span::before { border: 1.5px solid var(--muted-foreground); transition: opacity 220ms var(--ease-out); }
+/* Taking a digit away is quicker than typing one. */
+.lock-dots > span::after {
+  background: var(--primary);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out), background-color var(--fast) ease;
+}
+.lock-dots > .is-filled::before { opacity: 0; }
+.lock-dots > .is-filled::after { opacity: 1; transform: none; transition: background-color var(--fast) ease; }
+@keyframes dot-in {
+  from { opacity: 0; transform: scale(0.4); }
+  55% { opacity: 1; transform: scale(1.15); }
+  to { transform: none; }
+}
+.lock-dots[data-effect="error"] > span::before { border-color: var(--destructive); }
+.lock-dots[data-effect="error"] > span::after { background: var(--destructive); }
+@keyframes pin-shake {
+  0%, 100% { transform: none; }
+  16% { transform: translateX(-10px); }
+  33% { transform: translateX(8px); }
+  50% { transform: translateX(-6px); }
+  67% { transform: translateX(4px); }
+  84% { transform: translateX(-2px); }
+}
+/* The dots slide into one, which opens out as the ripple leaves the mark. */
+.lock-dots > :nth-child(1) { --shift: calc(var(--step) * 1.5); }
+.lock-dots > :nth-child(2) { --shift: calc(var(--step) * 0.5); }
+.lock-dots > :nth-child(3) { --shift: calc(var(--step) * -0.5); }
+.lock-dots > :nth-child(4) { --shift: calc(var(--step) * -1.5); }
+@keyframes dot-merge { to { transform: translateX(var(--shift)); } }
+@keyframes pin-dissolve { to { opacity: 0; transform: scale(2.4); } }
+
+.lock-pad { display: grid; grid-template-columns: repeat(3, 52px); gap: 5px 13px; }
+.app-piece .lock-key {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+  border-radius: 50%;
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 300;
+  line-height: 1;
+  transition:
+    background-color var(--fast) ease,
+    border-color var(--fast) ease,
+    opacity var(--base) var(--ease-out),
+    transform var(--fast) var(--ease-out);
+}
+.lock-key:focus-visible { border-radius: 50%; }
+.lock-key svg { width: 22px; height: 22px; stroke-width: 1.5; }
+.lock-key:disabled { opacity: 0.4; }
+.lock-wash { position: absolute; inset: 0; background: var(--primary); opacity: 0; pointer-events: none; animation: key-wash 300ms var(--ease-out); }
+@keyframes key-wash { from { opacity: 0.28; } to { opacity: 0; } }
+/* Only a picture of the app's link: nothing to reset here. */
+.lock-forgot { margin-top: 6px; color: var(--muted-foreground); font-size: 13px; }
+.demo-aside { max-width: none; margin-top: 2px; color: var(--ink-2); font-size: 0.8125rem; line-height: 1.45; }
+@media (hover: hover) and (pointer: fine) {
+  .app-piece .lock-key:hover:not(:disabled) { border-color: var(--selected-border); background: var(--accent); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-seen .lock-glow--drift { animation: glow-drift 20s ease-in-out infinite; }
+  .lock-key:active:not(:disabled) { transform: scale(0.94); }
+  .lock-dots > .is-filled::after { animation: dot-in 220ms var(--ease-out); }
+  .lock-dots[data-effect="error"] { animation: pin-shake 420ms var(--ease-out); }
+  .lock-dots[data-effect="success"] { animation: pin-dissolve 240ms var(--ease-out) 260ms both; }
+  .lock-dots[data-effect="success"] > span { animation: dot-merge 260ms var(--ease-in-out) both; }
+  .is-woken .lock-ripple { animation: ripple-out 500ms var(--ease-out) 260ms; }
+  .is-woken .lock-mark { animation: mark-lift 420ms var(--ease-out) 260ms; }
+  .is-relocked .lock-dots { animation: dots-rise 200ms var(--ease-out); }
+}
+@keyframes dots-rise { from { transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .lock.is-leaving { animation: lock-fade 200ms var(--ease-out) both; }
+  .lock-dots > span::after { transform: none; }
+}
+@keyframes lock-fade { to { opacity: 0; } }
+
+/* ------------------------------------------------- 20:00, desktop alerts */
+/* The lower right corner of a dark Windows desktop. */
+.desk {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 246px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.desk .win-toast-head { padding-top: 10px; }
+.desk-toasts { position: relative; align-self: flex-end; width: 340px; max-width: calc(100% - 12px); height: 128px; margin-right: 12px; }
+.desk-toasts > .win-toast { position: absolute; inset: auto 0 0; width: auto; }
+.desk button { cursor: default; }
+.desk .win-toast-body { min-height: 84px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.win-toast-body > img { flex: none; margin-top: 2px; object-fit: contain; }
+.win-toast-room { position: relative; flex: 1; min-width: 0; }
+.win-toast-words { display: block; width: 100%; }
+.win-toast-words small { display: block; color: rgb(255 255 255 / 0.65); font-size: 12px; line-height: 16px; }
+.win-toast-words small[hidden] { display: none; }
+.desk-opens { align-self: flex-end; min-height: 20px; margin: 8px 14px 14px 0; color: var(--ink-2); font-size: 0.8125rem; line-height: 20px; }
+/* The apps on the left, the corner on the right. */
+.desk .win-taskbar { flex: none; }
+.win-app { position: relative; padding: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.08); }
+.win-app img { width: 24px; height: 24px; }
+.win-app.win-dot::after { right: 4px; bottom: 4px; width: 11px; height: 11px; }
+.win-gap { width: clamp(16px, 14%, 80px); }
+.desk + .app-piece { margin-top: 16px; }

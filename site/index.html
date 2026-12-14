@@ -624,7 +624,65 @@
           </div>
           <figure class="bubble chapter-figure" data-reveal>
             <p class="shown-in mono">Shown in Lamplight</p>
-            <!-- figure: stepping-away -->
+            <p class="visually-hidden">oriole's lock screen: the bird in a soft glow, four empty dots for a PIN and a round keypad.</p>
+            <div data-demo="lock" inert>
+              <div class="app-piece lock-piece" data-theme="lamplight">
+                <div class="lock-chat" hidden>
+                  <div class="aw-rail" aria-hidden="true">
+                    <div class="aw-services">
+                      <span class="aw-tile" aria-selected="true"><img src="assets/services/whatsapp.svg" alt="" draggable="false"></span>
+                      <span class="aw-tile"><img src="assets/services/discord.svg" alt="" draggable="false"></span>
+                      <span class="aw-tile"><img src="assets/services/gmail.svg" alt="" draggable="false"><span class="aw-badge">2</span></span>
+                    </div>
+                  </div>
+                  <div class="aw-main aw-page--lock">
+                    <div class="aw-head"><span class="aw-avatar" aria-hidden="true"><span>L</span></span><p class="t-title">Lina</p></div>
+                    <div class="aw-talk">
+                      <p class="aw-bubble"><span class="t-body">Are you coming to the library?</span></p>
+                      <p class="aw-bubble is-mine"><span class="t-body">Leaving in ten minutes</span></p>
+                      <p class="aw-bubble"><span class="t-body">Can you bring my charger?</span></p>
+                      <p class="aw-bubble is-mine"><span class="t-body">Already in my bag</span></p>
+                    </div>
+                  </div>
+                </div>
+                <div class="lock" role="group" aria-label="oriole is locked" tabindex="-1">
+                  <span class="lock-glow" aria-hidden="true"></span>
+                  <span class="lock-glow lock-glow--drift" aria-hidden="true"></span>
+                  <div class="lock-column">
+                    <div class="lock-emblem" aria-hidden="true">
+                      <span class="lock-halo"></span>
+                      <svg class="lock-wait" viewBox="0 0 96 96"><circle class="lock-track" cx="48" cy="48" r="46"/><circle class="lock-arc" cx="48" cy="48" r="46" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 48 48)"/></svg>
+                      <span class="lock-ripple"></span>
+                      <svg class="lock-mark"><use href="assets/icons.svg#mark"/></svg>
+                    </div>
+                    <p class="ap-heading">Enter your PIN</p>
+                    <p class="lock-help" data-help>oriole is locked.</p>
+                    <div class="lock-dots" role="img" aria-label="0 of 4 digits entered"><span></span><span></span><span></span><span></span></div>
+                    <div class="lock-pad" role="group" aria-label="Keypad">
+                      <button class="lock-key" type="button" data-key="1">1</button>
+                      <button class="lock-key" type="button" data-key="2">2</button>
+                      <button class="lock-key" type="button" data-key="3">3</button>
+                      <button class="lock-key" type="button" data-key="4">4</button>
+                      <button class="lock-key" type="button" data-key="5">5</button>
+                      <button class="lock-key" type="button" data-key="6">6</button>
+                      <button class="lock-key" type="button" data-key="7">7</button>
+                      <button class="lock-key" type="button" data-key="8">8</button>
+                      <button class="lock-key" type="button" data-key="9">9</button>
+                      <span aria-hidden="true"></span>
+                      <button class="lock-key" type="button" data-key="0">0</button>
+                      <button class="lock-key" type="button" aria-label="Delete" data-key="erase"><svg aria-hidden="true"><use href="assets/icons.svg#delete"/></svg></button>
+                    </div>
+                    <p class="lock-forgot">Forgot PIN?</p>
+                  </div>
+                </div>
+                <p class="visually-hidden" aria-live="polite" data-announce></p>
+              </div>
+              <div class="demo-foot">
+                <p class="needs-js" data-hint>Demo PIN: 2580. Click the keys, or type.</p>
+                <button class="demo-button" type="button" data-again hidden>Lock again</button>
+              </div>
+              <p class="demo-aside">In oriole, Forgot PIN? resets the PIN and signs you out of every service.</p>
+            </div>
           </figure>
         </article>
 
@@ -641,7 +699,39 @@
           </div>
           <figure class="bubble chapter-figure" data-reveal>
             <p class="shown-in mono">Drawn as Windows draws it</p>
-            <!-- figure: evening -->
+            <p class="visually-hidden">A Windows notification from oriole. It names WhatsApp and says only “New message”. Under it, oriole's icon on the taskbar has an amber dot.</p>
+            <div data-demo="alerts" inert>
+              <div class="desk">
+                <div class="desk-toasts">
+                  <div class="win-toast">
+                    <div class="win-toast-head"><img src="assets/brand/oriole-app-icon-small.svg" alt="" width="16" height="16">oriole<button type="button" aria-label="Close the alert" data-close><svg aria-hidden="true"><use href="assets/icons.svg#x"/></svg></button></div>
+                    <button class="win-toast-body" type="button" data-open>
+                      <img src="assets/services/whatsapp.svg" alt="" width="44" height="44" draggable="false">
+                      <span class="win-toast-room"><span class="win-toast-words"><b>WhatsApp</b><span data-text>New message</span><small hidden></small></span></span>
+                    </button>
+                  </div>
+                </div>
+                <p class="desk-opens" role="status" data-opens></p>
+                <div class="win-taskbar" aria-hidden="true">
+                  <span class="win-app win-dot" data-app><img src="assets/brand/oriole-app-icon-small.svg" alt=""></span>
+                  <span class="win-gap"></span>
+                  <svg aria-hidden="true"><use href="assets/icons.svg#wifi"/></svg>
+                  <svg aria-hidden="true"><use href="assets/icons.svg#volume-2"/></svg>
+                  <svg aria-hidden="true"><use href="assets/icons.svg#battery-full"/></svg>
+                  <p class="win-time">20:00<br>14/12/2026</p>
+                </div>
+              </div>
+              <div class="app-piece alerts-setting" data-theme="oriole">
+                <div class="ap-row">
+                  <div><span class="ap-label" id="previews-label">Show sender and message in alerts</span><p class="ap-help" id="previews-help">When off, alerts only say “New message”.</p></div>
+                  <button class="ap-switch" type="button" role="switch" aria-checked="false" aria-labelledby="previews-label" aria-describedby="previews-help"></button>
+                </div>
+              </div>
+              <div class="demo-foot">
+                <p class="needs-js">Click the alert to open its service.</p>
+                <button class="demo-button needs-js" type="button" data-again>Send another</button>
+              </div>
+            </div>
           </figure>
         </article>
 
