@@ -16,6 +16,7 @@
   import Welcome from '$lib/components/shell/Welcome.svelte';
   import Settings from '$lib/components/settings/Settings.svelte';
   import { Button } from '$lib/components/ui/button';
+  import UpdateDialog from '$lib/components/updates/UpdateDialog.svelte';
   import { dnd } from '$lib/dnd.svelte';
   import { findKey } from '$lib/find';
   import { find } from '$lib/find.svelte';
@@ -25,7 +26,7 @@
   import type { Addon, Download, Overlay, Selection, Service, ServiceId } from '$lib/shell';
   import { railPosition } from '$lib/rail.svelte';
   import { theme } from '$lib/theme.svelte';
-  import { updates, type UpdateProgress } from '$lib/updates.svelte';
+  import { updates, type PopupChoice } from '$lib/updates.svelte';
 
   type ShellState = { selection: Selection; services: Service[]; addons: Addon[] };
   type UnreadUpdate = { serviceId: ServiceId; count: string | null };
@@ -151,7 +152,7 @@
 
   onMount(() => {
     let disposed = false;
-    const cleanup: (() => void)[] = [theme.start(), railPosition.start(), lock.start(), dnd.start(), find.start(), history.start()];
+    const cleanup: (() => void)[] = [theme.start(), railPosition.start(), lock.start(), dnd.start(), find.start(), history.start(), updates.start(() => (updateWaiting = true))];
 
     function track(unlisten: () => void) {
       if (disposed) unlisten();
@@ -174,6 +175,8 @@
         await ready;
         const service = services.find((item) => item.id === payload);
         if (disposed || !service) return;
+        // The service opens behind the update popup, which makes way for it.
+        if (updates.popup && !updates.underway) closeUpdate('dismiss', false);
         // Clicked while the lock screen clears: it opens right after.
         if (lock.phase === 'open') void activate(service);
         else lock.resume = service.id;
@@ -188,8 +191,6 @@
       track(await shell.listen<Download[]>('downloads-changed', ({ payload }) => {
         if (!disposed) updateDownloads(payload);
       }));
-      track(await shell.listen<UpdateProgress>('update-progress', ({ payload }) => updates.downloaded(payload)));
-      track(await shell.listen('update-installing', () => updates.installing()));
       track(await shell.listen('open-update-check', async () => {
         await ready;
         if (disposed) return;
@@ -235,6 +236,8 @@
       toast = null;
       find.reset();
       history.reset();
+      updates.reset();
+      updateWaiting = false;
     });
   });
 
@@ -356,8 +359,65 @@
     if (overlayOpen('settings')) void updates.check({ reveal: true });
   }
 
+  // Rust says when the update popup may open (updates.rs). It waits here until
+  // the lock screen has cleared.
+  let updateWaiting = $state(false);
+  /** Where the keyboard was before it opened. None: in the service's page. */
+  let beforeUpdate: HTMLElement | null = null;
+  let updateChoice: PopupChoice = 'later';
+
+  $effect(() => {
+    if (!updateWaiting || lock.phase !== 'open') return;
+    untrack(() => {
+      updateWaiting = false;
+      if (updates.popup) return;
+      const focused = document.activeElement;
+      beforeUpdate = document.hasFocus() && focused instanceof HTMLElement && focused !== document.body ? focused : null;
+      void updates.show();
+    });
+  });
+
+  function openUpdate() {
+    void invoke('open_update_popup').catch((cause) => {
+      if (lock.phase === 'open') fail(String(cause), openUpdate);
+    });
+  }
+
+  function closeUpdate(choice: PopupChoice, goBack = true) {
+    if (updates.underway) return;
+    updateChoice = choice;
+    // Skipping takes the title bar's button away, so there is nothing to go back to.
+    if (!goBack || (choice === 'skip' && beforeUpdate?.hasAttribute('data-update-button'))) beforeUpdate = null;
+    updates.hide(choice);
+  }
+
+  /** The popup has faded out. The page comes back, and then the keyboard. */
+  async function afterUpdate() {
+    if (lock.phase !== 'open') return;
+    try {
+      await updates.finish(updateChoice);
+    } catch (cause) {
+      if (lock.phase === 'open') fail(String(cause), () => void afterUpdate());
+      return;
+    }
+    await tick();
+    if (lock.phase !== 'open' || updates.popup) return;
+    if (beforeUpdate?.isConnected) beforeUpdate.focus({ preventScroll: true });
+    else if (visible) void invoke('focus_service', { serviceId: visible }).catch(() => {});
+    beforeUpdate = null;
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     const action = findKey(event);
+    if (updates.popup) {
+      // Everything else lies under the popup.
+      if (action === 'open' || action === 'next' || action === 'previous') event.preventDefault();
+      else if (event.key === 'Escape') {
+        event.preventDefault();
+        closeUpdate('dismiss');
+      }
+      return;
+    }
     if (action === 'open' || action === 'next' || action === 'previous') {
       // Also where there is nothing to search: the browser's own find must not open.
       event.preventDefault();
@@ -387,11 +447,11 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="window">
-<TitleBar pane={titlePane} />
+<TitleBar pane={titlePane} {openUpdate} />
 <div class="stage">
 {#if lock.shellVisible}
 <!-- Fades in under the clearing lock screen, and can't be used until that has gone. -->
-<div class="shell" inert={lock.phase !== 'open'} in:fade={{ duration: 320, easing: easeOut }}>
+<div class="shell" inert={lock.phase !== 'open' || updates.popup !== null} in:fade={{ duration: 320, easing: easeOut }}>
   <ServiceRail
     bind:this={rail}
     {services}
@@ -436,6 +496,9 @@
     </ContentArea>
   </div>
 </div>
+{/if}
+{#if updates.popup}
+  <UpdateDialog update={updates.popup} choose={closeUpdate} gone={afterUpdate} />
 {/if}
 {#if lock.phase === 'locked' || lock.phase === 'revealing'}
   {#key lock.session}

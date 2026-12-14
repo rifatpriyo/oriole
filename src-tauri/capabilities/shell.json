@@ -70,6 +70,8 @@
     "allow-update-popup-shown",
     "allow-update-popup-closed",
     "allow-unskip-update",
+    "allow-open-link",
+    "allow-report-details",
     "core:app:allow-version",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",

@@ -67,6 +67,8 @@ fn main() {
             "update_popup_shown",
             "update_popup_closed",
             "unskip_update",
+            "open_link",
+            "report_details",
         ]),
     ))
     .expect("failed to build Tauri application metadata");

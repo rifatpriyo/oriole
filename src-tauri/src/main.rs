@@ -18,6 +18,7 @@ mod links;
 mod lock;
 mod migrate;
 mod notifications;
+mod outside;
 mod profile;
 mod reset;
 mod services;
@@ -177,7 +178,9 @@ fn main() {
             updates::open_update_popup,
             updates::update_popup_shown,
             updates::update_popup_closed,
-            updates::unskip_update
+            updates::unskip_update,
+            outside::open_link,
+            outside::report_details
         ])
         .build(tauri::generate_context!())
         .expect("failed to build oriole")

@@ -124,6 +124,22 @@ pub fn load(app: &AppHandle) -> ThemeChoice {
     settings.theme
 }
 
+/// The sidebar position and the theme as they are written in the settings file,
+/// for a bug report.
+pub fn names(app: &AppHandle) -> (String, String) {
+    let settings = *app.state::<Appearance>().0.lock().expect("appearance");
+    let name = |value: serde_json::Result<serde_json::Value>| {
+        value
+            .ok()
+            .and_then(|value| value.as_str().map(str::to_owned))
+            .unwrap_or_default()
+    };
+    (
+        name(serde_json::to_value(settings.rail_position)),
+        name(serde_json::to_value(settings.theme)),
+    )
+}
+
 /// Colours the native caption and window background for the saved theme.
 pub fn apply(app: &AppHandle, choice: ThemeChoice) {
     let palette = choice.resolve(windows_dark_mode()).palette();
