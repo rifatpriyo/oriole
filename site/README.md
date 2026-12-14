@@ -46,6 +46,7 @@ Run the tests with `node --test "tests/site/*.mjs"`. They live outside `site/` s
 | `assets/js/motion.js` | The hop and the colour fill |
 | `assets/js/release.js` | The latest release, and the note for visitors who aren't on Windows |
 | `assets/js/scroll-cue.js` | The wheel hint in the hero |
+| `assets/js/closing.js` | The bird that lands on the closing line |
 | `assets/js/service-strip.js`, `reveal.js`, `nav.js` | The row of services, the fade-in for browsers without scroll timelines, and the nav |
 | `assets/icons.svg` | Line icons from Lucide, and the mark in the text's colour |
 | `assets/brand/`, `assets/services/` | Copies of `docs/brand/` and `public/service-icons/`. Copy them again if those change |

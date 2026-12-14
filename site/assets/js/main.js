@@ -1,4 +1,5 @@
 // The page's entry point. It wires the modules together and does nothing else.
+import { setUpClosing } from './closing.js';
 import { setUpAlerts } from './demos/alerts.js';
 import { setUpChapterClock } from './demos/chapters.js';
 import { setUpDnd } from './demos/dnd.js';
@@ -41,5 +42,6 @@ setUpLittleThings();
 setUpThemes();
 setUpReach();
 setUpMemory();
+setUpClosing();
 setUpOtherSystem();
 setUpRelease();

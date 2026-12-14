@@ -1166,8 +1166,57 @@
       </div>
     </section>
 
-    <!-- Part 3 fills this section: questions and answers. -->
-    <section id="faq"></section>
+    <section class="section section--deep" id="faq" aria-labelledby="faq-title">
+      <div class="page faq">
+        <h2 id="faq-title" data-reveal>Good questions.</h2>
+        <div class="answers" data-reveal>
+          <details>
+            <summary>Is oriole free?<span class="plus" aria-hidden="true"></span></summary>
+            <p>Yes. There's no paid version, no ads and no account to make. The source is on <a href="https://github.com/rifatpriyo/oriole">GitHub</a>.</p>
+          </details>
+          <details>
+            <summary>Can oriole read my messages?<span class="plus" aria-hidden="true"></span></summary>
+            <p>Each service runs as its own website in its own profile on your PC, and oriole has no server to send anything to. To show an alert it uses what the notification says, and the history keeps that in memory only until you quit. Sender and text appear only if you turned on <strong>Show sender and message in alerts</strong>.</p>
+          </details>
+          <details>
+            <summary>Is it lighter than the desktop apps?<span class="plus" aria-hidden="true"></span></summary>
+            <p>Honestly, an open service costs about what that website costs, which for WhatsApp, Microsoft Teams and the new Outlook is what their own apps cost too. The memory comes back from services that sleep and the ones you don't open. See <a href="#memory">the memory section</a>. On disk, oriole's installer is about 4 MB.</p>
+          </details>
+          <details>
+            <summary>Will a sleeping service miss messages?<span class="plus" aria-hidden="true"></span></summary>
+            <p>It won't lose them, but it won't tell you about them until you open it: no badges, no alerts. Keep the chats you need to hear from awake. Sleep is off until you choose services for it.</p>
+          </details>
+          <details>
+            <summary>Why does Google sometimes stop me signing in?<span class="plus" aria-hidden="true"></span></summary>
+            <p>Google may limit sign-in inside embedded browsers like the one oriole uses, and some schools turn it off. <a href="https://support.google.com/accounts/answer/7675428">Google's help page</a> explains why.</p>
+          </details>
+          <details>
+            <summary>Is the PIN encryption?<span class="plus" aria-hidden="true"></span></summary>
+            <p>No. It's a privacy lock that keeps people who use your PC out of oriole's window. It doesn't protect the files in your Windows account, and oriole stores only a salted hash of it. <strong>Forgot PIN?</strong> resets it and signs you out of every service; your settings and downloaded files stay.</p>
+          </details>
+          <details>
+            <summary>How do updates work?<span class="plus" aria-hidden="true"></span></summary>
+            <p>oriole checks once a week, quietly, and shows what's new when you next come back to it. Choose <strong>Update now</strong>, <strong>Later</strong> or <strong>Skip this version</strong>. Updates are signed, and nothing downloads until you say so. You can turn the check off in <strong>Settings → About</strong>.</p>
+          </details>
+          <details>
+            <summary>Is there a version for Mac, Linux or phones?<span class="plus" aria-hidden="true"></span></summary>
+            <p>Not at the moment. oriole is built around Windows: the tray, the taskbar, Windows notifications and Edge WebView2.</p>
+          </details>
+          <details>
+            <summary>Something isn't working. Where do I say?<span class="plus" aria-hidden="true"></span></summary>
+            <p>In oriole, <strong>Settings → About → Report a problem</strong> opens a filled-in GitHub issue or email that you check before sending. Or <a href="https://github.com/rifatpriyo/oriole/issues/new">open an issue on GitHub</a> directly.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing" aria-labelledby="closing-title" data-closing>
+      <div class="page">
+        <h2 id="closing-title">Let the pings land somewhere <span class="closing-end">calm.<span class="closing-flight"><img src="assets/brand/oriole-mark.svg" alt="" width="38" height="56" data-closing-bird></span></span></h2>
+        <a class="button" href="https://github.com/rifatpriyo/oriole/releases/latest" data-download>Download for Windows</a>
+        <p class="mono">v<span data-version>0.5.4</span> · <span data-size>4.1 MB</span> · Windows, 64-bit</p>
+      </div>
+    </section>
 
     <section class="section" id="download" aria-labelledby="download-title">
       <div class="page">

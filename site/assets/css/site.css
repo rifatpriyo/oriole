@@ -624,6 +624,23 @@ html:not(.js) .needs-js { display: none; }
 .answers details > p { padding-bottom: 24px; color: var(--ink-2); }
 .answers strong { color: var(--ink); font-weight: 600; }
 
+/* ---------------------------------------------- questions and the closing */
+.faq .answers { max-width: 760px; margin-top: 40px; }
+.faq summary { font-size: 1.125rem; }
+@media (min-width: 1024px) {
+  .faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 760px); gap: 48px; }
+  .faq .answers { margin-top: -12px; }
+}
+/* The page ends as it began: with the bird, landing. scroll.css flies it in. */
+.closing { padding-block: calc(var(--section) * 1.15) calc(var(--section) * 0.35); overflow-x: clip; text-align: center; }
+.closing h2 { max-width: 13em; margin-inline: auto; font-size: clamp(2.5rem, 5.4vw, 4rem); line-height: 1.12; }
+.closing-end { white-space: nowrap; }
+.closing-flight { display: inline-block; margin-left: 0.14em; }
+/* It stands on the line, as the letters do. */
+.closing-flight img { width: auto; height: 0.86em; }
+.closing .button { margin-top: 44px; }
+.closing .mono { max-width: none; margin-top: 20px; }
+
 /* ---------------------------------------------------------------- footer */
 .footer {
   padding-block: 64px 48px;

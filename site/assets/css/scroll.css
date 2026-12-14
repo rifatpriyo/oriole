@@ -44,34 +44,34 @@
 
     /* --------------------------------------------- hero: the window settles */
     /* It leans back like a laptop lid not quite open, then faces the visitor.
-       The ease-out sits in the keyframes, so most of it happens early. It ends
-       at none, so the text inside is sharp at rest. */
+       The ease-out makes most of it happen early. (It is in the animation, as
+       browsers ignore a variable easing in keyframes.) It ends at none, so the
+       text inside is sharp at rest. */
     @keyframes settle {
       from {
         transform: perspective(1800px) rotateX(6deg) scale(0.97);
-        animation-timing-function: var(--ease-out);
       }
       to { transform: none; }
     }
     @keyframes glow {
-      from { opacity: 0.7; animation-timing-function: var(--ease-out); }
+      from { opacity: 0.7; }
       to { opacity: 1; }
     }
     .hero-figure { --settled: min(45vh, 420px); }
     .hero-stage {
       transform-origin: 50% 100%;
-      animation: settle linear both;
+      animation: settle var(--ease-out) both;
       animation-timeline: scroll(root);
       animation-range: 0px var(--settled);
     }
     .hero-figure::before {
-      animation: glow linear both;
+      animation: glow var(--ease-out) both;
       animation-timeline: scroll(root);
       animation-range: 0px var(--settled);
     }
     /* This one also keeps its slow drift from site.css, on the clock. */
     .hero-figure::after {
-      animation: drift 20s ease-in-out infinite alternate, glow linear both;
+      animation: drift 20s ease-in-out infinite alternate, glow var(--ease-out) both;
       animation-timeline: auto, scroll(root);
       animation-range: normal, 0px var(--settled);
     }
@@ -79,7 +79,7 @@
        edge of the screen it runs into, or a gap would open there. */
     @media (max-width: 639.98px) {
       @keyframes settle-phone {
-        from { transform: scale(0.97); animation-timing-function: var(--ease-out); }
+        from { transform: scale(0.97); }
         to { transform: none; }
       }
       .hero-stage {
@@ -109,6 +109,18 @@
       transform-origin: 0 50%;
       animation: bar-grow linear both;
       animation-timeline: view();
+      animation-range: entry 30% cover 35%;
+    }
+
+    /* The bird flies in and lands on the closing line. closing.js adds its hop. */
+    @keyframes land {
+      from { opacity: 0; transform: translate(-28px, -36px) rotate(-14deg); }
+      to { opacity: 1; transform: none; }
+    }
+    .closing h2 { view-timeline: --closing-line; }
+    .closing-flight {
+      animation: land linear both;
+      animation-timeline: --closing-line;
       animation-range: entry 30% cover 35%;
     }
   }
