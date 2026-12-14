@@ -1,8 +1,9 @@
-// Services people add themselves: Messenger and Outlook.
+// Services people can add and remove: Outlook and Messenger.
 //
-// Every other service is built in and always shown. An add-on is hidden until
-// it is added in Settings. Removing one keeps its profile folder, so adding it
-// again brings the sign-in back, unless the person asks to sign out too.
+// Every other service is built in and always shown. Outlook is there from the
+// start, and Messenger once it is added in Settings. Removing one keeps its
+// profile folder, so adding it again brings the sign-in back, unless the person
+// asks to sign out too.
 
 use std::sync::{Mutex, MutexGuard};
 
@@ -22,13 +23,32 @@ const EVENT: &str = "services-changed";
 #[serde(default, rename_all = "camelCase")]
 struct Saved {
     addons: Vec<Service>,
+    /// Add-ons that are there from the start and were taken out. Files written
+    /// before v0.5.5 don't have it, so everyone gets Outlook once.
+    removed: Vec<Service>,
     /// Which of Outlook's two web addresses to open.
     outlook_account: OutlookAccount,
 }
 
 impl Saved {
     fn enabled(&self, service: Service) -> bool {
-        !service.is_addon() || self.addons.contains(&service)
+        !service.is_addon()
+            || self.addons.contains(&service)
+            || (service == Service::Outlook && !self.removed.contains(&service))
+    }
+
+    fn add(&mut self, service: Service) {
+        self.removed.retain(|id| *id != service);
+        if !self.addons.contains(&service) {
+            self.addons.push(service);
+        }
+    }
+
+    fn remove(&mut self, service: Service) {
+        self.addons.retain(|id| *id != service);
+        if !self.removed.contains(&service) {
+            self.removed.push(service);
+        }
     }
 
     /// Built-in services plus the added add-ons, in rail order.
@@ -163,17 +183,9 @@ pub fn add_service(
     app: AppHandle,
     state: State<'_, Addons>,
     service_id: Service,
-    outlook_account: Option<OutlookAccount>,
 ) -> Result<Vec<ShellService>, String> {
     require_addon(service_id)?;
-    let services = change(&app, &state, |saved| {
-        if !saved.addons.contains(&service_id) {
-            saved.addons.push(service_id);
-        }
-        if service_id == Service::Outlook {
-            saved.outlook_account = outlook_account.unwrap_or_default();
-        }
-    })?;
+    let services = change(&app, &state, |saved| saved.add(service_id))?;
     publish(&app, &services);
     Ok(services)
 }
@@ -189,9 +201,7 @@ pub async fn remove_service(
 ) -> Result<Vec<ShellService>, String> {
     require_addon(service_id)?;
     // From here on nothing can open the service again.
-    let services = change(&app, &state, |saved| {
-        saved.addons.retain(|id| *id != service_id);
-    })?;
+    let services = change(&app, &state, |saved| saved.remove(service_id))?;
     webviews::forget(&app, service_id).await;
     if sign_out {
         reset::sign_out(&app, service_id);
@@ -200,26 +210,63 @@ pub async fn remove_service(
     Ok(services)
 }
 
+#[tauri::command]
+pub fn outlook_account(state: State<'_, Addons>) -> OutlookAccount {
+    state.lock().outlook_account
+}
+
+/// Chooses between Outlook's two web addresses. A page that is already open
+/// closes, so the next visit starts at the right one. Sign-ins stay.
+#[tauri::command]
+pub async fn set_outlook_account(
+    app: AppHandle,
+    state: State<'_, Addons>,
+    account: OutlookAccount,
+) -> Result<(), String> {
+    if state.lock().outlook_account == account {
+        return Ok(());
+    }
+    change(&app, &state, |saved| saved.outlook_account = account)?;
+    webviews::forget(&app, Service::Outlook).await;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn add_ons_start_hidden_and_telegram_stays_last() {
+    fn outlook_is_there_from_the_start_and_telegram_stays_last() {
         use Service::*;
         let mut saved = Saved::default();
         assert_eq!(
             saved.services(),
-            [Discord, WhatsApp, Classroom, Slack, Teams, Gmail, Telegram]
+            [Discord, WhatsApp, Classroom, Slack, Teams, Gmail, Outlook, Telegram]
         );
-        // The order they were added in doesn't matter.
-        saved.addons = vec![Outlook, Messenger];
+        saved.add(Messenger);
         assert_eq!(
             saved.services(),
-            [Discord, WhatsApp, Classroom, Slack, Teams, Gmail, Messenger, Outlook, Telegram]
+            [Discord, WhatsApp, Classroom, Slack, Teams, Gmail, Outlook, Messenger, Telegram]
         );
-        saved.addons = vec![Outlook];
+        saved.remove(Messenger);
         assert!(!saved.enabled(Messenger) && saved.enabled(Outlook) && saved.enabled(Telegram));
+    }
+
+    #[test]
+    fn outlook_stays_away_once_removed_until_it_is_added_again() {
+        // Added before it was there from the start, then removed.
+        let mut saved: Saved =
+            serde_json::from_str(r#"{"addons":["outlook"],"outlookAccount":"work"}"#).unwrap();
+        assert!(saved.enabled(Service::Outlook));
+        saved.remove(Service::Outlook);
+        let again: Saved = serde_json::from_str(&serde_json::to_string(&saved).unwrap()).unwrap();
+        assert!(!again.enabled(Service::Outlook));
+        saved.add(Service::Outlook);
+        assert!(saved.enabled(Service::Outlook) && saved.removed.is_empty());
+        assert_eq!(saved.outlook_account, OutlookAccount::Work);
+        // Someone who never added it gets it too.
+        let before: Saved = serde_json::from_str(r#"{"addons":["messenger"]}"#).unwrap();
+        assert!(before.enabled(Service::Outlook) && before.enabled(Service::Messenger));
     }
 
     #[test]

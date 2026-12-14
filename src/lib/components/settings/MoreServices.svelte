@@ -5,14 +5,11 @@
   import PlusIcon from '@lucide/svelte/icons/plus';
   import { tick } from 'svelte';
   import { Button } from '$lib/components/ui/button';
-  import { Label } from '$lib/components/ui/label';
-  import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group';
-  import { serviceIcon, type Addon, type OutlookAccount } from '$lib/shell';
+  import { serviceIcon, type Addon } from '$lib/shell';
 
   let { addons }: { addons: Addon[] } = $props();
 
   let expanded = $state(false);
-  let account = $state<OutlookAccount>('personal');
   let adding = $state<Addon | null>(null);
   let failed = $state<{ addon: Addon; message: string } | null>(null);
   let button = $state<HTMLElement | null>(null);
@@ -29,10 +26,7 @@
     adding = addon;
     failed = null;
     try {
-      await invoke('add_service', {
-        serviceId: addon.id,
-        outlookAccount: addon.id === 'outlook' ? account : null,
-      });
+      await invoke('add_service', { serviceId: addon.id });
       expanded = false;
       await tick();
       focus();
@@ -71,19 +65,6 @@
             <img src={serviceIcon(addon.id)} alt="" width="20" height="20" />
             {addon.name}
           </span>
-          {#if addon.id === 'outlook'}
-            <RadioGroup class="account" aria-label="Outlook account type"
-              bind:value={() => account, (value) => { account = value === 'work' ? 'work' : 'personal'; }}>
-              <span class="choice">
-                <RadioGroupItem value="personal" id="outlook-personal" />
-                <Label for="outlook-personal">Personal (Outlook.com)</Label>
-              </span>
-              <span class="choice">
-                <RadioGroupItem value="work" id="outlook-work" />
-                <Label for="outlook-work">Work or school</Label>
-              </span>
-            </RadioGroup>
-          {/if}
           <span class="add">
             <Button size="sm" disabled={adding !== null} aria-label={`Add ${addon.name}`} onclick={() => add(addon)}>Add</Button>
           </span>
@@ -139,19 +120,6 @@
     min-width: 112px;
   }
   .name img { flex: none; width: 20px; height: 20px; }
-  li :global(.account) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 16px;
-    width: auto;
-  }
-  .choice {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 24px;
-  }
-  .choice :global(label) { font-weight: 400; }
   .add { margin-inline-start: auto; }
   .message-row {
     display: flex;

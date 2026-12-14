@@ -1,5 +1,5 @@
 export type ServiceId = 'telegram' | 'discord' | 'whatsapp' | 'classroom' | 'slack' | 'teams' | 'messenger' | 'gmail' | 'outlook';
-/** Services that are only in the app once someone adds them. */
+/** Services that people can add and remove. Outlook is there from the start. */
 export type AddonId = Extract<ServiceId, 'messenger' | 'outlook'>;
 export type Addon = { id: AddonId; name: string; added: boolean };
 export type OutlookAccount = 'personal' | 'work';

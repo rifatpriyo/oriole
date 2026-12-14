@@ -16,6 +16,7 @@
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
   import ChangePin from './ChangePin.svelte';
   import MoreServices from './MoreServices.svelte';
+  import OutlookAccount from './OutlookAccount.svelte';
   import RailPositionPicker from './RailPositionPicker.svelte';
   import RemoveService from './RemoveService.svelte';
   import ReportProblem from './ReportProblem.svelte';
@@ -587,6 +588,9 @@
         {/if}
         {#if unconfigurable.length}
           <p class="message">{unconfigurable.join(' and ')} has no options yet.</p>
+        {/if}
+        {#if services.some(({ id }) => id === 'outlook')}
+          <OutlookAccount />
         {/if}
         <MoreServices {addons} bind:this={moreServices} />
       </section>

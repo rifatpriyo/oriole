@@ -221,7 +221,7 @@ Under reduced motion everything only fades. In a contrast theme the card is `Can
 
 ## The rail
 
-The order is Discord, WhatsApp, Classroom, Slack, Microsoft Teams, Gmail, then Messenger and Outlook if they were added, and Telegram always last. `Service::ALL` in `services.rs` is its only source. The group at the end is Do not disturb, Downloads, Settings. A service that was just added fades in from 90 % over 160 ms.
+The order is Discord, WhatsApp, Classroom, Slack, Microsoft Teams, Gmail, Outlook, then Messenger if it was added, and Telegram always last. Outlook can be removed in Settings. `Service::ALL` in `services.rs` is its only source. The group at the end is Do not disturb, Downloads, Settings. A service that was just added fades in from 90 % over 160 ms.
 
 The rail sits on the left, top, right or bottom of the window, chosen in Settings and applied through `data-rail` on `<html>`. The title bar is always at the top.
 

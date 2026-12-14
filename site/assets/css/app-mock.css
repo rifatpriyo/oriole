@@ -436,6 +436,7 @@
 .aw-page[data-service="slack"] { --service: #e8527f; }
 .aw-page[data-service="teams"] { --service: #8a90f1; }
 .aw-page[data-service="gmail"] { --service: #ea4335; }
+.aw-page[data-service="outlook"] { --service: #28a8ea; }
 .aw-page[data-service="telegram"] { --service: #29ace3; }
 
 .t-title { font-size: 1em; font-weight: 600; }
