@@ -291,3 +291,237 @@
   .profiles { grid-template-columns: minmax(0, 1fr); }
   .profiles > .profiles-line { border: 0; border-top: 1px dashed var(--selected-border); }
 }
+
+/* -------------------------------------------------- 10:40, the find bar */
+.find-piece { display: flex; flex-direction: column; height: 460px; }
+.find-bar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding-inline: 12px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  container-type: inline-size;
+}
+.find-bar > img { flex: none; }
+.find-field {
+  position: relative;
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  gap: 8px;
+  min-width: 96px;
+  max-width: 420px;
+  height: 30px;
+  padding-inline: 10px;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--background);
+}
+.find-field:focus-within { outline: 2px solid var(--primary); outline-offset: -1px; }
+.find-field svg { flex: none; width: 16px; height: 16px; color: var(--muted-foreground); }
+.find-text { display: grid; flex: 1; min-width: 0; }
+.find-text > * { grid-area: 1 / 1; }
+.find-placeholder {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  line-height: 28px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.find-text input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+}
+/* The field around it carries the ring. */
+.find-text input:focus-visible { outline: none; }
+.find-flash {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--primary);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.find-count { flex: none; color: var(--muted-foreground); font-size: 13px; }
+.find-count.is-none { color: color-mix(in srgb, var(--destructive) 80%, transparent); }
+.find-options,
+.find-moves { display: flex; flex: none; gap: 2px; }
+.app-piece .find-tool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--muted-foreground);
+  transition:
+    background-color var(--fast) ease,
+    border-color var(--fast) ease,
+    color var(--fast) ease,
+    transform var(--fast) var(--ease-out);
+}
+.find-tool svg { width: 16px; height: 16px; }
+.find-tool--case { font-size: 13px; font-weight: 600; }
+.find-tool:disabled { opacity: 0.45; }
+.app-piece .find-tool[aria-pressed="true"],
+.app-piece .find-tool.is-on { border-color: var(--selected-border); background: var(--selected); color: var(--foreground); }
+.app-piece .find-fold { display: none; }
+.find-close { margin-left: auto; }
+.find-tool:not(:disabled):active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .app-piece .find-tool:not(:disabled, [aria-pressed="true"]):hover { background: var(--accent); color: var(--foreground); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .find-tool:not(:disabled):active { transform: none; }
+}
+/* In a narrow bar the two options fold behind one button. */
+@container (max-width: 440px) {
+  .app-piece .find-fold { display: grid; }
+  .find-options:not(.is-expanded) { display: none; }
+}
+/* With them open there is no room left for the count. */
+@container (max-width: 340px) {
+  .find-count:has(+ .is-expanded) { display: none; }
+}
+.find-page {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 20px 20px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}
+.find-page:focus-visible { border-radius: 0 0 14px 14px; outline-offset: -2px; }
+.find-place { padding-bottom: 12px; border-bottom: 1px solid var(--border); font-weight: 600; }
+.find-post { display: flex; gap: 12px; margin-top: 14px; }
+.find-who {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.find-post b { font-weight: 600; }
+.find-post time { margin-left: 4px; color: var(--muted-foreground); font-size: 12px; }
+/* Like the browser engine's own highlight, which oriole leaves as it is. */
+.find-page mark { border-radius: 2px; background: #ffe3a3; color: #1c1916; }
+.find-page .is-current { outline: 1px solid #b86e00; background: #ffb13b; }
+
+/* ----------------------------------------------------- 12:10, downloads */
+.downloads-piece { display: flex; flex-direction: column; height: 572px; }
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 8px 6px 16px;
+  border-bottom: 1px solid var(--selected-border);
+  background: var(--selected);
+}
+.toast-icon { flex: none; width: 18px; height: 18px; color: var(--primary); stroke-width: 1.75; }
+.toast p { display: flex; flex: 1; gap: 0.3em; min-width: 0; white-space: nowrap; }
+.toast .file-name { min-width: 0; }
+.app-piece .toast .ap-button { border-radius: 999px; }
+.downloads-pane {
+  flex: 1;
+  min-height: 0;
+  padding: 22px clamp(12px, 4%, 24px) 24px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+  container-type: inline-size;
+}
+.downloads-pane:focus-visible { border-radius: 14px; outline-offset: -2px; }
+.downloads-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.downloads-day {
+  margin-top: 18px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.downloads-day + .ap-group { margin-top: 8px; }
+.downloads-pane li + li { border-top: 1px solid var(--border); }
+.file { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; }
+.file-icon { flex: none; width: 20px; height: 20px; color: var(--muted-foreground); stroke-width: 1.75; }
+.file-text { flex: 1; min-width: 0; }
+/* A long name loses the end of its stem and keeps its extension. */
+.file-name { display: flex; font-weight: 600; white-space: nowrap; }
+.file-name span { overflow: hidden; text-overflow: ellipsis; }
+.file-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.file-status { display: inline-flex; align-items: center; gap: 4px; }
+.file-meta svg { flex: none; width: 14px; height: 14px; }
+.file-done { color: var(--primary); }
+.file-program {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--foreground);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.file-meta .file-program svg { width: 12px; height: 12px; }
+.file-actions { display: flex; flex: none; gap: 4px; }
+.file-note { color: var(--foreground); font-size: 13px; }
+.file-note:not(:empty) { padding: 0 14px 12px 46px; }
+@container (max-width: 400px) {
+  .file { flex-wrap: wrap; }
+  .file-text { flex-basis: calc(100% - 32px); }
+  .file-actions { width: 100%; justify-content: flex-end; }
+}
+.nothing {
+  display: grid;
+  justify-items: center;
+  margin-top: 24px;
+  padding: 40px 24px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  text-align: center;
+}
+.nothing-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--muted);
+}
+.nothing-icon svg { width: 24px; height: 24px; stroke-width: 1.75; }
+
+/* brand/ProgressRing: an arc going round a faint track. */
+.ring { overflow: visible; fill: none; }
+.ring circle { stroke-width: 2; vector-effect: non-scaling-stroke; }
+.ring-track { stroke: color-mix(in srgb, var(--primary) 18%, transparent); }
+.ring-arc { stroke: var(--primary); stroke-dasharray: 28 72; stroke-linecap: round; }
+@keyframes orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .js .ring { animation: orbit 0.9s linear infinite; }
+}
