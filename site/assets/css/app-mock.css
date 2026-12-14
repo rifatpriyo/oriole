@@ -173,6 +173,10 @@
 @container (max-width: 560px) {
   .app-frame--fluid .aw-page { grid-template-columns: minmax(0, 1fr); width: auto; }
   .app-frame--fluid .aw-side { display: none; }
+  /* Across a phone, eight tiles only just fit. */
+  .app-frame--fluid .app-window:is([data-rail="top"], [data-rail="bottom"]) .aw-rail { padding-inline: 0.25em; }
+  .app-frame--fluid .app-window:is([data-rail="top"], [data-rail="bottom"]) :is(.aw-services, .aw-rail-end) { gap: 0.125em; padding-inline: 0; }
+  .app-frame--fluid .app-window:is([data-rail="top"], [data-rail="bottom"]) .aw-tile { width: 2.875em; }
 }
 
 /* ------------------------------------------------------------- title bar */

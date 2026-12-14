@@ -8,6 +8,7 @@ const ALERTS = [
   { icon: 'discord', service: 'Discord', generic: 'New message', sender: 'Kofi', text: 'Game night starts in ten' },
   { icon: 'gmail', service: 'Gmail', generic: 'New email', sender: 'Priya', text: 'Notes from today, as promised' },
   { icon: 'slack', service: 'Slack', generic: 'New message', sender: 'Mateo', text: 'Slides are ready for tomorrow' },
+  { icon: 'outlook', service: 'Outlook', generic: 'New email', sender: 'Sofia', text: 'Slides, second version' },
 ];
 
 export function setUpAlerts() {
