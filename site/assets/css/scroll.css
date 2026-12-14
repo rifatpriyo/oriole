@@ -16,5 +16,26 @@
       animation-timeline: view();
       animation-range: entry 0% entry 70%;
     }
+
+    /* ----------------------------------------------- hero: the wheel hint */
+    @keyframes cue-turn {
+      to { transform: translateY(6px); }
+    }
+    @keyframes cue-leave {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+    .cue-turn {
+      animation: cue-turn linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 120px;
+    }
+    .scroll-cue {
+      /* Follows the scroll both ways, so scroll-cue.js's one-way fade is off. */
+      transition: none;
+      animation: cue-leave linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 160px;
+    }
   }
 }

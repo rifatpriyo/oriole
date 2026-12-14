@@ -361,6 +361,7 @@ html:not(.js) .needs-js { display: none; }
 .hero-actions {
   display: grid;
   justify-items: center;
+  position: relative;
   margin-top: 36px;
 }
 .hero-buttons {
@@ -383,6 +384,39 @@ html:not(.js) .needs-js { display: none; }
   font-size: 0.9375rem;
 }
 .other-system[hidden] { display: none; }
+
+/* The wheel hint, for a mouse or trackpad. It stands in the space above the
+   window, so nothing moves when it isn't needed. scroll.css turns the wheel. */
+.scroll-cue { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
+  .scroll-cue {
+    position: absolute;
+    top: calc(100% + 32px);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    line-height: 1;
+    pointer-events: none;
+    transition: opacity var(--base) var(--ease-out);
+  }
+  .scroll-cue.is-done { opacity: 0; }
+  .scroll-cue.is-needless { display: none; }
+}
+.cue-body { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.cue-wheel { fill: var(--ivory); }
+@keyframes cue-nudge {
+  50% { transform: translateY(4px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Twice, then still for good. */
+  .is-nudging .cue-wheel {
+    animation:
+      cue-nudge 600ms var(--ease-in-out),
+      cue-nudge 600ms var(--ease-in-out) 1200ms;
+  }
+}
 
 .hero-figure {
   position: relative;

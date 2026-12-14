@@ -3,6 +3,7 @@ import { setUpAppWindows } from './mock-window.js';
 import { setUpNav } from './nav.js';
 import { setUpOtherSystem, setUpRelease } from './release.js';
 import { setUpReveal } from './reveal.js';
+import { setUpScrollCue } from './scroll-cue.js';
 import { setUpServiceStrip } from './service-strip.js';
 
 document.documentElement.classList.add('js');
@@ -10,6 +11,7 @@ document.documentElement.classList.add('js');
 setUpNav();
 setUpAppWindows();
 setUpReveal();
+setUpScrollCue();
 setUpServiceStrip();
 setUpOtherSystem();
 setUpRelease();
