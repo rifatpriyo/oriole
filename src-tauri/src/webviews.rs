@@ -331,7 +331,7 @@ pub async fn conceal(app: &AppHandle) -> Option<Service> {
     let views = app.state::<ServiceViews>();
     let mut session = views.session.lock().await;
     let open = session.activation.suspend();
-    crate::updates::popup_changed(app, false);
+    crate::updates::popup_interrupted(app);
     // Highlights go while the pages are still there to clear.
     crate::find::close(app);
     for service in Service::ALL {

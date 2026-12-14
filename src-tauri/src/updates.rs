@@ -92,7 +92,7 @@ pub struct Updates {
 }
 
 impl Updates {
-    fn inner(&self) -> MutexGuard<'_, Inner> {
+    fn memory(&self) -> MutexGuard<'_, Inner> {
         self.inner
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -216,7 +216,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let (interval, start_delay) = timing();
     {
         let updates = app.state::<Updates>();
-        let mut inner = updates.inner();
+        let mut inner = updates.memory();
         inner.in_tray = saved.offered().map(|found| found.version.clone());
         inner.saved = saved;
         inner.not_before = Some(Instant::now() + Duration::from_millis(start_delay));
@@ -252,7 +252,7 @@ fn follow_schedule(app: &AppHandle, interval: u64) {
     std::thread::spawn(move || {
         let updates = app.state::<Updates>();
         loop {
-            let inner = updates.inner();
+            let inner = updates.memory();
             let now = clock::now();
             let held_back = inner.not_before.map_or(Duration::ZERO, |until| {
                 until.saturating_duration_since(Instant::now())
@@ -296,7 +296,7 @@ fn write(app: &AppHandle, saved: &Saved) -> Result<(), String> {
 fn remember(app: &AppHandle, change: impl FnOnce(&mut Saved)) {
     {
         let updates = app.state::<Updates>();
-        let mut inner = updates.inner();
+        let mut inner = updates.memory();
         change(&mut inner.saved);
         if inner.saved.found.is_none() {
             inner.requested = false;
@@ -309,7 +309,7 @@ fn remember(app: &AppHandle, change: impl FnOnce(&mut Saved)) {
 
 fn state(app: &AppHandle) -> UpdateState {
     let updates = app.state::<Updates>();
-    let inner = updates.inner();
+    let inner = updates.memory();
     let saved = &inner.saved;
     UpdateState {
         auto: saved.auto,
@@ -329,7 +329,7 @@ fn publish(app: &AppHandle) {
     emit(app, "update-state", state(app));
     let changed = {
         let updates = app.state::<Updates>();
-        let mut inner = updates.inner();
+        let mut inner = updates.memory();
         let offered = inner.saved.offered().map(|found| found.version.clone());
         let changed = offered != inner.in_tray;
         inner.in_tray = offered;
@@ -343,7 +343,7 @@ fn publish(app: &AppHandle) {
 /// The version the tray menu offers, if there is one.
 pub fn offered(app: &AppHandle) -> Option<String> {
     let updates = app.state::<Updates>();
-    let inner = updates.inner();
+    let inner = updates.memory();
     inner.saved.offered().map(|found| found.version.clone())
 }
 
@@ -366,7 +366,7 @@ pub fn open_from_banner(app: &AppHandle) {
 
 /// Opens the popup as soon as it can: right away, or after unlocking.
 fn request_popup(app: &AppHandle) {
-    app.state::<Updates>().inner().requested = true;
+    app.state::<Updates>().memory().requested = true;
     came_back(app);
 }
 
@@ -375,7 +375,7 @@ fn request_popup(app: &AppHandle) {
 pub fn came_back(app: &AppHandle) {
     let updates = app.state::<Updates>();
     let waiting = {
-        let inner = updates.inner();
+        let inner = updates.memory();
         inner.requested || inner.saved.unseen().is_some()
     };
     if waiting {
@@ -398,7 +398,7 @@ fn show_if_calm(app: &AppHandle) {
     let locked = lock::is_locked(app);
     let dnd = dnd::is_on(app);
     let updates = app.state::<Updates>();
-    let inner = updates.inner();
+    let inner = updates.memory();
     let moment = Moment {
         locked,
         dnd,
@@ -419,10 +419,20 @@ fn show_if_calm(app: &AppHandle) {
 /// view session held, so locking and opening can't overtake each other.
 pub fn popup_changed(app: &AppHandle, open: bool) {
     let updates = app.state::<Updates>();
-    let mut inner = updates.inner();
+    let mut inner = updates.memory();
     inner.popup_open = open;
     if open {
         inner.requested = false;
+    }
+}
+
+/// Locking closed the popup before the person chose anything, so it opens again
+/// after unlocking, also if they had opened it themselves.
+pub fn popup_interrupted(app: &AppHandle) {
+    let updates = app.state::<Updates>();
+    let mut inner = updates.memory();
+    if std::mem::take(&mut inner.popup_open) {
+        inner.requested = true;
     }
 }
 
@@ -608,7 +618,7 @@ pub fn update_state(app: AppHandle) -> UpdateState {
 pub fn set_auto_update_check(app: AppHandle, on: bool) -> Result<(), String> {
     {
         let updates = app.state::<Updates>();
-        let mut inner = updates.inner();
+        let mut inner = updates.memory();
         let saved = Saved {
             auto: on,
             ..inner.saved.clone()
@@ -627,7 +637,7 @@ pub fn set_auto_update_check(app: AppHandle, on: bool) -> Result<(), String> {
 
 fn require_found(app: &AppHandle) -> Result<(), String> {
     let updates = app.state::<Updates>();
-    let found = updates.inner().saved.found.is_some();
+    let found = updates.memory().saved.found.is_some();
     if found {
         Ok(())
     } else {
