@@ -17,14 +17,14 @@ body {
   color: var(--ink);
   font: 1.0625rem / 1.6 var(--font-text);
 }
-h1, h2, h3, p, ul, figure { margin: 0; }
+h1, h2, h3, h4, h5, p, ul, figure { margin: 0; }
 ul { padding: 0; list-style: none; }
 img, svg { display: block; }
 /* Lucide's lines: 2 at 16 px and below, 1.75 above, as in oriole. */
 svg { stroke-width: 2; }
 button { font: inherit; color: inherit; }
 
-h1, h2, h3 {
+h1, h2, h3, h4 {
   font-family: var(--font-display);
   font-weight: 620;
   letter-spacing: -0.02em;

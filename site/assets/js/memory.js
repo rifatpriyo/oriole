@@ -3,7 +3,7 @@
 // Managers, two bars and the number. The figures are the JSON block in
 // index.html, and the sums are in memory-model.js.
 import { reduced, setUpRadios, whenNear } from './demos/stage.js';
-import { compare, formatMb, shareOf } from './memory-model.js';
+import { basisOf, compare, formatMb, shareOf } from './memory-model.js';
 import { dateLabel } from './release.js';
 import { whenSeen } from './reveal.js';
 
@@ -79,6 +79,10 @@ export function setUpMemory() {
 
     function result({ rows, itself, back }) {
       const none = back <= 0;
+      const basis = $('[data-basis]');
+      basis.textContent = basisOf(rows, measured);
+      basis.hidden = none;
+      $('.memory-tag').hidden = none;
       big.classList.toggle('is-none', none);
       big.querySelector('[data-back]').hidden = none;
       big.querySelector('[data-word]').textContent = none ? 'No memory back yet' : 'back';
@@ -101,7 +105,7 @@ export function setUpMemory() {
       line.innerHTML = `for your browser, your games and everything else. That's ${about}<b>${share}</b> of ${article} <b>${gigabytes}&nbsp;GB</b> PC.`;
       dock.innerHTML = `<b>${formatMb(back)} back</b> · ${share} of ${gigabytes} GB`;
       countTo(back);
-      return `${formatMb(back)} back. That's ${about}${share} of ${article} ${gigabytes} GB PC.`;
+      return `Estimate: ${formatMb(back)} back. That's ${about}${share} of ${article} ${gigabytes} GB PC. ${basis.textContent}`;
     }
 
     // ------------------------------------------------------ what follows
@@ -180,6 +184,10 @@ export function setUpMemory() {
     fold.addEventListener('click', () => {
       parts.hidden = !parts.hidden;
       fold.setAttribute('aria-expanded', String(!parts.hidden));
+    });
+    // The sources are folded away, so a link to one opens them first.
+    section.addEventListener('click', (event) => {
+      if (event.target.closest('a[href^="#source-"]')) $('[data-notes]').open = true;
     });
     if (data.measured) setUpMeasured();
 

@@ -33,6 +33,20 @@ export function compare(data, states, measured = null) {
   return { rows, itself, separate, inOriole, back: separate - inOriole };
 }
 
+const STATE_WORDS = { awake: 'awake', asleep: 'asleep', unopened: 'not opened' };
+
+/** What the number rests on, in words: "with 2 awake and 3 asleep in oriole". */
+export function basisOf(rows, measured = null) {
+  const from = measured ? 'From figures measured on a real PC' : 'From published figures';
+  const parts = Object.entries(STATE_WORDS)
+    .map(([state, words]) => ({ words, count: rows.filter((row) => row.state === state).length }))
+    .filter(({ count }) => count);
+  const whole = parts.length === 1 && rows.length > 1 ? 'all ' : '';
+  const list = parts.map(({ words, count }) => `${count} ${words}`).join(', ').replace(/, (?=[^,]*$)/, ' and ');
+  const alerts = rows.some((row) => row.state === 'asleep') ? ' A sleeping service sends no alerts until you open it.' : '';
+  return `${from}${list && `, with ${whole}${list} in oriole`}.${alerts}`;
+}
+
 /** A share of the PC's memory as a whole percent. A "16 GB" PC has 16 × 1024 MB. */
 export function shareOf(mb, gigabytes) {
   return Math.round((mb / (gigabytes * 1024)) * 100);

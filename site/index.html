@@ -968,11 +968,11 @@
         "asleepShare": 0.25,
         "measured": null,
         "apps": [
-          { "id": "whatsapp", "name": "WhatsApp", "mb": 800, "on": true, "state": "awake", "condition": "signed in, idle", "source": "whatsapp" },
+          { "id": "whatsapp", "name": "WhatsApp", "mb": 800, "on": true, "state": "asleep", "condition": "signed in, idle", "source": "whatsapp" },
           { "id": "discord", "name": "Discord", "mb": 400, "on": true, "state": "asleep", "condition": "idle, after 20 minutes", "source": "discord" },
-          { "id": "teams", "name": "Microsoft Teams", "mb": 963, "on": true, "state": "unopened", "condition": "fresh install, signed in, idle", "source": "teams" },
-          { "id": "slack", "name": "Slack", "mb": 130, "on": true, "state": "awake", "condition": "one workspace, low end of Slack's own range", "source": "slack" },
-          { "id": "outlook", "name": "Outlook (new)", "mb": 1000, "on": false, "state": "asleep", "condition": "idle", "source": "outlook" }
+          { "id": "teams", "name": "Microsoft Teams", "mb": 963, "on": true, "state": "asleep", "condition": "fresh install, signed in, idle", "source": "teams" },
+          { "id": "slack", "name": "Slack", "mb": 130, "on": true, "state": "asleep", "condition": "one workspace, low end of Slack's own range", "source": "slack" },
+          { "id": "outlook", "name": "Outlook (new)", "mb": 1000, "on": true, "state": "asleep", "condition": "idle", "source": "outlook" }
         ],
         "sources": {
           "whatsapp": { "label": "Windows Latest, 12 Nov 2026: WhatsApp for Windows uses about 800 MB signed in and idle, and passes 1 GB with one chat open", "url": "https://www.windowslatest.com/2026/11/12/microsoft-wants-native-apps-on-windows-11-but-it-just-praised-whatsapps-web-wrapper-which-still-hits-1-5gb-of-ram-in-a-single-chat/" },
@@ -997,8 +997,10 @@
             <p class="lede" data-reveal>Most chat apps on Windows are a website inside their own browser, running all day whether you look at them or not. In oriole, the services you rarely check can sleep, and the ones you haven't opened today don't run at all. Pick your apps and see what that's worth.</p>
           </div>
           <div class="memory-result">
-            <p class="memory-big" data-big><b data-back>1.1 GB</b> back</p>
-            <p class="memory-line" data-line>for your browser, your games and everything else. That's about <b>14%</b> of an <b>8&nbsp;GB</b> PC.</p>
+            <p class="memory-tag">Estimate</p>
+            <p class="memory-big" data-big><b data-back>2.3 GB</b> back</p>
+            <p class="memory-line" data-line>for your browser, your games and everything else. That's about <b>28%</b> of an <b>8&nbsp;GB</b> PC.</p>
+            <p class="memory-basis" data-basis>From published figures, with all 5 asleep in oriole. A sleeping service sends no alerts until you open it.</p>
             <p class="visually-hidden" aria-live="polite" data-said></p>
           </div>
         </div>
@@ -1011,7 +1013,7 @@
               <button class="app-chip" type="button" aria-pressed="true" data-app="discord"><img src="assets/services/discord.svg" alt="" width="20" height="20">Discord<svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg></button>
               <button class="app-chip" type="button" aria-pressed="true" data-app="teams"><img src="assets/services/teams.svg" alt="" width="20" height="20">Microsoft Teams<svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg></button>
               <button class="app-chip" type="button" aria-pressed="true" data-app="slack"><img src="assets/services/slack.svg" alt="" width="20" height="20">Slack<svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg></button>
-              <button class="app-chip" type="button" aria-pressed="false" data-app="outlook"><img src="assets/services/outlook.svg" alt="" width="20" height="20">Outlook (new)<svg aria-hidden="true"><use href="assets/icons.svg#plus"/></svg></button>
+              <button class="app-chip" type="button" aria-pressed="true" data-app="outlook"><img src="assets/services/outlook.svg" alt="" width="20" height="20">Outlook (new)<svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg></button>
             </div>
           </div>
           <div>
@@ -1044,13 +1046,14 @@
                 <div class="tm-title" aria-hidden="true">Task Manager<span><svg><use href="assets/icons.svg#minimise"/></svg><svg><use href="assets/icons.svg#maximise"/></svg><svg><use href="assets/icons.svg#close"/></svg></span></div>
                 <table>
                   <caption class="visually-hidden">Memory used by the separate apps</caption>
-                  <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col" class="tm-mb"><span class="tm-share" data-share="without">28%</span>Memory</th></tr></thead>
+                  <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col" class="tm-mb"><span class="tm-share" data-share="without">40%</span>Memory</th></tr></thead>
                   <tbody data-without>
-                  <tr class="tm-group"><th scope="rowgroup" colspan="3">Apps (4)</th></tr>
+                  <tr class="tm-group"><th scope="rowgroup" colspan="3">Apps (5)</th></tr>
                   <tr><th scope="row"><span class="tm-name"><img src="assets/services/whatsapp.svg" alt="" width="16" height="16">WhatsApp</span></th><td></td><td class="tm-mb">800 MB</td></tr>
                   <tr><th scope="row"><span class="tm-name"><img src="assets/services/discord.svg" alt="" width="16" height="16">Discord</span></th><td></td><td class="tm-mb">400 MB</td></tr>
                   <tr><th scope="row"><span class="tm-name"><img src="assets/services/teams.svg" alt="" width="16" height="16">Microsoft Teams</span></th><td></td><td class="tm-mb">963 MB</td></tr>
                   <tr><th scope="row"><span class="tm-name"><img src="assets/services/slack.svg" alt="" width="16" height="16">Slack</span></th><td></td><td class="tm-mb">130 MB</td></tr>
+                  <tr><th scope="row"><span class="tm-name"><img src="assets/services/outlook.svg" alt="" width="16" height="16">Outlook (new)</span></th><td></td><td class="tm-mb">1.0 GB</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -1063,17 +1066,18 @@
                 <div class="tm-title" aria-hidden="true">Task Manager<span><svg><use href="assets/icons.svg#minimise"/></svg><svg><use href="assets/icons.svg#maximise"/></svg><svg><use href="assets/icons.svg#close"/></svg></span></div>
                 <table role="table">
                   <caption class="visually-hidden">Memory used by the same services in oriole</caption>
-                  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Name</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader" class="tm-mb"><span class="tm-share" data-share="with">14%</span>Memory</th></tr></thead>
+                  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Name</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader" class="tm-mb"><span class="tm-share" data-share="with">12%</span>Memory</th></tr></thead>
                   <tbody role="rowgroup">
                     <tr class="tm-group" role="row"><th scope="rowgroup" role="rowheader" colspan="3">Apps (1)</th></tr>
-                    <tr role="row"><th scope="row" role="rowheader"><span class="tm-name tm-name--oriole"><button type="button" class="tm-fold" aria-expanded="true" aria-controls="memory-parts" aria-label="The parts of oriole" data-demo="memory-fold" inert><svg aria-hidden="true"><use href="assets/icons.svg#chevron-down"/></svg></button><img src="assets/brand/oriole-app-icon-small.svg" alt="" width="16" height="16">oriole</span></th><td role="cell"></td><td role="cell" class="tm-mb" data-total>1.2 GB</td></tr>
+                    <tr role="row"><th scope="row" role="rowheader"><span class="tm-name tm-name--oriole"><button type="button" class="tm-fold" aria-expanded="true" aria-controls="memory-parts" aria-label="The parts of oriole" data-demo="memory-fold" inert><svg aria-hidden="true"><use href="assets/icons.svg#chevron-down"/></svg></button><img src="assets/brand/oriole-app-icon-small.svg" alt="" width="16" height="16">oriole</span></th><td role="cell"></td><td role="cell" class="tm-mb" data-total>965 MB</td></tr>
                   </tbody>
                   <tbody role="rowgroup" id="memory-parts" data-with>
                   <tr class="tm-part"><th scope="row"><span class="tm-name"><img src="assets/brand/oriole-mark.svg" alt="" width="11" height="16">oriole itself</span></th><td></td><td class="tm-mb">142 MB</td></tr>
-                  <tr class="tm-part "><th scope="row"><span class="tm-name"><img src="assets/services/whatsapp.svg" alt="" width="16" height="16">WhatsApp</span></th><td>Awake</td><td class="tm-mb">800 MB</td></tr>
+                  <tr class="tm-part is-asleep"><th scope="row"><span class="tm-name"><img src="assets/services/whatsapp.svg" alt="" width="16" height="16">WhatsApp</span></th><td>Asleep</td><td class="tm-mb">200 MB</td></tr>
                   <tr class="tm-part is-asleep"><th scope="row"><span class="tm-name"><img src="assets/services/discord.svg" alt="" width="16" height="16">Discord</span></th><td>Asleep</td><td class="tm-mb">100 MB</td></tr>
-                  <tr class="tm-part is-unopened"><th scope="row"><span class="tm-name"><img src="assets/services/teams.svg" alt="" width="16" height="16">Microsoft Teams</span></th><td>Not opened</td><td class="tm-mb">0 MB</td></tr>
-                  <tr class="tm-part "><th scope="row"><span class="tm-name"><img src="assets/services/slack.svg" alt="" width="16" height="16">Slack</span></th><td>Awake</td><td class="tm-mb">130 MB</td></tr>
+                  <tr class="tm-part is-asleep"><th scope="row"><span class="tm-name"><img src="assets/services/teams.svg" alt="" width="16" height="16">Microsoft Teams</span></th><td>Asleep</td><td class="tm-mb">241 MB</td></tr>
+                  <tr class="tm-part is-asleep"><th scope="row"><span class="tm-name"><img src="assets/services/slack.svg" alt="" width="16" height="16">Slack</span></th><td>Asleep</td><td class="tm-mb">33 MB</td></tr>
+                  <tr class="tm-part is-asleep"><th scope="row"><span class="tm-name"><img src="assets/services/outlook.svg" alt="" width="16" height="16">Outlook (new)</span></th><td>Asleep</td><td class="tm-mb">250 MB</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -1083,13 +1087,13 @@
 
         <div class="memory-bars">
           <div>
-            <p class="bar-label"><b>Separate apps</b> · <span data-of="without">2.3 GB of 8 GB</span></p>
-            <p class="visually-hidden" data-parts="without">WhatsApp 800 MB, Discord 400 MB, Microsoft Teams 963 MB, Slack 130 MB.</p>
+            <p class="bar-label"><b>Separate apps</b> · <span data-of="without">3.3 GB of 8 GB</span></p>
+            <p class="visually-hidden" data-parts="without">WhatsApp 800 MB, Discord 400 MB, Microsoft Teams 963 MB, Slack 130 MB, Outlook (new) 1.0 GB.</p>
             <div class="bar needs-js" aria-hidden="true"><div class="bar-fill" data-bar="without"></div></div>
           </div>
           <div>
-            <p class="bar-label"><b>In oriole</b> · <span data-of="with">1.2 GB of 8 GB</span></p>
-            <p class="visually-hidden" data-parts="with">oriole itself 142 MB, WhatsApp 800 MB, Discord 100 MB, Slack 130 MB.</p>
+            <p class="bar-label"><b>In oriole</b> · <span data-of="with">965 MB of 8 GB</span></p>
+            <p class="visually-hidden" data-parts="with">oriole itself 142 MB; WhatsApp 200 MB, asleep; Discord 100 MB, asleep; Microsoft Teams 241 MB, asleep; Slack 33 MB, asleep; Outlook (new) 250 MB, asleep.</p>
             <div class="bar needs-js" aria-hidden="true"><div class="bar-fill" data-bar="with"></div></div>
           </div>
           <ul class="bar-key needs-js" aria-hidden="true" data-key></ul>
@@ -1102,9 +1106,11 @@
           <li><b>Never</b><p>asleep during a call. A service playing sound or using your microphone stays awake</p></li>
         </ul>
 
-        <div class="memory-notes">
-          <div data-reveal>
-            <h3>How we count</h3>
+        <details class="memory-notes" data-notes>
+          <summary><h3>How we count, and the sources</h3><span class="plus" aria-hidden="true"></span></summary>
+          <div class="memory-notes-room">
+          <div>
+            <h4>How we count</h4>
             <p class="memory-measured" data-measured-on hidden></p>
             <ol>
               <li>Each app's figure is a published measurement of its own Windows app, idle and signed in.<sup class="refs"><a href="#source-1" aria-label="Source 1">1</a> <a href="#source-2" aria-label="Source 2">2</a> <a href="#source-3" aria-label="Source 3">3</a> <a href="#source-4" aria-label="Source 4">4</a> <a href="#source-5" aria-label="Source 5">5</a></sup> Slack's is the low end of its own range, from 2017. Yours will differ with how many chats, servers and channels you have.</li>
@@ -1117,8 +1123,8 @@
               <li>Telegram Desktop is already a light native app, and Gmail and Google Classroom have no desktop app, so they aren't in this comparison.</li>
             </ol>
           </div>
-          <div data-reveal>
-            <h3>Sources</h3>
+          <div>
+            <h4>Sources</h4>
             <ol data-sources>
               <li id="source-1"><a href="https://www.windowslatest.com/2026/11/12/microsoft-wants-native-apps-on-windows-11-but-it-just-praised-whatsapps-web-wrapper-which-still-hits-1-5gb-of-ram-in-a-single-chat/" rel="noopener">Windows Latest, 12 Nov 2026: WhatsApp for Windows uses about 800 MB signed in and idle, and passes 1 GB with one chat open</a></li>
               <li id="source-2"><a href="https://www.tech2geek.net/discord-is-a-resource-hog-these-4-lightweight-clients-use-up-to-160x-less-ram/" rel="noopener">Tech2Geek, 28 Jan 2026: Discord uses about 400 MB idle after 20 minutes, and 1.08 GB on disk</a></li>
@@ -1133,14 +1139,15 @@
             <p>Discord is rebuilding its app in Rust, and an early build uses about 290&nbsp;MB.<sup class="refs"><a href="#source-9" aria-label="Source 9">9</a></sup> We'll update this when it ships.</p>
             <p>Figures last checked <span data-checked>14 December 2026</span>.</p>
             <div class="memory-check">
-              <h4>Check it yourself</h4>
+              <h5>Check it yourself</h5>
               <p>Open Task Manager with Ctrl+Shift+Esc and find oriole under Apps. Expand it to see its parts.</p>
               <p>Want per-service numbers? The source includes a script that measures them: <a href="https://github.com/rifatpriyo/oriole/blob/main/scripts/measure-memory.ps1">scripts/measure-memory.ps1</a>.</p>
             </div>
           </div>
-        </div>
+          </div>
+        </details>
       </div>
-      <p class="memory-dock" aria-hidden="true" data-dock><b>1.1 GB back</b> · 14% of 8 GB</p>
+      <p class="memory-dock" aria-hidden="true" data-dock><b>2.3 GB back</b> · 28% of 8 GB</p>
     </section>
 
     <section class="section" id="privacy" aria-labelledby="privacy-title">
@@ -1206,7 +1213,7 @@
           </details>
           <details>
             <summary>Is it lighter than the desktop apps?<span class="plus" aria-hidden="true"></span></summary>
-            <p>Honestly, an open service costs about what that website costs, which for WhatsApp, Microsoft Teams and the new Outlook is what their own apps cost too. The memory comes back from services that sleep and the ones you don't open. See <a href="#memory">the memory section</a>. On disk, oriole's installer is about 4 MB.</p>
+            <p>Honestly, an open service costs about what that website costs, which for WhatsApp, Microsoft Teams and the new Outlook is what their own apps cost too. The memory comes back from services that sleep and the ones you don't open. By published figures, swapping five desktop apps for oriole gives back about 2.3 GB while all five sleep. See <a href="#memory">the memory section</a>. On disk, oriole's installer is about 4 MB.</p>
           </details>
           <details>
             <summary>Will a sleeping service miss messages?<span class="plus" aria-hidden="true"></span></summary>

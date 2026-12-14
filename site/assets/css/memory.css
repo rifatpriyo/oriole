@@ -18,7 +18,10 @@
 .memory-big b { color: var(--ink); font-weight: inherit; white-space: nowrap; }
 /* "No memory back yet" is longer than any number. */
 .memory-big.is-none { color: var(--ink); font-size: clamp(2.5rem, 5vw, 3.5rem); letter-spacing: -0.03em; }
-.memory-line { margin-top: 16px; color: var(--ink-2); }
+/* Says what kind of number it is, in sight of the number. */
+.memory-tag { display: inline-block; margin-bottom: 14px; padding: 3px 12px; border: 1px solid var(--edge-strong); border-radius: 999px; color: var(--ink-2); font-size: 0.8125rem; line-height: 1.5; }
+.memory-basis { margin-top: 8px; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.5; }
+.memory-line { margin-top: 14px; color: var(--ink-2); }
 .memory-line b { color: var(--ink); font-weight: 600; }
 
 /* ---------------------------------------------------------- the switches */
@@ -218,9 +221,16 @@
 .refs { font-size: 0.75em; line-height: 0; }
 .refs a { padding: 4px 1px; color: inherit; }
 
-.memory-notes { display: grid; gap: 36px; margin-top: clamp(36px, 4vw, 52px); color: var(--ink-2); font-size: 0.9375rem; }
-.memory-notes > * { min-width: 0; }
-.memory-notes :is(h3, h4, b) { color: var(--ink); }
+.memory-notes { margin-top: 28px; border-block: 1px solid var(--edge); }
+.memory-notes summary { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 17px; list-style: none; cursor: pointer; }
+.memory-notes summary::-webkit-details-marker { display: none; }
+.memory-notes summary h3 { font-family: var(--font-text); font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+.memory-notes[open] .plus::after { transform: none; }
+.memory-notes[open] .memory-notes-room { animation: fade var(--theme) var(--ease-out); }
+.memory-notes h4 { font-size: 1.25rem; letter-spacing: -0.02em; line-height: 1.2; }
+.memory-notes-room { display: grid; gap: 36px; padding-block: 16px 32px; color: var(--ink-2); font-size: 0.9375rem; }
+.memory-notes-room > * { min-width: 0; }
+.memory-notes :is(h3, h4, h5, b) { color: var(--ink); }
 .memory-notes b { font-weight: 600; }
 .memory-notes ol { display: grid; gap: 10px; margin: 16px 0 0; padding-left: 1.6em; }
 .memory-notes li::marker { color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -230,11 +240,11 @@
 .memory-notes p { margin-top: 14px; }
 .memory-notes [data-sources] { font-size: 0.875rem; }
 .memory-check { margin-top: 28px; padding: 20px 24px 22px; border: 1px solid var(--edge); border-radius: var(--radius-card); background: var(--surface); }
-.memory-check h4 { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
+.memory-check h5 { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
 .memory-check p { margin-top: 8px; }
 .memory-check a { color: var(--ink); }
 @media (min-width: 1024px) {
-  .memory-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 6vw, 88px); }
+  .memory-notes-room { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 6vw, 88px); }
 }
 
 /* ------------------------------------------------- the result on a phone */
