@@ -23,7 +23,7 @@
   --ink-2: #b3aa9d;
   --ivory: #e4dcd0;
   --on-ivory: #1c1916;
-  /* Only for "new" and "unread". */
+  /* Only for "new" and "unread", and the heat in the drawn Task Manager. */
   --amber: #f5a524;
   --danger: #f2a693;
 

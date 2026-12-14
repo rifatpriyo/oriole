@@ -58,3 +58,27 @@ test('megabytes become gigabytes at 1000, as the sources count', () => {
 test('every figure has a source', () => {
   for (const app of data.apps) assert.ok(data.sources[app.source], app.id);
 });
+
+test('the figures written in the page are the ones the script works out', () => {
+  const { rows, itself, separate, inOriole, back } = compare(data, defaults);
+  const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const between = (from, to) => text(page.slice(page.indexOf(from), page.indexOf(to, page.indexOf(from))));
+  const without = between('<tbody data-without>', '</tbody>');
+  const inside = between('data-with>', '</tbody>');
+  const states = { awake: 'Awake', asleep: 'Asleep', unopened: 'Not opened' };
+  for (const row of rows) {
+    const { name } = data.apps.find((app) => app.id === row.id);
+    assert.ok(without.includes(`${name} ${formatMb(row.separate)}`), `${name} without oriole`);
+    assert.ok(inside.includes(`${name} ${states[row.state]} ${formatMb(row.inOriole)}`), `${name} in oriole`);
+  }
+  assert.ok(inside.includes(`oriole itself ${formatMb(itself)}`));
+  assert.ok(page.includes(`data-total>${formatMb(inOriole)}<`));
+  assert.ok(page.includes(`data-back>${formatMb(back)}<`));
+  assert.ok(page.includes(`data-of="without">${formatMb(separate)} of 8 GB<`));
+  assert.ok(page.includes(`data-of="with">${formatMb(inOriole)} of 8 GB<`));
+  assert.ok(page.includes(`data-share="without">${shareOf(separate, 8)}%<`));
+  assert.ok(page.includes(`data-share="with">${shareOf(inOriole, 8)}%<`));
+  Object.values(data.sources).forEach(({ label, url }, at) => {
+    assert.ok(page.includes(`<li id="source-${at + 1}"><a href="${url}" rel="noopener">${label}</a></li>`), label);
+  });
+});

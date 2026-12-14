@@ -87,5 +87,29 @@
         animation-name: settle-phone;
       }
     }
+
+    /* ------------------------------------------------------------- Part 3 */
+    /* The two Task Managers come up one after the other: before, then after. */
+    @keyframes tm-rise {
+      from { transform: translateY(20px) scale(0.98); }
+      to { transform: none; }
+    }
+    .tm-lift {
+      animation: tm-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 30%;
+    }
+    .tm-lift--later { animation-range: entry 20% cover 34%; }
+    /* The bars fill. Their segments, inside, change width by themselves. */
+    @keyframes bar-grow {
+      from { transform: scaleX(0); }
+      to { transform: none; }
+    }
+    .bar-fill {
+      transform-origin: 0 50%;
+      animation: bar-grow linear both;
+      animation-timeline: view();
+      animation-range: entry 30% cover 35%;
+    }
   }
 }
