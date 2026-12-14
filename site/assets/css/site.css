@@ -8,7 +8,7 @@
 
 html {
   background: var(--bg);
-  scroll-padding-top: calc(var(--nav-height) + 16px);
+  scroll-padding-top: var(--nav-height);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -100,7 +100,7 @@ html:not(.js) .needs-js { display: none; }
   font-weight: 600;
   text-decoration: none;
 }
-.skip-link:not(:focus) { transform: translateY(-80px); }
+.skip-link:not(:focus) { opacity: 0; pointer-events: none; }
 
 /* --------------------------------------------------------------- buttons */
 .button {
@@ -468,7 +468,10 @@ html:not(.js) .needs-js { display: none; }
   font-size: 0.8125rem;
   text-align: center;
 }
-@media (max-width: 1099.98px) {
+@media (min-width: 1200px) {
+  .service-row > .service-list li { width: 118px; }
+}
+@media (max-width: 1199.98px) {
   .service-row { justify-content: flex-start; }
 }
 @media (max-width: 639.98px) {
@@ -510,8 +513,10 @@ html:not(.js) .needs-js { display: none; }
 .download-app { display: flex; align-items: center; gap: 20px; }
 .download-app h3 { font-size: 1.625rem; }
 .download-app p { margin-top: 6px; }
+.download-app time { white-space: nowrap; }
 .download-get { display: grid; justify-items: center; gap: 12px; }
 .download-get .mono { overflow-wrap: anywhere; }
+.download-foot p { max-width: none; }
 .download-foot {
   display: flex;
   flex-wrap: wrap;

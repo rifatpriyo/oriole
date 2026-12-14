@@ -169,7 +169,44 @@
     <!-- Part 3 fills this section: questions and answers. -->
     <section id="faq"></section>
 
-    <!-- download -->
+    <section class="section" id="download" aria-labelledby="download-title">
+      <div class="page">
+        <h2 id="download-title" data-reveal>Ready when you are.</h2>
+        <div class="download-card" data-reveal>
+          <div class="download-main">
+            <div class="download-app">
+              <img src="assets/brand/oriole-app-icon.svg" alt="" width="64" height="64">
+              <div>
+                <h3>oriole for Windows</h3>
+                <p class="quiet">Version <span data-version>0.5.4</span> · released <time datetime="2026-12-14" data-release-date>14 Dec 2026</time> · <span data-size>4.1 MB</span></p>
+              </div>
+            </div>
+            <div class="download-get">
+              <a class="button" href="https://github.com/rifatpriyo/oriole/releases/latest" data-download>Download the installer</a>
+              <p class="mono quiet" data-file>oriole_0.5.4_x64-setup.exe</p>
+            </div>
+          </div>
+          <div class="download-foot">
+            <p class="quiet">Windows, 64-bit. Uses Microsoft Edge WebView2, which Windows 11 already has.</p>
+            <a href="https://github.com/rifatpriyo/oriole/releases">All releases and checksums</a>
+          </div>
+        </div>
+        <div class="answers" data-reveal>
+          <details>
+            <summary>Windows says it protected your PC<span class="plus" aria-hidden="true"></span></summary>
+            <p>oriole's installer has no code-signing certificate yet, so SmartScreen doesn't know it. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. Each release lists the installer's SHA-256 if you'd like to compare it first.</p>
+          </details>
+          <details>
+            <summary>Coming from Messaging?<span class="plus" aria-hidden="true"></span></summary>
+            <p>Messaging is oriole's old name. Install oriole and it offers to remove Messaging. Your sign-ins, settings, theme and downloads come with you the first time oriole opens.</p>
+          </details>
+          <details>
+            <summary>Already on 0.5.0 to 0.5.3?<span class="plus" aria-hidden="true"></span></summary>
+            <p>Open <strong>Settings → About → Check for updates</strong> once. From 0.5.4 on, oriole checks by itself every week.</p>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
