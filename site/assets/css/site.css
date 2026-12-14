@@ -510,7 +510,7 @@ html:not(.js) .needs-js { display: none; }
   text-align: center;
 }
 .service-list .fill-icon { width: 40px; height: 40px; }
-/* The two that aren't there until they are added. */
+/* The one that isn't there until it is added. */
 .service-extra { padding-left: 24px; border-left: 1px solid var(--edge); }
 .service-extra li { color: var(--ink-2); }
 .service-extra .fill-icon { opacity: 0.6; }
@@ -522,23 +522,23 @@ html:not(.js) .needs-js { display: none; }
   text-align: center;
 }
 @media (min-width: 1200px) {
-  .service-row > .service-list li { width: 118px; }
+  .service-row > .service-list li { width: 114px; }
 }
 /* Narrower tiles keep all nine on one line. */
 @media (max-width: 1199.98px) {
   .service-list { gap: 28px 4px; }
   .service-list li { width: 88px; }
 }
-/* Then the two that can be added go below, under a line. */
+/* Then the one that can be added goes below, under a line. */
 @media (max-width: 999.98px) {
   .service-row { display: block; }
-  .service-list { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .service-list { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .service-list li { width: auto; }
   .service-extra { margin-top: 28px; padding: 28px 0 0; border-top: 1px solid var(--edge); border-left: 0; }
-  .service-extra .service-list { grid-template-columns: repeat(2, 104px); justify-content: center; }
+  .service-extra .service-list { grid-template-columns: 104px; justify-content: center; }
 }
 @media (max-width: 639.98px) {
-  .service-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .service-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .service-row { --fill-time: 900ms; }
@@ -550,8 +550,8 @@ html:not(.js) .needs-js { display: none; }
   .service-row li:nth-child(5) .fill-copy { animation-delay: 160ms; }
   .service-row li:nth-child(6) .fill-copy { animation-delay: 200ms; }
   .service-row li:nth-child(7) .fill-copy { animation-delay: 240ms; }
-  .service-extra li:nth-child(1) .fill-copy { animation-delay: 280ms; }
-  .service-extra li:nth-child(2) .fill-copy { animation-delay: 320ms; }
+  .service-row li:nth-child(8) .fill-copy { animation-delay: 280ms; }
+  .service-extra li:nth-child(1) .fill-copy { animation-delay: 320ms; }
 }
 
 /* -------------------------------------------------------------- download */

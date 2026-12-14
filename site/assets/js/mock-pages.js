@@ -124,6 +124,16 @@ const PAGES = {
       ['Priya', 'Recipe, as promised', 'Less salt than it says, trust me', 'Sat'],
     ],
   }],
+  outlook: ['mail', mail, {
+    letters: [
+      ['Mateo', 'Trail map for Sunday', 'Two routes. The long one has the lake', '11:02', true],
+      ['Dental clinic', 'Your appointment', 'Tuesday at 15:30. Reply to change it', '08:40'],
+      ['Sofia', 'Slides, second version', 'Shorter, and the charts are bigger', 'Mon'],
+      ['Ayesha', 'Lunch next week?', 'Wednesday or Thursday both work', 'Mon'],
+      ['Chess club', 'New room', 'We meet upstairs from now on', 'Sun'],
+      ['Tom', 'Re: the ladder', 'Keep it until spring, no hurry', 'Fri'],
+    ],
+  }],
   telegram: ['chats', chats, {
     people: [
       ['Chen', 'The whole kitchen smells of it', '10:17'],

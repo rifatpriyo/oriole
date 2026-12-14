@@ -203,7 +203,7 @@
 /* Who oriole talks to: the services above it, and GitHub once a week. */
 .reach { display: grid; justify-items: center; max-width: 700px; margin: clamp(56px, 6vw, 88px) auto 0; text-align: center; }
 .reach-label { color: var(--ink-2); font-size: 0.9375rem; text-wrap: balance; }
-.reach-services { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; width: 100%; margin: 20px 0 12px; }
+.reach-services { display: grid; grid-template-columns: repeat(8, 1fr); justify-items: center; width: 100%; margin: 20px 0 12px; }
 .reach-services img { width: clamp(26px, 5.2vw, 36px); height: clamp(26px, 5.2vw, 36px); object-fit: contain; }
 /* Each line starts at oriole and ends under a service. */
 .reach-lines { display: block; width: 100%; fill: none; stroke: var(--edge-strong); stroke-linecap: round; stroke-width: 2; }
