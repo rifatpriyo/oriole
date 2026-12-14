@@ -404,6 +404,7 @@
     if (lock.phase !== 'open' || updates.popup) return;
     if (beforeUpdate?.isConnected) beforeUpdate.focus({ preventScroll: true });
     else if (visible) void invoke('focus_service', { serviceId: visible }).catch(() => {});
+    else if (selection.settingsOpen) rail?.focusSettings();
     beforeUpdate = null;
   }
 

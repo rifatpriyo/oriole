@@ -10,6 +10,8 @@
   import { dndUntil, type DndLength } from '$lib/dnd';
   import { dnd } from '$lib/dnd.svelte';
   import { SaveQueue } from '$lib/saveQueue';
+  import { lastCheckedLabel } from '$lib/updateLabels';
+  import { updates } from '$lib/updates.svelte';
   import { serviceIcon, type Addon, type ConfigurableServiceId, type Service } from '$lib/shell';
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
   import ChangePin from './ChangePin.svelte';
@@ -45,6 +47,9 @@
     services.filter((service): service is Extract<Service, { supportsPreferences: true }> => service.supportsPreferences),
   );
   let unconfigurable = $derived(services.filter((service) => !service.supportsPreferences).map((service) => service.name));
+
+  // Counted again each time Settings opens, because days may have passed.
+  let lastChecked = $derived(open ? lastCheckedLabel(updates.lastChecked, Date.now()) : '');
 
   onMount(() => {
     loadAlerts();
@@ -596,6 +601,7 @@
             <div>
               <p class="app-name">{APP_NAME}</p>
               {#if version}<p class="version">Version {version}</p>{/if}
+              <p class="version">{lastChecked}</p>
             </div>
           </div>
           <UpdateCheck />
@@ -750,7 +756,7 @@
     letter-spacing: -0.02em;
     line-height: 1.2;
   }
-  .about .version { margin: 0; font-variant-numeric: tabular-nums; }
+  .about .version, .about .version + .version { margin: 0; font-variant-numeric: tabular-nums; }
   .about p + p { margin-top: 4px; }
 
   /* Narrow windows: stack each service's switches under its name. */
