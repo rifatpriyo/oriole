@@ -8,16 +8,24 @@ const query = window.matchMedia('(prefers-reduced-motion: reduce)');
 /** Whether Windows' animation effects are off. Read when something is about to move. */
 export const reduced = () => query.matches;
 
-/** Runs `start` with the element, once it is within 200 px of the screen. */
+/**
+ * Runs `start` with the element, once it is within 200 px of the screen. The
+ * Tab key can get there before the page has finished scrolling, so focus
+ * starts it too.
+ */
 export function whenNear(selector, start) {
   const element = document.querySelector(selector);
   if (!element) return;
-  const observer = new IntersectionObserver((entries) => {
-    if (!entries.some((entry) => entry.isIntersecting)) return;
+  const begin = () => {
     observer.disconnect();
+    element.removeEventListener('focusin', begin);
     start(element);
+  };
+  const observer = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) begin();
   }, { rootMargin: '200px' });
   observer.observe(element);
+  element.addEventListener('focusin', begin);
 }
 
 const seen = new WeakMap();

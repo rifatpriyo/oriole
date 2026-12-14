@@ -174,7 +174,9 @@ html:not(.js) .needs-js { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .is-hopping { animation: hop var(--hop) var(--ease-out); }
-  html { scroll-behavior: smooth; }
+  /* For links. The Tab key jumps: held down, it starts more smooth scrolls than
+     the browser can keep in order, and focus could end up off screen. */
+  html:not(:has(:focus-visible)) { scroll-behavior: smooth; }
 }
 /* Sections fade in once. With scroll timelines, scroll.css does it instead. */
 @supports not (animation-timeline: view()) {

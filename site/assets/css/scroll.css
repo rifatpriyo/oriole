@@ -15,7 +15,8 @@
     [data-reveal] {
       animation: reveal linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 70%;
+      /* A tall figure is at rest a third of the way up too. */
+      animation-range: entry 0% entry min(70%, 30vh);
     }
     /* The keyboard can arrive before the scroll does. */
     [data-reveal]:focus-within { animation: none; }

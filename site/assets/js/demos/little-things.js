@@ -8,6 +8,7 @@ const SIDES = ['top', 'right', 'bottom', 'left'];
 
 export function setUpLittleThings() {
   const popup = document.querySelector('[data-popup]');
+  if (!popup) return;
   whenSeen(popup, () => popup.classList.add('is-open'), 0.3);
 
   const droplet = document.querySelector('[data-droplet]');

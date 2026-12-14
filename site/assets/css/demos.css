@@ -287,6 +287,12 @@
 .profile-draft input::placeholder { color: var(--muted-foreground); opacity: 1; }
 .profile-draft input:focus-visible { border-radius: 8px; outline-offset: -1px; }
 .profile-draft p { min-height: 20px; margin-top: 6px; color: var(--muted-foreground); font-size: 13px; }
+/* The accounts are the point, so they are never cut short. */
+@media (min-width: 960px) and (max-width: 1167.98px) {
+  .profiles { gap: 8px; padding: 10px; }
+  .profile-page { padding-inline: 9px; }
+  .profile-account { padding-inline: 7px; font-size: 11.5px; }
+}
 @media (max-width: 559.98px) {
   .profiles { grid-template-columns: minmax(0, 1fr); }
   .profiles > .profiles-line { border: 0; border-top: 1px dashed var(--selected-border); }
@@ -425,6 +431,10 @@
 
 /* ----------------------------------------------------- 12:10, downloads */
 .downloads-piece { display: flex; flex-direction: column; height: 572px; }
+/* Where the buttons go under the names (below), every row still fits. */
+@media (max-width: 519.98px), (min-width: 960px) and (max-width: 1167.98px) {
+  .downloads-piece { height: 752px; }
+}
 .toast {
   display: flex;
   align-items: center;
