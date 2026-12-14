@@ -974,3 +974,64 @@
 .win-app.win-dot::after { right: 4px; bottom: 4px; width: 11px; height: 11px; }
 .win-gap { width: clamp(16px, 14%, 80px); }
 .desk + .app-piece { margin-top: 16px; }
+
+/* ------------------------------------------- the update popup, as a picture */
+/* UpdateDialog.svelte, in the layout it takes in a low window. */
+.popup { border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: none; }
+.popup::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 24px;
+  left: 24px;
+  height: 1px;
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.popup-head { display: flex; align-items: center; gap: 14px; padding: 20px 20px 12px; }
+.popup-emblem {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: var(--primary);
+}
+.popup-mark { --mark-cut: var(--card); width: 32px; height: 48px; }
+.popup-sparkle { position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; }
+.popup-eyebrow { color: var(--primary); font-size: 12px; letter-spacing: 0.04em; }
+.popup-title { margin-top: 2px; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+.popup-versions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; color: var(--muted-foreground); font-size: 13px; font-variant-numeric: tabular-nums; }
+.popup-versions svg { width: 14px; height: 14px; }
+.popup-versions span { padding: 1px 8px; border-radius: 12px; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); font-weight: 500; }
+.popup-notes { padding: 4px 20px 14px; }
+.popup-notes > p { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 500; line-height: 20px; }
+.popup-notes > p span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
+.popup-notes > p svg { width: 12px; height: 12px; }
+.popup-notes ul { display: grid; gap: 6px; }
+.popup-notes li { position: relative; padding-left: 28px; line-height: 1.5; }
+.popup-notes li::before { content: ""; position: absolute; top: calc(0.75em - 2px); left: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--primary); }
+.popup-foot { padding: 12px 20px; border-top: 1px solid var(--border); }
+.popup-foot div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 500; }
+.popup-foot span { padding: 5px 10px; border-radius: 10px; line-height: 22px; white-space: nowrap; }
+.popup-main { flex: 1; background: var(--primary); color: var(--primary-foreground); text-align: center; }
+.popup-foot .popup-skip { padding-inline: 6px; color: var(--muted-foreground); font-size: 12px; }
+.popup-foot p { margin-top: 8px; color: var(--muted-foreground); font-size: 12px; text-align: center; }
+@container (max-width: 400px) {
+  .popup-foot .popup-skip { flex-basis: 100%; padding-block: 0; text-align: center; }
+}
+/* It opens once, when it comes into view. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .popup:not(.is-open) { opacity: 0; }
+  .popup.is-open { animation: card-in 280ms var(--ease-out) 40ms backwards; }
+  .is-open .popup-mark { animation: hop var(--hop) var(--ease-out) 240ms; }
+  .is-open .popup-sparkle { animation: twinkle 320ms var(--ease-out) 240ms backwards; }
+}
+@keyframes card-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+@keyframes twinkle {
+  from { opacity: 0; }
+  50% { opacity: 1; transform: rotate(12deg); }
+  to { transform: none; }
+}
