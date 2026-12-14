@@ -17,6 +17,8 @@
       animation-timeline: view();
       animation-range: entry 0% entry 70%;
     }
+    /* The keyboard can arrive before the scroll does. */
+    [data-reveal]:focus-within { animation: none; }
 
     /* ----------------------------------------------- hero: the wheel hint */
     @keyframes cue-turn {

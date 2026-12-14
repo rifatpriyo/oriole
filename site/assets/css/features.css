@@ -1,0 +1,141 @@
+/* The sections between the services and the download: a day with oriole, the
+   little things, themes and privacy. What is drawn inside their figures is in
+   demos.css. */
+
+.section-intro {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+/* ------------------------------------------------------ a day with oriole */
+.chapters {
+  position: relative;
+  display: grid;
+  gap: clamp(88px, 11vw, 160px);
+  width: min(var(--page), 100% - 2 * var(--gutter));
+  margin: clamp(64px, 8vw, 112px) auto 0;
+}
+.chapter {
+  display: grid;
+  gap: 40px;
+}
+.chapter h3 {
+  margin-top: 16px;
+  font-size: clamp(2rem, 3.1vw, 2.75rem);
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-2);
+}
+.kicker::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ivory);
+}
+.chapter-body { margin-top: 20px; color: var(--ink-2); }
+.facts { margin-top: 28px; font-size: 0.9375rem; }
+.facts li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 11px;
+  line-height: 1.4;
+}
+.facts li + li { border-top: 1px solid var(--edge); }
+.facts svg { flex: none; width: 16px; height: 16px; color: var(--ink-2); }
+
+@media (min-width: 960px) {
+  .chapter {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+    gap: clamp(40px, 5vw, 72px);
+  }
+  .chapter:nth-child(even of .chapter) { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+  .chapter:nth-child(even of .chapter) .chapter-figure { order: -1; }
+}
+
+/* The figure's frame, with the theme's name in its corner. */
+.chapter-figure {
+  min-width: 0;
+  padding: 56px clamp(12px, 2.3vw, 28px) clamp(16px, 2.3vw, 28px);
+}
+.shown-in {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  padding: 3px 10px;
+  border: 1px solid var(--edge-strong);
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+/* A figure's own line of help, and the small buttons that belong to the page
+   and not to the drawing. */
+.demo-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+  min-height: 28px;
+  margin-top: 14px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.demo-button {
+  min-height: 28px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--edge-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+  transition: text-decoration-color var(--fast) ease;
+}
+.demo-button[hidden] { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .demo-button:hover { text-decoration-color: currentColor; }
+}
+
+/* The time of the chapter in view. It stands in the margin, so it never covers
+   a word. */
+.clock-track { display: none; }
+@media (min-width: 1024px) {
+  .chapters { width: min(var(--page), 100% - 176px); }
+  .js .clock-track {
+    position: absolute;
+    top: 0;
+    right: calc(100% + 14px);
+    bottom: 0;
+    display: block;
+  }
+  .clock {
+    position: sticky;
+    top: calc(var(--nav-height) + 20px);
+    padding: 4px 10px;
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    background: var(--surface);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+}
+/* A short text that rolls when it changes. stage.js does the rolling. */
+.roll { display: inline-grid; justify-items: center; font-variant-numeric: tabular-nums; }
+.roll > * { grid-area: 1 / 1; white-space: nowrap; }
+
+.day-end { margin: clamp(88px, 11vw, 160px) auto 0; padding-inline: var(--gutter); text-align: center; }

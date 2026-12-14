@@ -4,10 +4,13 @@
    The window is 1040 x 660 of the app's pixels. 1em here is 16 of them, so
    2.5em is the app's 40 px title bar. The em follows the frame's width, and the
    whole window scales like an image while its text stays sharp. Text sizes are
-   set on the text itself, so every other em keeps its meaning. */
+   set on the text itself, so every other em keeps its meaning.
+
+   .app-window is a whole window. .app-piece is a part of one at its real size,
+   for the figures further down the page (demos.css). */
 
 /* ---------------------------------------------------------------- themes */
-.app-window[data-theme="oriole"] {
+[data-theme="oriole"] {
   color-scheme: dark;
   --background: #1c1916;
   --foreground: #ede7de;
@@ -21,8 +24,10 @@
   --primary: #e4dcd0;
   --primary-foreground: #1c1916;
   --border: #2b2622;
+  --input: #8e8478;
+  --destructive: #f2a693;
 }
-.app-window[data-theme="paper"] {
+[data-theme="paper"] {
   color-scheme: light;
   --background: #f7f3eb;
   --foreground: #29231e;
@@ -36,8 +41,10 @@
   --primary: #984327;
   --primary-foreground: #fffcf6;
   --border: #d9cec1;
+  --input: #817367;
+  --destructive: #a3261b;
 }
-.app-window[data-theme="lamplight"] {
+[data-theme="lamplight"] {
   color-scheme: dark;
   --background: #121110;
   --foreground: #ede8e1;
@@ -51,8 +58,10 @@
   --primary: #f2a33a;
   --primary-foreground: #1a1206;
   --border: #2a2724;
+  --input: #8a8378;
+  --destructive: #f0a493;
 }
-.app-window[data-theme="graphite"] {
+[data-theme="graphite"] {
   color-scheme: dark;
   --background: #181d1a;
   --foreground: #f0f3f0;
@@ -66,8 +75,10 @@
   --primary: #88dfbc;
   --primary-foreground: #143026;
   --border: #384039;
+  --input: #819087;
+  --destructive: #ffd0bd;
 }
-.app-window[data-theme="midnight"] {
+[data-theme="midnight"] {
   color-scheme: dark;
   --background: #0f1621;
   --foreground: #edf3fa;
@@ -81,6 +92,8 @@
   --primary: #89c1ff;
   --primary-foreground: #101b29;
   --border: #304052;
+  --input: #7c90a8;
+  --destructive: #ffb4a8;
 }
 
 /* ----------------------------------------------------- frame and window */
@@ -110,12 +123,12 @@
 .app-window[data-rail="top"] { grid-template: "title" 2.5em "rail" 4.5em "panel" minmax(0, 1fr) / minmax(0, 1fr); }
 .app-window[data-rail="bottom"] { grid-template: "title" 2.5em "panel" minmax(0, 1fr) "rail" 4.5em / minmax(0, 1fr); }
 /* The arrow cursor everywhere, as oriole has on Windows. */
-.app-window,
-.app-window * { cursor: default; }
-.app-window p { max-width: none; }
-.app-window button { padding: 0; border: 0; background: none; text-align: inherit; }
-.app-window [hidden] { display: none; }
-.app-window :focus-visible { outline-color: var(--primary); }
+:where(.app-window, .app-piece),
+:where(.app-window, .app-piece) * { cursor: default; }
+:where(.app-window, .app-piece) p { max-width: none; }
+:where(.app-window, .app-piece) button { padding: 0; border: 0; background: none; text-align: inherit; }
+:where(.app-window, .app-piece) [hidden] { display: none !important; }
+:where(.app-window, .app-piece) :focus-visible { outline-color: var(--primary); }
 
 /* Too small to shrink: show the rail and the left of the page at a readable
    size, and let the rest run off the edge of the screen. */
@@ -219,8 +232,8 @@
 .aw-tile:focus-visible,
 .aw-start-tile:focus-visible { border-radius: 0.75em; }
 .aw-tile .fill-icon { width: 1.75em; height: 1.75em; pointer-events: none; }
-.aw-tile > svg { width: 1.375em; height: 1.375em; }
-.app-window .aw-tile[aria-selected="true"] {
+.aw-tile > svg { width: 1.375em; height: 1.375em; stroke-width: 1.75; }
+.aw-tile[aria-selected="true"] {
   background: var(--selected);
   box-shadow: inset 0 0 0 1px var(--selected-border);
 }
@@ -268,6 +281,9 @@
   line-height: 1.636em;
   text-align: center;
 }
+
+/* Something new, without a number. */
+.aw-badge--dot { top: 0.182em; right: 0.182em; width: 0.909em; min-width: 0.909em; height: 0.909em; padding: 0; }
 
 /* ----------------------------------------------------------------- panel */
 .aw-panel {

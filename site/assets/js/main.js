@@ -1,4 +1,5 @@
 // The page's entry point. It wires the modules together and does nothing else.
+import { setUpChapterClock } from './demos/chapters.js';
 import { setUpAppWindows } from './mock-window.js';
 import { setUpNav } from './nav.js';
 import { setUpOtherSystem, setUpRelease } from './release.js';
@@ -13,5 +14,6 @@ setUpAppWindows();
 setUpReveal();
 setUpScrollCue();
 setUpServiceStrip();
+setUpChapterClock();
 setUpOtherSystem();
 setUpRelease();

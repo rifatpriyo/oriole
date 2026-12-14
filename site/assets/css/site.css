@@ -20,6 +20,8 @@ body {
 h1, h2, h3, p, ul, figure { margin: 0; }
 ul { padding: 0; list-style: none; }
 img, svg { display: block; }
+/* Lucide's lines: 2 at 16 px and below, 1.75 above, as in oriole. */
+svg { stroke-width: 2; }
 button { font: inherit; color: inherit; }
 
 h1, h2, h3 {
