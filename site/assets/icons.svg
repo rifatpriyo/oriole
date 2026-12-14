@@ -5,10 +5,11 @@
   <symbol id="settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
   <symbol id="coffee" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></symbol>
-  <!-- Windows' caption buttons, drawn so they look right on any system. -->
-  <symbol id="minimise" viewBox="0 0 10 10" fill="none" stroke="currentColor"><path d="M0 5.5h10"/></symbol>
-  <symbol id="maximise" viewBox="0 0 10 10" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="9" height="9" rx="1"/></symbol>
-  <symbol id="close" viewBox="0 0 10 10" fill="none" stroke="currentColor"><path d="m.4.4 9.2 9.2M9.6.4.4 9.6"/></symbol>
+  <!-- Windows' 10 px caption buttons, drawn so they look right on any system,
+       with 1 px of room so a scaled line is never cut off. -->
+  <symbol id="minimise" viewBox="-1 -1 12 12" fill="none" stroke="currentColor"><path d="M0 5.5h10"/></symbol>
+  <symbol id="maximise" viewBox="-1 -1 12 12" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="9" height="9" rx="1"/></symbol>
+  <symbol id="close" viewBox="-1 -1 12 12" fill="none" stroke="currentColor"><path d="m.4.4 9.2 9.2M9.6.4.4 9.6"/></symbol>
   <symbol id="github" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></symbol>
   <!-- The mark from docs/brand/oriole-mark.svg in the text colour. The wing and
        eye take the surface's colour, as OrioleMark.svelte lets it show through. -->

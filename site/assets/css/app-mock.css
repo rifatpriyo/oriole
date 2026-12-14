@@ -166,7 +166,7 @@
   width: 2.875em;
   transition: background-color var(--fast) ease, color var(--fast) ease;
 }
-.aw-caption svg { width: 0.625em; height: 0.625em; }
+.aw-caption svg { width: 0.75em; height: 0.75em; }
 .aw-caption--history svg { width: 1em; height: 1em; }
 .aw-controls-line {
   align-self: center;
