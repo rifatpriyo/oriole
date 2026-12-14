@@ -12,16 +12,16 @@
 .chapters {
   position: relative;
   display: grid;
-  gap: clamp(88px, 11vw, 160px);
+  gap: clamp(64px, 6.7vw, 96px);
   width: min(var(--page), 100% - 2 * var(--gutter));
-  margin: clamp(64px, 8vw, 112px) auto 0;
+  margin: clamp(44px, 5vw, 72px) auto 0;
 }
 .chapter {
   display: grid;
-  gap: 40px;
+  gap: 28px;
 }
 .chapter h3 {
-  margin-top: 16px;
+  margin-top: 14px;
   font-size: clamp(2rem, 3.1vw, 2.75rem);
   letter-spacing: -0.025em;
   line-height: 1.08;
@@ -40,17 +40,23 @@
   border-radius: 50%;
   background: var(--ivory);
 }
-.chapter-body { margin-top: 20px; color: var(--ink-2); }
-.facts { margin-top: 28px; font-size: 0.9375rem; }
+.chapter-body { margin-top: 18px; color: var(--ink-2); }
+.facts { margin-top: 22px; font-size: 0.9375rem; }
 .facts li {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-block: 11px;
+  padding-block: 10px;
   line-height: 1.4;
 }
 .facts li + li { border-top: 1px solid var(--edge); }
 .facts svg { flex: none; width: 16px; height: 16px; color: var(--ink-2); }
+/* On a phone a chapter's facts are chips that wrap. */
+@media (max-width: 639.98px) {
+  .chapter .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; font-size: 0.8125rem; }
+  .chapter .facts li { gap: 7px; padding: 5px 11px 5px 9px; border: 1px solid var(--edge); border-radius: 999px; }
+  .chapter .facts svg { width: 14px; height: 14px; }
+}
 
 @media (min-width: 960px) {
   .chapter {
@@ -62,15 +68,29 @@
   .chapter:nth-child(even of .chapter) .chapter-figure { order: -1; }
 }
 
-/* The figure's frame, with the theme's name in its corner. */
+/* The figure's frame, with the theme's name in its corner. The drawn pieces are
+   a little smaller than in the app, as a whole, so that a chapter fits on one
+   screen. stage.js allows for it where it measures. */
 .chapter-figure {
+  --drawn: 0.88;
   min-width: 0;
-  padding: 56px clamp(12px, 2.3vw, 28px) clamp(16px, 2.3vw, 28px);
+  padding: 50px clamp(12px, 1.7vw, 22px) clamp(14px, 1.7vw, 22px);
 }
+/* The two tallest. */
+[data-demo="startup"],
+[data-demo="downloads"] { --drawn: 0.84; }
+@media (max-width: 639.98px) {
+  [data-demo] { --drawn: 0.82; }
+  [data-demo="startup"] { --drawn: 0.78; }
+  [data-demo="downloads"],
+  [data-demo="lock"] { --drawn: 0.8; }
+}
+.chapter-figure :is(.app-piece, .desk, .win-taskbar) { zoom: var(--drawn); }
+.chapter-figure :is(.app-piece, .desk) :is(.app-piece, .win-taskbar) { zoom: 1; }
 .shown-in {
   position: absolute;
-  top: 16px;
-  left: 20px;
+  top: 12px;
+  left: 18px;
   padding: 3px 10px;
   border: 1px solid var(--edge-strong);
   border-radius: 999px;
@@ -111,6 +131,14 @@
   .demo-button:hover { text-decoration-color: currentColor; }
 }
 
+/* With room beside the theme's name, the help goes there and not below. */
+@media (min-width: 640px) and (max-width: 959.98px), (min-width: 1168px) {
+  .demo-foot:not(.demo-foot--below) { position: absolute; top: 11px; right: 24px; gap: 16px; margin: 0; }
+}
+@media (min-width: 380px) {
+  .chapter-figure .demo-choice { position: absolute; top: 8px; right: 14px; margin: 0; }
+}
+
 /* The time of the chapter in view. It stands in the margin, so it never covers
    a word. */
 .clock-track { display: none; }
@@ -138,24 +166,25 @@
 .roll { display: inline-grid; justify-items: center; font-variant-numeric: tabular-nums; }
 .roll > * { grid-area: 1 / 1; white-space: nowrap; }
 
-.day-end { margin: clamp(88px, 11vw, 160px) auto 0; padding-inline: var(--gutter); text-align: center; }
+.day-end { margin-top: 24px; }
 
 /* ------------------------------------------------------ the little things */
 /* It belongs to the day above, so the two share one gap. */
 .things-section { padding-top: 0; }
 .things-section h2 { text-align: center; }
-.things { display: grid; gap: 16px; margin-top: clamp(40px, 5vw, 64px); }
+/* Dense: a small one fills the place beside the wide one. */
+.things { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: clamp(28px, 3.4vw, 44px); }
 .thing {
   min-width: 0;
-  padding: 24px;
+  padding: 20px;
   border: 1px solid var(--edge);
   border-radius: var(--radius-card);
   background: var(--surface);
 }
 .thing-icon { display: grid; place-items: center; width: 20px; height: 20px; color: var(--ivory); }
 .thing-icon svg { display: block; width: 20px; height: 20px; stroke-width: 1.75; }
-.thing h3 { margin-top: 18px; font-family: var(--font-text); font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; line-height: 1.35; }
-.thing h3 + p { margin-top: 6px; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.5; text-wrap: pretty; }
+.thing h3 { margin-top: 14px; font-family: var(--font-text); font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; line-height: 1.35; }
+.thing h3 + p { margin-top: 5px; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.5; text-wrap: pretty; }
 /* The dot from the taskbar, with its charcoal outline. */
 .amber-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px #1c1916; }
 /* It fills from the bottom, as a service's icon does. Without scripts it is full. */
@@ -165,43 +194,61 @@
   .js .droplet-fill { clip-path: inset(100% 0 0 0); }
   .js .is-full .droplet-fill { clip-path: none; animation: fill-rise var(--fill) var(--ease-out); }
 }
-.thing--wide { display: grid; background: var(--bg-deep); align-items: center; gap: 24px; container-type: inline-size; }
+.thing--wide { display: grid; grid-column: span 2; background: var(--bg-deep); align-items: center; gap: 24px; container-type: inline-size; }
 .thing--wide h3 { font-family: var(--font-display); font-size: 1.5rem; letter-spacing: -0.02em; line-height: 1.15; }
 .thing--wide h3 + p { margin-top: 10px; }
 
-@media (min-width: 640px) {
-  .things { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .thing--wide { grid-column: span 2; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+@media (max-width: 639.98px) {
+  /* Two to a row, with only the title and the line. */
+  .things { gap: 8px; }
+  .thing { padding: 14px; }
+  .thing:not(.thing--wide) .thing-icon { display: none; }
+  .thing h3 { font-size: 0.9375rem; line-height: 1.3; }
+  .thing:not(.thing--wide) h3 { margin-top: 0; }
+  .thing h3 + p { font-size: 0.8125rem; line-height: 1.45; }
+  .thing--wide { gap: 16px; }
+  .thing--wide h3 { font-size: 1.25rem; }
+  .thing--wide .popup { zoom: 0.85; }
 }
-@media (min-width: 640px) and (max-width: 1023.98px) {
-  /* Eleven small ones leave a gap at the end of two columns. */
-  .things { grid-auto-flow: dense; }
+@media (max-width: 1023.98px) {
   .thing:last-child { grid-column: span 2; }
+}
+@media (min-width: 640px) {
+  .things { gap: 14px; }
+  .thing--wide { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
 }
 @media (min-width: 1024px) {
   .things { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .thing--wide { grid-row: span 2; }
 }
+@media (min-width: 1280px) {
+  .things { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .thing:last-child { grid-column: span 2; }
+  .thing--wide .popup { zoom: 0.88; }
+}
 
 /* ---------------------------------------------------------------- themes */
-.themes { display: grid; gap: 28px; margin-top: clamp(64px, 7vw, 96px); }
+.themes { display: grid; gap: 24px; margin-top: clamp(36px, 4vw, 56px); }
 .themes-side,
 .themes-stage { min-width: 0; }
 .themes-room { position: relative; }
-.themes-line { min-height: 3em; margin-top: 14px; color: var(--ink-2); font-size: 0.875rem; line-height: 1.5; }
-.themes-note { max-width: none; color: var(--ink-2); font-size: 0.9375rem; text-align: center; }
+/* As tall as the settings beside it. */
+@media (min-width: 1280px) {
+  .themes-stage .app-frame .app-window { height: 37.7em; }
+}
+.themes-line { min-height: 1.5em; margin-top: 14px; color: var(--ink-2); font-size: 0.875rem; line-height: 1.5; }
+.themes-note { margin-top: 6px; color: var(--ink-2); font-size: 0.875rem; line-height: 1.5; }
 /* The window comes first where there is no room beside it. */
 @media (max-width: 1023.98px) {
   .themes-stage { order: -1; padding-top: 28px; }
 }
 @media (min-width: 1024px) {
-  .themes { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(28px, 3.5vw, 48px); }
-  .themes-note { grid-column: 1 / -1; margin-top: 20px; }
+  .themes { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: clamp(28px, 3.5vw, 48px); }
 }
 
 /* --------------------------------------------------------------- privacy */
 /* Who oriole talks to: the services above it, and GitHub once a week. */
-.reach { display: grid; justify-items: center; max-width: 700px; margin: clamp(56px, 6vw, 88px) auto 0; text-align: center; }
+.reach { display: grid; justify-items: center; max-width: 700px; margin-inline: auto; text-align: center; }
 .reach-label { color: var(--ink-2); font-size: 0.9375rem; text-wrap: balance; }
 .reach-services { display: grid; grid-template-columns: repeat(8, 1fr); justify-items: center; width: 100%; margin: 20px 0 12px; }
 .reach-services img { width: clamp(26px, 5.2vw, 36px); height: clamp(26px, 5.2vw, 36px); object-fit: contain; }
@@ -211,7 +258,7 @@
 /* The icon is as dark as the page, so it gets an edge. */
 .reach > img { margin-top: 10px; border-radius: 18px; box-shadow: 0 0 0 1px var(--edge-strong); }
 .reach-github { width: 28px; height: 28px; margin-bottom: 14px; color: var(--ink); }
-.reach figcaption { margin-top: 32px; font-size: 1.0625rem; font-weight: 600; }
+.reach figcaption { margin-top: 24px; font-size: 1.0625rem; font-weight: 600; }
 @media (max-width: 639.98px) {
   .reach-lines:not(.reach-lines--thin) { stroke-width: 3; }
 }
@@ -219,11 +266,16 @@
   .js .reach path { stroke-dasharray: 1 1.1; stroke-dashoffset: 1.05; }
   .js .reach.is-drawn path { stroke-dashoffset: 0; transition: stroke-dashoffset 600ms var(--ease-out); }
 }
-.promises { display: grid; gap: 56px; margin-top: clamp(72px, 8vw, 112px); }
+.privacy-room { display: grid; gap: 48px; margin-top: clamp(36px, 4vw, 56px); }
+.promises { display: grid; gap: 36px; }
 .promises h3 { font-size: 1.5rem; letter-spacing: -0.02em; }
 .promises .facts { margin-top: 12px; }
-.promises .facts li { align-items: flex-start; padding-block: 14px; line-height: 1.5; text-wrap: pretty; }
+.promises .facts li { align-items: flex-start; padding-block: 10px; line-height: 1.5; text-wrap: pretty; }
 .promises .facts svg { margin-top: 4px; }
-@media (min-width: 768px) {
-  .promises { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 88px); }
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .promises { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+}
+@media (min-width: 1024px) {
+  /* The drawing on the left, the two lists on the right. */
+  .privacy-room { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(48px, 6vw, 88px); }
 }

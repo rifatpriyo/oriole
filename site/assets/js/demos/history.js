@@ -1,6 +1,6 @@
 // 16:30. The notification history: filters, dismissing, Clear all and the keys,
 // with the movements of HistoryPanel.svelte.
-import { arrive, dismissRow, EASE_IN_OUT, EASE_OUT, pause, play, reduced, roll, whenNear } from './stage.js';
+import { arrive, dismissRow, EASE_IN_OUT, EASE_OUT, pause, play, reduced, roll, scaleOf, whenNear } from './stage.js';
 
 const LEAVE = 180;
 const LEAVE_STEP = 20;
@@ -73,7 +73,7 @@ export function setUpHistory() {
       // The tint slides from the old pill to the new one.
       if (before.width && to.width) {
         play(mark, [
-          { transform: `translateX(${before.left - to.left}px) scaleX(${before.width / to.width})`, transformOrigin: '0 50%' },
+          { transform: `translateX(${(before.left - to.left) / scaleOf(piece)}px) scaleX(${before.width / to.width})`, transformOrigin: '0 50%' },
           { transform: 'none', transformOrigin: '0 50%' },
         ], 220, EASE_IN_OUT);
       }

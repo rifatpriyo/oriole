@@ -1,7 +1,7 @@
 // 10:40. oriole's find bar over a chat. The bar takes its height from the page,
 // and the search is real. The marks imitate the browser engine's own.
 import { countText, findMatches, step } from './find-match.js';
-import { arrive, play, roll, whenNear } from './stage.js';
+import { arrive, play, roll, scaleOf, whenNear } from './stage.js';
 
 export function setUpFind() {
   whenNear('[data-demo="find"]', (demo) => {
@@ -43,7 +43,7 @@ export function setUpFind() {
       // Only the chat scrolls to it, never the website.
       const at = current.getBoundingClientRect();
       const box = page.getBoundingClientRect();
-      if (at.top < box.top + 40 || at.bottom > box.bottom - 40) page.scrollTop += at.top - box.top - box.height / 2;
+      if (at.top < box.top + 40 || at.bottom > box.bottom - 40) page.scrollTop += (at.top - box.top - box.height / 2) / scaleOf(page);
     }
 
     function tell() {
