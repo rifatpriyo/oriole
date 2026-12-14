@@ -1,0 +1,293 @@
+/* What is drawn inside the figures: parts of oriole at their real size, and the
+   parts of Windows around it. Sizes, colours and motion are copied from the
+   components in src/lib/components. Colours are the theme scopes in
+   app-mock.css, so any piece can take any data-theme. */
+
+/* ---------------------------------------------------------- shared pieces */
+.app-piece {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--background);
+  box-shadow: 0 0 0 1px var(--border);
+  color: var(--foreground);
+  font: 14px / 1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  text-align: left;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The shell's parts count 16 px to the em (app-mock.css). */
+.app-piece > .aw-rail,
+.app-piece > .aw-title { font-size: 16px; }
+.app-piece p { text-wrap: pretty; }
+
+.ap-title {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.ap-heading { font-size: 16px; font-weight: 600; line-height: 1.2; }
+.ap-help { margin-top: 2px; color: var(--muted-foreground); font-size: 13px; }
+.ap-label { display: block; font-weight: 500; }
+.ap-group {
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+/* Buttons: ui/button. */
+.app-piece .ap-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color var(--fast) ease, scale var(--fast) var(--ease-out);
+}
+.app-piece .ap-button--main { background: var(--primary); color: var(--primary-foreground); }
+.app-piece .ap-button--soft { background: var(--accent); }
+.app-piece .ap-button--small { height: 24px; padding: 0 8px; border-radius: 8px; font-size: 12px; }
+.app-piece .ap-button--icon { width: 32px; padding: 0; }
+.ap-button:disabled { opacity: 0.5; }
+.ap-button svg { width: 16px; height: 16px; }
+.ap-button:not(:disabled):active { scale: 0.97; }
+.ap-button:focus-visible { border-radius: 10px; }
+
+/* ui/switch: 36 x 20 with a 14 px thumb. */
+.app-piece .ap-switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border: 1px solid var(--input);
+  border-radius: 999px;
+  background: var(--muted);
+  transition: background-color var(--base) ease, border-color var(--base) ease;
+}
+.ap-switch::before { content: ""; position: absolute; inset: -9px -13px; }
+.ap-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  transition: transform var(--base) var(--ease-out), background-color var(--base) ease;
+}
+.app-piece .ap-switch[aria-checked="true"] { border-color: var(--primary); background: var(--primary); }
+.ap-switch[aria-checked="true"]::after { background: var(--primary-foreground); transform: translateX(16px); }
+.ap-switch:focus-visible { border-radius: 999px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .app-piece .ap-button--main:hover { background: color-mix(in srgb, var(--primary) 80%, transparent); }
+  .app-piece .ap-button--soft:hover { background: color-mix(in srgb, var(--accent), var(--foreground) 5%); }
+  .app-piece .ap-button--ghost:hover { background: var(--muted); }
+  .app-piece .ap-switch:not([aria-checked="true"]):hover { border-color: var(--muted-foreground); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-button:not(:disabled):active { scale: none; }
+}
+
+/* Menus that stage.js opens: oriole's own, and one that Windows draws. */
+.menu {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  min-width: 192px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  color: var(--foreground);
+  translate: var(--x, 0) var(--y, 0);
+}
+.app-piece .menu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.menu-item svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--muted-foreground); }
+.menu-item small { display: block; color: var(--muted-foreground); font-size: 12px; line-height: 16px; }
+.menu-item:disabled { opacity: 0.5; }
+.app-piece .menu-item:focus-visible { outline: none; background: var(--accent); }
+.menu-line { height: 1px; margin: 4px; background: var(--border); }
+@media (hover: hover) and (pointer: fine) {
+  .app-piece .menu-item:not(:disabled, [aria-disabled]):hover { background: var(--accent); }
+}
+.menu--oriole.is-open { transform-origin: 100% 0; animation: menu-in var(--base) var(--ease-out); }
+@keyframes menu-in { from { opacity: 0; transform: scale(0.95); } }
+@media (prefers-reduced-motion: reduce) {
+  .menu--oriole.is-open { animation-name: fade; }
+}
+
+/* A row on its way out: stage.js closes its height. */
+.is-closing { overflow: hidden; }
+/* The old colours, leaving over the new ones. */
+.is-fading { position: absolute; z-index: 4; top: 0; left: 0; pointer-events: none; }
+
+/* A grey line where a page would have words. */
+.sketch { display: grid; gap: 10px; }
+.sketch span { height: 8px; border-radius: 4px; background: var(--accent); }
+.sketch span:nth-child(3n + 2) { width: 88%; }
+.sketch span:last-child { width: 56%; }
+
+/* --------------------------------------------------- the parts of Windows */
+/* Windows 11's own dark look, whatever theme oriole is in. */
+.win-taskbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 48px;
+  padding-inline: 12px;
+  border-radius: 0 0 10px;
+  background: #1c1c1c;
+  color: #fff;
+  font: 12px / 16px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  /* Only its right end is drawn. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 35%);
+  mask-image: linear-gradient(to right, transparent, #000 35%);
+}
+.win-taskbar svg { width: 16px; height: 16px; margin-inline: 4px; stroke-width: 1.5; }
+.win-tray { position: relative; padding: 6px; }
+.win-tray img { width: 18px; height: 18px; }
+/* The unread dot: amber with a charcoal outline, the same in every theme. */
+.win-dot::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid #1c1916;
+  border-radius: 50%;
+  background: #f5a524;
+}
+.win-time { margin-left: 6px; text-align: right; }
+
+/* ---------------------------------------------- 08:30, startup and tray */
+.settings-piece { padding: 22px clamp(14px, 4%, 24px) 24px; }
+.settings-piece .ap-heading:not(:first-child) { margin-top: 24px; }
+.ap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 10px 16px;
+}
+.ap-row + .ap-row,
+.ap-service + .ap-service { border-top: 1px solid var(--border); }
+.ap-service {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 16px;
+}
+.ap-service > :last-child { justify-self: center; }
+.ap-service--head {
+  min-height: 36px;
+  border-radius: 11px 11px 0 0;
+  background: var(--accent);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ap-service-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ap-service-name img { flex: none; width: 20px; height: 20px; }
+.settings-piece + .win-taskbar { margin-top: 12px; }
+
+/* ------------------------------------------------- 09:15, two profiles */
+.demo-choice {
+  display: inline-flex;
+  gap: 2px;
+  margin-bottom: 14px;
+  padding: 3px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--bg);
+}
+.demo-choice button {
+  min-height: 30px;
+  padding: 2px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  transition: background-color var(--fast) ease, color var(--fast) ease;
+}
+.demo-choice button:focus-visible { border-radius: 999px; }
+.demo-choice [aria-checked="true"] { border-color: var(--edge-strong); background: var(--surface-2); color: var(--ink); }
+.profiles { display: grid; grid-template-columns: 1fr 1px 1fr; gap: 12px; padding: 14px; background: var(--rail); }
+.profiles > .profiles-line { border-left: 1px dashed var(--selected-border); }
+.profile { display: grid; grid-template-rows: 1fr auto; gap: 12px; min-width: 0; }
+.profile-page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  transition: border-color var(--fast) ease, background-color var(--fast) ease;
+}
+.profile.is-selected .profile-page { border-color: var(--primary); background: var(--card); box-shadow: inset 0 0 0 1px var(--primary); }
+.profile-name { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.profile-name img { width: 24px; height: 24px; }
+.profile-account {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 10px 0 14px;
+  padding: 2px 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-item { padding-block: 10px; border-top: 1px solid var(--border); }
+.profile-item b { display: block; font-weight: 600; }
+.profile-item span { display: block; color: var(--muted-foreground); font-size: 13px; }
+.profile-note { color: var(--muted-foreground); font-family: var(--font-mono); font-size: 12px; text-align: center; }
+.profile-draft { margin-top: auto; }
+.app-piece input { cursor: text; user-select: text; -webkit-user-select: text; }
+.profile-draft input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+.profile-draft input::placeholder { color: var(--muted-foreground); opacity: 1; }
+.profile-draft input:focus-visible { border-radius: 8px; outline-offset: -1px; }
+.profile-draft p { min-height: 20px; margin-top: 6px; color: var(--muted-foreground); font-size: 13px; }
+@media (max-width: 559.98px) {
+  .profiles { grid-template-columns: minmax(0, 1fr); }
+  .profiles > .profiles-line { border: 0; border-top: 1px dashed var(--selected-border); }
+}

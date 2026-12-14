@@ -184,7 +184,54 @@
           </div>
           <figure class="bubble chapter-figure" data-reveal>
             <p class="shown-in mono">Shown in Paper</p>
-            <!-- figure: morning -->
+            <p class="visually-hidden">oriole's startup settings above the corner of a Windows taskbar at 08:30. Close to system tray is on. oriole's tray icon has an amber dot, because something is unread.</p>
+            <div data-demo="startup" inert>
+              <div class="app-piece settings-piece" data-theme="paper">
+                <p class="ap-heading">Windows startup and tray</p>
+                <p class="ap-help">Choose what happens when you close the window or sign in to Windows.</p>
+                <div class="ap-group">
+                  <div class="ap-row">
+                    <div>
+                      <label class="ap-label" for="demo-close">Close to system tray</label>
+                      <p class="ap-help" id="demo-close-help">oriole keeps running in the tray when you close the window.</p>
+                    </div>
+                    <button class="ap-switch" type="button" role="switch" aria-checked="true" id="demo-close" aria-describedby="demo-close-help"></button>
+                  </div>
+                  <div class="ap-row">
+                    <div>
+                      <label class="ap-label" for="demo-start">Start in the tray when I sign in to Windows</label>
+                      <p class="ap-help" id="demo-start-help">Opens quietly at sign-in and loads the services you choose below.</p>
+                    </div>
+                    <button class="ap-switch" type="button" role="switch" aria-checked="false" id="demo-start" aria-describedby="demo-start-help" data-start></button>
+                  </div>
+                </div>
+                <p class="ap-heading">Services</p>
+                <p class="ap-help">Selected services load when oriole starts at Windows sign-in.</p>
+                <div class="ap-group">
+                  <div class="ap-service ap-service--head" aria-hidden="true"><span>Service</span><span>Load at sign-in</span></div>
+                  <div class="ap-service">
+                    <span class="ap-service-name"><img src="assets/services/discord.svg" alt="" draggable="false">Discord</span>
+                    <button class="ap-switch" type="button" role="switch" aria-checked="false" aria-label="Discord, Load at sign-in"></button>
+                  </div>
+                  <div class="ap-service">
+                    <span class="ap-service-name"><img src="assets/services/whatsapp.svg" alt="" draggable="false">WhatsApp</span>
+                    <button class="ap-switch" type="button" role="switch" aria-checked="true" aria-label="WhatsApp, Load at sign-in"></button>
+                  </div>
+                  <div class="ap-service">
+                    <span class="ap-service-name"><img src="assets/services/gmail.svg" alt="" draggable="false">Gmail</span>
+                    <button class="ap-switch" type="button" role="switch" aria-checked="true" aria-label="Gmail, Load at sign-in"></button>
+                  </div>
+                </div>
+              </div>
+              <div class="win-taskbar" aria-hidden="true">
+                <svg><use href="assets/icons.svg#chevron-up"/></svg>
+                <span class="win-tray win-dot" data-tray><img src="assets/brand/oriole-app-icon-small.svg" alt=""></span>
+                <svg><use href="assets/icons.svg#wifi"/></svg>
+                <svg><use href="assets/icons.svg#volume-2"/></svg>
+                <svg><use href="assets/icons.svg#battery-full"/></svg>
+                <p class="win-time">08:30<br>14/12/2026</p>
+              </div>
+            </div>
           </figure>
         </article>
 
@@ -201,7 +248,40 @@
           </div>
           <figure class="bubble chapter-figure" data-reveal>
             <p class="shown-in mono">Shown in oriole</p>
-            <!-- figure: classes -->
+            <p class="visually-hidden">Google Classroom and Gmail side by side in oriole. Classroom is signed in as ayesha@school.example and Gmail as ayesha.k@example.com, each in its own profile.</p>
+            <div data-demo="profiles" inert>
+              <div class="demo-choice" role="radiogroup" aria-label="Open service">
+                <button type="button" role="radio" aria-checked="true" data-value="classroom">Classroom</button>
+                <button type="button" role="radio" aria-checked="false" data-value="gmail">Gmail</button>
+              </div>
+              <div class="app-piece profiles" data-theme="oriole">
+                <div class="profile is-selected" data-profile="classroom">
+                  <div class="profile-page">
+                    <p class="profile-name"><img src="assets/services/classroom.svg" alt="" draggable="false">Google Classroom</p>
+                    <p class="profile-account">ayesha@school.example</p>
+                    <p class="profile-item"><b>Lab report 3 due Friday 23:59</b><span>Physics</span></p>
+                    <p class="profile-item"><b>New material: Week 7 slides</b><span>Design history</span></p>
+                    <p class="profile-item"><b>Room change on Tuesday</b><span>Design history</span></p>
+                  </div>
+                  <p class="profile-note">Its own profile</p>
+                </div>
+                <div class="profiles-line"></div>
+                <div class="profile" data-profile="gmail">
+                  <div class="profile-page">
+                    <p class="profile-name"><img src="assets/services/gmail.svg" alt="" draggable="false">Gmail</p>
+                    <p class="profile-account">ayesha.k@example.com</p>
+                    <p class="profile-item"><b>Tom</b><span>Garden photos</span></p>
+                    <p class="profile-item"><b>Lina</b><span>Train times for Saturday</span></p>
+                    <p class="profile-item"><b>City library</b><span>Your book is ready</span></p>
+                    <div class="profile-draft">
+                      <input type="text" maxlength="80" autocomplete="off" aria-label="Reply to Tom" placeholder="Write a reply" value="Hi Tom, ">
+                      <p role="status" data-kept></p>
+                    </div>
+                  </div>
+                  <p class="profile-note">Its own profile</p>
+                </div>
+              </div>
+            </div>
           </figure>
         </article>
 
