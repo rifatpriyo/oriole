@@ -131,6 +131,8 @@ pub fn run(app: &AppHandle) -> bool {
     else {
         return false;
     };
+    #[cfg(target_os = "macos")]
+    crate::profile::macos::tidy_stores(app, &local_data);
     let mut pending: Pending = settings::read(&marker);
     if pending == Pending::default() {
         return false;
@@ -196,6 +198,8 @@ pub fn sign_out(app: &AppHandle, account: ServiceAccount) {
     std::thread::spawn(move || {
         for _ in 0..ROUNDS {
             if try_finish(&app, &local_data, &name) {
+                #[cfg(target_os = "macos")]
+                crate::profile::macos::tidy_stores(&app, &local_data);
                 return;
             }
             std::thread::sleep(RETRY);

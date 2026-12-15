@@ -86,7 +86,13 @@ fn app_in_front(app: &AppHandle) -> bool {
         unsafe { GetWindowThreadProcessId(GetForegroundWindow(), &mut process) };
         process == std::process::id() || window_active(app)
     }
-    #[cfg(not(windows))]
+    // False once the person is in another app, whichever window they left.
+    #[cfg(target_os = "macos")]
+    return objc2::MainThreadMarker::new().map_or_else(
+        || window_active(app),
+        |mtm| objc2_app_kit::NSApplication::sharedApplication(mtm).isActive(),
+    );
+    #[cfg(not(any(windows, target_os = "macos")))]
     window_active(app)
 }
 
@@ -182,7 +188,32 @@ pub fn watch(app: &AppHandle) {
     }
 }
 
-#[cfg(not(windows))]
+/// Follow oriole coming to the front and leaving it. The main window says
+/// nothing when the person goes from a popup to another app.
+#[cfg(target_os = "macos")]
+pub fn watch(app: &AppHandle) {
+    use objc2_app_kit::{
+        NSApplicationDidBecomeActiveNotification, NSApplicationDidResignActiveNotification,
+    };
+    use objc2_foundation::NSNotificationCenter;
+
+    let center = NSNotificationCenter::defaultCenter();
+    for name in unsafe {
+        [
+            NSApplicationDidBecomeActiveNotification,
+            NSApplicationDidResignActiveNotification,
+        ]
+    } {
+        let app = app.clone();
+        let changed = block2::RcBlock::new(move |_| sync_all(&app));
+        let observer =
+            unsafe { center.addObserverForName_object_queue_usingBlock(Some(name), None, None, &changed) };
+        // It stays until the process exits.
+        std::mem::forget(observer);
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn watch(_app: &AppHandle) {}
 
 #[cfg(test)]

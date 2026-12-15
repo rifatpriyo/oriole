@@ -341,6 +341,14 @@ pub fn clear_on_source_change(webview: &Webview, service: ServiceAccount) {
     });
 }
 
+#[cfg(target_os = "macos")]
+pub fn clear_on_source_change(webview: &Webview, service: ServiceAccount) {
+    let app = webview.app_handle().clone();
+    crate::links::macos::on_address_change(webview, move || {
+        update(&app, move |counts| counts.clear(service));
+    });
+}
+
 /// Every change to the unread state goes through here, on the main thread, so
 /// the rail, the taskbar and the tray agree.
 fn update(app: &AppHandle, change: impl FnOnce(&mut Counts) -> Option<Update> + Send + 'static) {
