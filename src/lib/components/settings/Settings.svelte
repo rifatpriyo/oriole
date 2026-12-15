@@ -10,11 +10,13 @@
   import { dndUntil } from '$lib/dnd';
   import { dnd } from '$lib/dnd.svelte';
   import { SaveQueue } from '$lib/saveQueue';
+  import { LOCK_KEYS } from '$lib/shortcuts';
   import { lastCheckedLabel } from '$lib/updateLabels';
   import { updates } from '$lib/updates.svelte';
   import { serviceIcon, type Addon, type ConfigurableServiceId, type Service } from '$lib/shell';
   import DndControls from '$lib/components/dnd/DndControls.svelte';
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
+  import Keycaps from '$lib/components/shell/Keycaps.svelte';
   import Accounts from './Accounts.svelte';
   import ChangePin from './ChangePin.svelte';
   import MoreServices from './MoreServices.svelte';
@@ -442,10 +444,10 @@
           {/if}
           <div class="row">
             <div class="text">
-              <span class="label">Lock now</span>
+              <span class="label keyed">Lock now <Keycaps keys={LOCK_KEYS} /></span>
               <p>Hides every service until you enter your PIN.</p>
             </div>
-            <Button variant="secondary" size="sm" onclick={lockNow}>Lock now</Button>
+            <Button variant="secondary" size="sm" aria-keyshortcuts="Control+Shift+L" onclick={lockNow}>Lock now</Button>
           </div>
           <div class="row choices-row">
             <div class="text">
@@ -687,6 +689,7 @@
   .text { min-width: 0; }
   .text :global(label), .label { font-size: var(--text-body); font-weight: 500; }
   .row > .label { margin: 0; }
+  .keyed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   /* A question with its answers listed under it. */
   .choices-row { flex-direction: column; align-items: stretch; gap: 10px; }
   .choices-row :global(.choices) {

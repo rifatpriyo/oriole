@@ -23,6 +23,10 @@ pub enum Popup {
     Update,
     /// The Do not disturb dial.
     Dnd,
+    /// The command palette.
+    Palette,
+    /// The bug report and support card.
+    Support,
 }
 
 #[derive(Default)]
@@ -34,6 +38,8 @@ pub struct Activation {
     pub overlay: Option<Overlay>,
     update_open: bool,
     dnd_open: bool,
+    palette_open: bool,
+    support_open: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -70,15 +76,24 @@ impl Activation {
         self.uncovered().filter(|_| !self.popup_open())
     }
 
-    /// Whether a popup lies over the content area.
+    /// Whether a popup lies over the content area. The shell shows one at a time.
+    /// When one takes another's place, both count until the first has gone, so
+    /// the page doesn't come back in between.
     pub fn popup_open(&self) -> bool {
-        self.update_open || self.dnd_open
+        self.update_open || self.dnd_open || self.card_open()
+    }
+
+    /// Whether the palette or the support card is open.
+    pub fn card_open(&self) -> bool {
+        self.palette_open || self.support_open
     }
 
     pub fn set_popup(&mut self, popup: Popup, open: bool) {
         match popup {
             Popup::Update => self.update_open = open,
             Popup::Dnd => self.dnd_open = open,
+            Popup::Palette => self.palette_open = open,
+            Popup::Support => self.support_open = open,
         }
     }
 
@@ -106,6 +121,8 @@ impl Activation {
         self.overlay = None;
         self.update_open = false;
         self.dnd_open = false;
+        self.palette_open = false;
+        self.support_open = false;
         self.active.take()
     }
 
@@ -474,5 +491,53 @@ mod tests {
         // Locking closes it.
         activation.suspend();
         assert!(!activation.popup_open());
+    }
+
+    #[test]
+    fn the_palette_and_the_support_card_hide_the_service_until_both_have_gone() {
+        let mut activation = Activation::default();
+        activation.request(1);
+        activation.finish(1, TELEGRAM, |_| Ok(()));
+        for card in [Popup::Palette, Popup::Support] {
+            activation.set_popup(card, true);
+            assert!(activation.card_open() && activation.popup_open());
+            assert_eq!(activation.visible(), None);
+            assert_eq!(activation.active, Some(TELEGRAM));
+            activation.set_popup(card, false);
+            assert!(!activation.card_open());
+            assert_eq!(activation.visible(), Some(TELEGRAM));
+        }
+
+        // One takes the other's place: the page stays hidden in between.
+        activation.set_popup(Popup::Palette, true);
+        activation.set_popup(Popup::Support, true);
+        activation.set_popup(Popup::Palette, false);
+        assert_eq!(activation.visible(), None);
+        activation.set_popup(Popup::Dnd, true);
+        activation.set_popup(Popup::Support, false);
+        assert!(!activation.card_open());
+        assert_eq!(activation.visible(), None);
+        activation.set_popup(Popup::Dnd, false);
+        assert_eq!(activation.visible(), Some(TELEGRAM));
+
+        // A service chosen in the palette opens under it.
+        activation.set_popup(Popup::Palette, true);
+        activation.request(2);
+        activation.finish(2, DISCORD, |_| Ok(()));
+        assert_eq!(activation.visible(), None);
+        activation.set_popup(Popup::Palette, false);
+        assert_eq!(activation.visible(), Some(DISCORD));
+
+        // Over a pane, closing it leaves the pane there.
+        activation.set_settings(3, true, |_| Ok(()));
+        activation.set_popup(Popup::Palette, true);
+        activation.set_popup(Popup::Palette, false);
+        assert!(activation.current().settings_open);
+
+        // Locking closes both.
+        activation.set_popup(Popup::Palette, true);
+        activation.set_popup(Popup::Support, true);
+        activation.suspend();
+        assert!(!activation.card_open() && !activation.popup_open());
     }
 }

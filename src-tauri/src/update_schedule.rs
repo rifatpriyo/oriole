@@ -158,13 +158,16 @@ pub struct Moment {
     /// oriole is the window in front.
     pub active: bool,
     pub popup_open: bool,
+    /// The palette or the support card is open.
+    pub card_open: bool,
     pub installing: bool,
     /// The person asked for it, with the tray menu or the banner.
     pub requested: bool,
 }
 
-/// Whether the popup may open now. Asked for, it only needs to be possible. By
-/// itself, it waits for a calm moment.
+/// Whether the popup may open now. Asked for, it only needs to be possible, and
+/// the shell waits until a card that is open has gone. By itself, it waits for a
+/// calm moment.
 pub fn should_show_popup(moment: Moment, saved: &Saved) -> bool {
     if moment.locked || moment.popup_open || !moment.visible {
         return false;
@@ -172,7 +175,11 @@ pub fn should_show_popup(moment: Moment, saved: &Saved) -> bool {
     if moment.requested {
         return saved.found.is_some();
     }
-    moment.active && !moment.dnd && !moment.installing && saved.unseen().is_some()
+    moment.active
+        && !moment.dnd
+        && !moment.card_open
+        && !moment.installing
+        && saved.unseen().is_some()
 }
 
 #[cfg(test)]
@@ -306,6 +313,7 @@ mod tests {
             visible: true,
             active: true,
             popup_open: false,
+            card_open: false,
             installing: false,
             requested: false,
         };
@@ -331,6 +339,10 @@ mod tests {
                 ..calm
             },
             Moment {
+                card_open: true,
+                ..calm
+            },
+            Moment {
                 installing: true,
                 ..calm
             },
@@ -350,6 +362,7 @@ mod tests {
             visible: true,
             active: false,
             popup_open: false,
+            card_open: true,
             installing: true,
             requested: true,
         };

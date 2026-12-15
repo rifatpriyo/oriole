@@ -4,6 +4,8 @@
 // the page, and the engine's own find box stays hidden: the shell draws the
 // bar (FindBar.svelte). The engine's objects belong to the main thread, so
 // this state only says what should be searched, and `engine` does it there.
+//
+// The few keys that oriole takes from a page are followed here too.
 
 use std::{
     collections::HashSet,
@@ -337,6 +339,10 @@ enum Shortcut {
     Next,
     Previous,
     Close,
+    /// Locks oriole, as Lock now does.
+    Lock,
+    /// Closes the palette or the support card.
+    CloseCard,
 }
 
 #[cfg(any(windows, test))]
@@ -347,18 +353,40 @@ struct Modifiers {
     alt: bool,
 }
 
+/// What is going on while a key is pressed.
+#[cfg(any(windows, test))]
+#[derive(Clone, Copy, Default)]
+struct Situation {
+    /// Also true while there is no PIN yet.
+    locked: bool,
+    has_pin: bool,
+    /// The find bar is open.
+    bar_open: bool,
+    /// The palette or the support card is open.
+    card_open: bool,
+    /// The key is being held down.
+    repeated: bool,
+}
+
 #[cfg(any(windows, test))]
 mod keys {
     pub const ESCAPE: u32 = 0x1B;
     pub const F: u32 = 0x46;
+    pub const L: u32 = 0x4C;
     pub const F3: u32 = 0x72;
 }
 
 /// The only keys oriole takes from a page. Everything else is the page's own.
 #[cfg(any(windows, test))]
-fn shortcut(key: u32, modifiers: Modifiers, bar_open: bool) -> Option<Shortcut> {
+fn shortcut(key: u32, modifiers: Modifiers, now: Situation) -> Option<Shortcut> {
+    if now.locked {
+        return None;
+    }
+    let bar_open = now.bar_open;
     match (key, modifiers.ctrl, modifiers.shift, modifiers.alt) {
         (keys::F, true, false, false) => Some(Shortcut::Open),
+        (keys::L, true, true, false) if now.has_pin && !now.repeated => Some(Shortcut::Lock),
+        (keys::ESCAPE, false, false, false) if now.card_open => Some(Shortcut::CloseCard),
         (keys::F3, false, false, false) if bar_open => Some(Shortcut::Next),
         (keys::F3, false, true, false) if bar_open => Some(Shortcut::Previous),
         (keys::ESCAPE, false, false, false) if bar_open => Some(Shortcut::Close),
@@ -366,14 +394,14 @@ fn shortcut(key: u32, modifiers: Modifiers, bar_open: bool) -> Option<Shortcut> 
     }
 }
 
-/// Listens for the find keys in a service's page. While a page has the
+/// Listens for oriole's keys in a service's page. While a page has the
 /// keyboard, its keys go to WebView2's own window and never reach the shell.
 #[cfg(windows)]
 pub fn attach(view: &Webview, service: ServiceAccount) {
     let app = view.app_handle().clone();
     let _ = view.with_webview(move |platform| {
         if unsafe { engine::watch_keys(&app, &platform.controller(), service) }.is_err() {
-            eprintln!("Could not follow the find keys in {service}.");
+            eprintln!("Could not follow oriole's keys in {service}.");
         }
     });
 }
@@ -404,7 +432,7 @@ mod engine {
 
     use super::{
         active_match, publish, shortcut, step as step_soon, Find, FindResult, Modifiers, Search,
-        ServiceAccount, Shortcut, FAILED, UNAVAILABLE,
+        ServiceAccount, Shortcut, Situation, FAILED, UNAVAILABLE,
     };
 
     thread_local! {
@@ -579,7 +607,7 @@ mod engine {
             let Some(args) = args else { return Ok(()) };
             let mut kind = COREWEBVIEW2_KEY_EVENT_KIND::default();
             args.KeyEventKind(&mut kind)?;
-            if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN || crate::lock::is_locked(&app) {
+            if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN {
                 return Ok(());
             }
             let mut key = 0;
@@ -589,16 +617,22 @@ mod engine {
                 shift: held(VK_SHIFT),
                 alt: held(VK_MENU),
             };
-            let bar_open = app.state::<Find>().lock().open;
-            let Some(shortcut) = shortcut(key, modifiers, bar_open) else {
+            let mut status = COREWEBVIEW2_PHYSICAL_KEY_STATUS::default();
+            args.PhysicalKeyStatus(&mut status)?;
+            let repeated = status.WasKeyDown.as_bool();
+            let now = Situation {
+                locked: crate::lock::is_locked(&app),
+                has_pin: crate::lock::has_pin(&app),
+                bar_open: app.state::<Find>().lock().open,
+                card_open: app.state::<crate::webviews::ServiceViews>().card_open(),
+                repeated,
+            };
+            let Some(shortcut) = shortcut(key, modifiers, now) else {
                 return Ok(());
             };
             // Neither the page nor the browser sees it, held down or not.
             args.SetHandled(true)?;
-            let mut status = COREWEBVIEW2_PHYSICAL_KEY_STATUS::default();
-            args.PhysicalKeyStatus(&mut status)?;
-            let repeated = status.WasKeyDown.as_bool();
-            if repeated && matches!(shortcut, Shortcut::Open | Shortcut::Close) {
+            if repeated && !matches!(shortcut, Shortcut::Next | Shortcut::Previous) {
                 return Ok(());
             }
             // The browser waits for this handler, so the work comes after it.
@@ -611,6 +645,11 @@ mod engine {
                     }
                     Shortcut::Close => {
                         let _ = app.emit_to(shell, "find-close", Target { service_id });
+                    }
+                    Shortcut::Lock => crate::lock::engage_soon(app),
+                    Shortcut::CloseCard => {
+                        crate::webviews::focus_shell(app);
+                        let _ = app.emit_to(shell, "card-close", ());
                     }
                     Shortcut::Next => step_soon(app, service_id, true),
                     Shortcut::Previous => step_soon(app, service_id, false),
@@ -646,9 +685,17 @@ mod tests {
             shift: true,
             ..none
         };
-        for open in [false, true] {
-            assert_eq!(shortcut(keys::F, ctrl, open), Some(Shortcut::Open));
-            assert_eq!(shortcut(keys::F, none, open), None);
+        let closed = Situation {
+            has_pin: true,
+            ..Default::default()
+        };
+        let open = Situation {
+            bar_open: true,
+            ..closed
+        };
+        for now in [closed, open] {
+            assert_eq!(shortcut(keys::F, ctrl, now), Some(Shortcut::Open));
+            assert_eq!(shortcut(keys::F, none, now), None);
             for modifiers in [
                 Modifiers {
                     shift: true,
@@ -657,20 +704,88 @@ mod tests {
                 // AltGr arrives as Ctrl and Alt together.
                 Modifiers { alt: true, ..ctrl },
             ] {
-                assert_eq!(shortcut(keys::F, modifiers, open), None);
+                assert_eq!(shortcut(keys::F, modifiers, now), None);
             }
-            // Ctrl+G, Ctrl+K and Enter belong to the page.
-            for key in [0x47, 0x4B, 0x0D] {
-                assert_eq!(shortcut(key, ctrl, open), None);
+            // Ctrl+G, Ctrl+K, Ctrl+1 and Enter belong to the page.
+            for key in [0x47, 0x4B, 0x31, 0x0D] {
+                assert_eq!(shortcut(key, ctrl, now), None);
             }
         }
-        assert_eq!(shortcut(keys::F3, none, true), Some(Shortcut::Next));
-        assert_eq!(shortcut(keys::F3, shift, true), Some(Shortcut::Previous));
-        assert_eq!(shortcut(keys::ESCAPE, none, true), Some(Shortcut::Close));
-        assert_eq!(shortcut(keys::ESCAPE, shift, true), None);
+        assert_eq!(shortcut(keys::F3, none, open), Some(Shortcut::Next));
+        assert_eq!(shortcut(keys::F3, shift, open), Some(Shortcut::Previous));
+        assert_eq!(shortcut(keys::ESCAPE, none, open), Some(Shortcut::Close));
+        assert_eq!(shortcut(keys::ESCAPE, shift, open), None);
         for key in [keys::F3, keys::ESCAPE] {
-            assert_eq!(shortcut(key, none, false), None);
+            assert_eq!(shortcut(key, none, closed), None);
         }
+        let locked = Situation {
+            locked: true,
+            ..open
+        };
+        assert_eq!(shortcut(keys::F, ctrl, locked), None);
+        assert_eq!(shortcut(keys::ESCAPE, none, locked), None);
+    }
+
+    #[test]
+    fn ctrl_shift_l_locks_once_and_only_with_a_pin() {
+        let ctrl = Modifiers {
+            ctrl: true,
+            ..Default::default()
+        };
+        let both = Modifiers {
+            shift: true,
+            ..ctrl
+        };
+        let ready = Situation {
+            has_pin: true,
+            ..Default::default()
+        };
+        assert_eq!(shortcut(keys::L, both, ready), Some(Shortcut::Lock));
+        // Plain typing, Ctrl+L and AltGr+Shift+L stay with the page.
+        for modifiers in [
+            Modifiers::default(),
+            ctrl,
+            Modifiers { alt: true, ..both },
+        ] {
+            assert_eq!(shortcut(keys::L, modifiers, ready), None);
+        }
+        for now in [
+            Situation {
+                has_pin: false,
+                ..ready
+            },
+            Situation {
+                repeated: true,
+                ..ready
+            },
+            Situation {
+                locked: true,
+                ..ready
+            },
+        ] {
+            assert_eq!(shortcut(keys::L, both, now), None);
+        }
+    }
+
+    #[test]
+    fn esc_closes_a_card_before_the_find_bar_under_it() {
+        let none = Modifiers::default();
+        let card = Situation {
+            has_pin: true,
+            card_open: true,
+            ..Default::default()
+        };
+        assert_eq!(shortcut(keys::ESCAPE, none, card), Some(Shortcut::CloseCard));
+        let both = Situation {
+            bar_open: true,
+            ..card
+        };
+        assert_eq!(shortcut(keys::ESCAPE, none, both), Some(Shortcut::CloseCard));
+        let neither = Situation {
+            card_open: false,
+            ..card
+        };
+        assert_eq!(shortcut(keys::ESCAPE, none, neither), None);
     }
 
     #[test]

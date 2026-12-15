@@ -30,6 +30,7 @@
     type Addon, type Download, type Overlay, type Selection, type Service, type ServiceId, type ServiceMenuChoice,
   } from '$lib/shell';
   import { railPosition } from '$lib/rail.svelte';
+  import { isLockKey } from '$lib/shortcuts';
   import { theme } from '$lib/theme.svelte';
   import { updates, type PopupChoice } from '$lib/updates.svelte';
 
@@ -496,7 +497,19 @@
     if (dialReturns && lock.phase === 'open' && !dnd.dialBusy && !updates.popup) rail?.focusDnd();
   }
 
+  /** As Lock now in Settings does. */
+  function lockNow() {
+    return invoke('lock_now').catch(() => {
+      if (lock.phase === 'open') fail(`Could not lock ${APP_NAME}.`, () => void lockNow());
+    });
+  }
+
   function handleKeydown(event: KeyboardEvent) {
+    if (isLockKey(event) && lock.shellVisible && lock.hasPin) {
+      event.preventDefault();
+      if (!event.repeat) void lockNow();
+      return;
+    }
     const action = findKey(event);
     if (dnd.dialBusy && !updates.popup) {
       // As under the update popup.
