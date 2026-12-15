@@ -98,12 +98,26 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
       Press Ctrl+F in any chat or inbox. Every match on the page is highlighted, and Enter steps through them.
     </td>
     <td width="33%" valign="top">
-      <h3>🕘 Notification history</h3>
+      <h3>💬 Notification history</h3>
       The last 50 notifications, kept only while oriole is running. The button is at the top right.
     </td>
     <td width="33%" valign="top">
       <h3>⬆️ Weekly update check</h3>
       Checks for updates once a week and shows what's new. Nothing downloads until you choose Update now.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>⌨️ Search from the title bar</h3>
+      Jump to any service or account, or run any action, from one box.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🔒 Lock with a shortcut</h3>
+      Lock oriole with Ctrl+Shift+L, also while you are in a chat.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🐞 Report a bug from the title bar</h3>
+      Open a GitHub issue or an email that is already filled in. You see all of it before you send it.
     </td>
   </tr>
 </table>
@@ -175,17 +189,18 @@ Pick a theme under **Settings → Appearance**. It applies instantly, recolours 
 | | |
 | --- | --- |
 | **Sign in on the provider's page** | oriole shows the official websites in Microsoft Edge WebView2. It needs no developer account, API key or OAuth client file. Google may limit sign-in in embedded browsers ([Google Account Help](https://support.google.com/accounts/answer/7675428)). |
+| **Search oriole** | Select the search bar in the title bar and type a service, an account or an action, such as "dark", "mute" or "lock". The arrow keys move, **Enter** opens and **Esc** closes. In a narrow window the bar becomes a search button. It looks through oriole, not through your messages. |
 | **Switch freely** | Service pages stay loaded while you move between them or open Settings, unless you let them sleep. A valid provider session survives a full app restart. |
 | **Download files in place** | Downloads save to your Windows Downloads folder. The download button on the rail lists them, newest first, with **Open**, **Show in folder** and **Remove from list**. |
 | **Keep it running** | Turn on **Close to system tray** to keep oriole running when the window closes. The tray menu offers **Open oriole**, **Do not disturb**, **Lock oriole**, **Check for updates** and **Quit oriole**. When an update is waiting, **Check for updates** becomes **Update to** the new version. |
 | **See what's unread** | A small dot sits on the taskbar and tray icons while any service has something new. Turn it off under **Settings → Windows startup and tray**. |
 | **Stay up to date** | oriole checks for a new version once a week and shows what's new the next time you come back to it. Choose **Update now**, **Later** or **Skip this version**. Until you update or skip it, an arrow at the top right opens the same notes. To check yourself, or to turn the weekly check off, go to **Settings → About**. |
-| **Report a problem** | **Settings → About → Report a problem** opens a GitHub issue or an email that is already filled in. You see all of it before you send it. |
+| **Report a problem** | The cup at the top right, or **Settings → About → Report a problem**, opens a GitHub issue or an email that is already filled in. You see all of it before you send it. |
 | **Start with Windows** | **Start in the tray when I sign in to Windows** launches oriole quietly, and **Load at sign-in** chooses which services preload. This needs the installed build. |
 | **Opt in to alerts** | Turn on **Desktop alerts** per service in Settings. Banners say "New message" unless you turn on **Show sender and message in alerts**. Selecting one restores oriole and opens that service. The service's own notification setting and Windows notification settings must also allow it. |
 | **Find in a page** | Press **Ctrl+F** in any chat or inbox to search what is on the page. **Enter** and **Shift+Enter** step through the matches, and **Esc** closes the bar. Chats load older messages as you scroll, so only what is loaded can be found. This needs a recent Microsoft Edge WebView2, which Windows keeps up to date. |
-| **See what you missed** | The clock button at the top right lists the last 50 notifications, including those that came while alerts were off or Do not disturb was on. Select one to open its service. They are never saved to disk, and quitting oriole clears them. Closing the window to the tray doesn't. |
-| **Lock it with a PIN** | You create a 4-digit PIN the first time oriole opens, and enter it each time after that. Under **Settings → Privacy and security** you can change it, lock at once, or lock after 1, 5, 15 or 60 minutes away. Five wrong PINs start a short wait. |
+| **See what you missed** | The chat bubbles at the top right list the last 50 notifications, including those that came while alerts were off or Do not disturb was on. Select one to open its service. They are never saved to disk, and quitting oriole clears them. Closing the window to the tray doesn't. |
+| **Lock it with a PIN** | You create a 4-digit PIN the first time oriole opens, and enter it each time after that. Under **Settings → Privacy and security** you can change it, lock at once, or lock after 1, 5, 15 or 60 minutes away. **Ctrl+Shift+L** locks at once from anywhere in oriole. Five wrong PINs start a short wait. |
 | **If you forget the PIN** | Choose **Forgot PIN?** on the lock screen. Resetting it signs you out of every service. Your settings and downloaded files stay. |
 | **Take a break** | The bell above Downloads opens the **Do not disturb** dial. Drag it to any time from 5 minutes to 12 hours, or choose until tomorrow morning or until you turn it off. Right-click the bell for a quick menu. Badges still count, and the time left shows at the top right. |
 | **Save memory** | **Settings → Sleep to save memory** lets chosen services sleep when unused. They give no new badges or alerts until you open them again, so leave it off for chats you need to hear from. |
@@ -298,6 +313,9 @@ For an installed build, quit oriole and change `lastSuccessMs` in `%APPDATA%\app
 | `src-tauri/src/find.rs`, `src/lib/find.svelte.ts` | Find in page, with WebView2's own find |
 | `src-tauri/src/history.rs`, `src/lib/components/history/` | The notification history, kept in memory only |
 | `src-tauri/src/sleep.rs`, `src-tauri/src/audio.rs` | Putting unused services to sleep, and noticing calls that must not be cut |
+| `src/lib/palette.ts`, `src/lib/components/search/` | The search bar and the command palette, what it lists and how it ranks |
+| `src/lib/cards.svelte.ts` | The cards that lie over everything, one at a time while Rust hides the page |
+| `src/lib/report.svelte.ts`, `src/lib/components/support/` | The coffee button, its card and the bug report |
 | `src/lib/lock.svelte.ts`, `src/lib/components/lock/` | The lock screen and PIN setup |
 | `src-tauri/src/unread.rs`, `src-tauri/src/notifications/` | Unread badges and Windows alerts |
 | `src-tauri/src/taskbar.rs` | The unread dot on the taskbar and tray icons |

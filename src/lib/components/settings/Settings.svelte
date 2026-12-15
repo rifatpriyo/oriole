@@ -2,6 +2,7 @@
   import { getVersion } from '@tauri-apps/api/app';
   import { invoke } from '@tauri-apps/api/core';
   import { onMount, tick, untrack } from 'svelte';
+  import { landing } from '$lib/accounts.svelte';
   import { APP_NAME, TAGLINE } from '$lib/brand';
   import { Button } from '$lib/components/ui/button';
   import { Label } from '$lib/components/ui/label';
@@ -10,11 +11,13 @@
   import { dndUntil } from '$lib/dnd';
   import { dnd } from '$lib/dnd.svelte';
   import { SaveQueue } from '$lib/saveQueue';
+  import { LOCK_KEYS } from '$lib/shortcuts';
   import { lastCheckedLabel } from '$lib/updateLabels';
   import { updates } from '$lib/updates.svelte';
   import { serviceIcon, type Addon, type ConfigurableServiceId, type Service } from '$lib/shell';
   import DndControls from '$lib/components/dnd/DndControls.svelte';
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
+  import Keycaps from '$lib/components/shell/Keycaps.svelte';
   import Accounts from './Accounts.svelte';
   import ChangePin from './ChangePin.svelte';
   import MoreServices from './MoreServices.svelte';
@@ -183,6 +186,20 @@
 
   $effect(() => {
     heading?.focus({ preventScroll: true });
+  });
+
+  // The palette asked for one section. It comes to the top, with the keyboard on its heading.
+  $effect(() => {
+    const { section } = landing;
+    if (!open || !section) return;
+    landing.section = null;
+    void tick().then(() => {
+      const title = document.getElementById(`${section}-heading`);
+      if (!title) return;
+      title.closest('section')?.scrollIntoView();
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+    });
   });
 
   // Switches change on the click, and every click counts. Each settings file
@@ -442,10 +459,10 @@
           {/if}
           <div class="row">
             <div class="text">
-              <span class="label">Lock now</span>
+              <span class="label keyed">Lock now <Keycaps keys={LOCK_KEYS} /></span>
               <p>Hides every service until you enter your PIN.</p>
             </div>
-            <Button variant="secondary" size="sm" onclick={lockNow}>Lock now</Button>
+            <Button variant="secondary" size="sm" aria-keyshortcuts="Control+Shift+L" onclick={lockNow}>Lock now</Button>
           </div>
           <div class="row choices-row">
             <div class="text">
@@ -637,7 +654,8 @@
     line-height: 1.2;
     text-wrap: balance;
   }
-  h1:focus { outline: none; }
+  h1:focus, .pane :global(h2:focus) { outline: none; }
+  .pane :global(section) { scroll-margin-top: 24px; }
   section + section, section.about-section { margin-top: 32px; }
   header { margin-bottom: 10px; }
   h2 {
@@ -687,6 +705,7 @@
   .text { min-width: 0; }
   .text :global(label), .label { font-size: var(--text-body); font-weight: 500; }
   .row > .label { margin: 0; }
+  .keyed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   /* A question with its answers listed under it. */
   .choices-row { flex-direction: column; align-items: stretch; gap: 10px; }
   .choices-row :global(.choices) {

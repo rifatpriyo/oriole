@@ -15,7 +15,7 @@ class History {
   open = $state(false);
   error = $state('');
   /** The last thing the button's icon reacted to. The count tells two of the same apart. */
-  moved = $state<{ count: number; how: 'swing' | 'turn' }>({ count: 0, how: 'turn' });
+  moved = $state<{ count: number; how: 'swing' | 'lift' }>({ count: 0, how: 'lift' });
   /** The button should take the keyboard. It clears this itself. */
   wantsButton = $state(false);
   /** Whether the list last grew or shrank, which decides when the gap closes. */
@@ -69,7 +69,7 @@ class History {
     if (this.open && next.unseen > 0) this.#see();
   }
 
-  #move(how: 'swing' | 'turn') {
+  #move(how: 'swing' | 'lift') {
     this.moved = { count: this.moved.count + 1, how };
   }
 
@@ -81,7 +81,7 @@ class History {
     if (this.open) return;
     this.open = true;
     this.error = '';
-    this.#move('turn');
+    this.#move('lift');
     if (this.unseen > 0) this.#see();
   }
 

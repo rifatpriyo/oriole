@@ -234,10 +234,14 @@ pub fn require_unlocked(app: &AppHandle) -> Result<(), String> {
     }
 }
 
+/// Whether there is a PIN to lock oriole with.
+pub fn has_pin(app: &AppHandle) -> bool {
+    app.state::<Lock>().has_pin()
+}
+
 /// Whether the tray can offer to lock oriole.
 pub fn can_lock(app: &AppHandle) -> bool {
-    let lock = app.state::<Lock>();
-    lock.has_pin() && !lock.locked.load(Ordering::Acquire)
+    has_pin(app) && !is_locked(app)
 }
 
 pub fn setup(app: &AppHandle) {
@@ -299,7 +303,7 @@ pub async fn engage(app: &AppHandle) {
     publish(app);
 }
 
-/// Locks from code that can't wait, such as the tray menu.
+/// Locks from code that can't wait, such as the tray menu and the shortcut.
 pub fn engage_soon(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move { engage(&app).await });

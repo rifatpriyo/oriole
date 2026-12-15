@@ -2,7 +2,7 @@
   // The notification history: a panel beside the open service's page. It takes
   // its width from the content area, because nothing here can float over a
   // native page. In a narrow window it covers the area, and Rust hides the page.
-  import HistoryIcon from '@lucide/svelte/icons/history';
+  import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
   import XIcon from '@lucide/svelte/icons/x';
   import { onMount, tick } from 'svelte';
   import { flip } from 'svelte/animate';
@@ -273,7 +273,7 @@
       {/key}
       {#if !history.entries.length}
         <div class="empty" in:fade={{ duration: 160, delay: clearing ? leaving * LEAVE_STEP : LEAVE }}>
-          <span class="glyph"><HistoryIcon size={40} strokeWidth={1.5} aria-hidden="true" /></span>
+          <span class="glyph"><MessagesSquareIcon size={40} strokeWidth={1.5} aria-hidden="true" /></span>
           <p class="lead">No notifications yet</p>
           <p>New messages from your services show up here while {APP_NAME} is running.</p>
         </div>

@@ -1,7 +1,6 @@
 <script lang="ts">
-  // The title bar's history button. It looks like the caption buttons beside
-  // it, but belongs to oriole, so a short line stands between them.
-  import HistoryIcon from '@lucide/svelte/icons/history';
+  // The title bar's history button. It looks like the caption buttons beside it.
+  import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
   import RollingText from '$lib/components/shell/RollingText.svelte';
   import { badgeText, buttonLabel } from '$lib/history';
   import { history } from '$lib/history.svelte';
@@ -36,13 +35,12 @@
   <span class="icon" aria-hidden="true">
     {#key history.moved.count}
       <span class="picture {history.moved.count === before ? '' : history.moved.how}">
-        <HistoryIcon size={16} strokeWidth={2} />
+        <MessagesSquareIcon size={16} strokeWidth={2} />
       </span>
     {/key}
     {#if badge}<span class="badge"><RollingText text={badge} /></span>{/if}
   </span>
 </button>
-<span class="divider" aria-hidden="true"></span>
 
 <style>
   button {
@@ -67,27 +65,19 @@
   button:active { background: var(--selected); }
   button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
-  .divider {
-    align-self: center;
-    flex: none;
-    width: 1px;
-    height: 16px;
-    margin-inline: 6px;
-    background: var(--border);
-  }
-
   .icon { position: relative; display: grid; }
-  .picture { display: grid; }
+  /* It swings from the front bubble's tail. */
+  .picture { display: grid; transform-origin: 10% 64%; }
   .badge {
     position: absolute;
-    top: -8px;
-    left: 8px;
+    top: -9px;
+    left: 9px;
     min-width: 16px;
     height: 16px;
     padding-inline: 4px;
     border-radius: 999px;
     background: var(--primary);
-    box-shadow: 0 0 0 2px var(--rail);
+    box-shadow: 0 0 0 1.5px var(--rail);
     color: var(--primary-foreground);
     font-size: var(--text-badge);
     font-weight: 700;
@@ -98,7 +88,7 @@
   @media (prefers-reduced-motion: no-preference) {
     .badge { animation: badge-pop 260ms var(--ease-out); }
     .picture.swing { animation: icon-swing 320ms var(--ease-out); }
-    .picture.turn { animation: icon-turn 300ms var(--ease-out); }
+    .picture.lift { animation: icon-lift 300ms var(--ease-out); }
   }
   @media (prefers-reduced-motion: reduce) {
     .badge { animation: badge-fade var(--duration) var(--ease-out); }
@@ -112,16 +102,16 @@
     from { opacity: 0; }
   }
   @keyframes icon-swing {
-    40% { transform: rotate(8deg); }
+    40% { transform: rotate(6deg); }
   }
-  @keyframes icon-turn {
-    45% { transform: rotate(-20deg); }
+  /* Up, and then back to where it was. */
+  @keyframes icon-lift {
+    45% { transform: translateY(-2px); animation-timing-function: var(--ease-in-out); }
   }
 
   @media (forced-colors: active) {
     button { color: ButtonText; }
     button:hover, button[aria-expanded='true'] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
-    .divider { background: CanvasText; }
     .badge { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   }
 </style>

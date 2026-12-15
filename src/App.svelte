@@ -5,9 +5,11 @@
   import { fade } from 'svelte/transition';
   import { landing, type AccountTarget } from '$lib/accounts.svelte';
   import { APP_NAME } from '$lib/brand';
+  import { dial, palette, support, type Card } from '$lib/cards.svelte';
   import DndCard from '$lib/components/dnd/DndCard.svelte';
   import HistoryPanel from '$lib/components/history/HistoryPanel.svelte';
   import LockScreen from '$lib/components/lock/LockScreen.svelte';
+  import CommandPalette from '$lib/components/search/CommandPalette.svelte';
   import ContentArea from '$lib/components/shell/ContentArea.svelte';
   import DownloadToast from '$lib/components/shell/DownloadToast.svelte';
   import ErrorNotice from '$lib/components/shell/ErrorNotice.svelte';
@@ -18,6 +20,7 @@
   import Welcome from '$lib/components/shell/Welcome.svelte';
   import Settings from '$lib/components/settings/Settings.svelte';
   import { Button } from '$lib/components/ui/button';
+  import SupportPopover from '$lib/components/support/SupportPopover.svelte';
   import UpdateDialog from '$lib/components/updates/UpdateDialog.svelte';
   import { dnd } from '$lib/dnd.svelte';
   import { findKey } from '$lib/find';
@@ -25,11 +28,13 @@
   import { history } from '$lib/history.svelte';
   import { lock } from '$lib/lock.svelte';
   import { easeOut } from '$lib/motion';
+  import { paletteItems, type PaletteAction, type PaletteItem } from '$lib/palette';
   import {
     baseService,
     type Addon, type Download, type Overlay, type Selection, type Service, type ServiceId, type ServiceMenuChoice,
   } from '$lib/shell';
   import { railPosition } from '$lib/rail.svelte';
+  import { isLockKey } from '$lib/shortcuts';
   import { theme } from '$lib/theme.svelte';
   import { updates, type PopupChoice } from '$lib/updates.svelte';
 
@@ -38,6 +43,7 @@
 
   let content: ContentArea | undefined = $state();
   let rail: ServiceRail | undefined = $state();
+  let titleBar: TitleBar | undefined = $state();
   let services = $state<Service[]>([]);
   let addons = $state<Addon[]>([]);
   // The service added last, whose rail tile appears with a small animation.
@@ -180,9 +186,9 @@
         await ready;
         const service = services.find((item) => item.id === payload);
         if (disposed || !service) return;
-        // The service opens behind the update popup or the dial, which makes way for it.
+        // The service opens behind the update popup or a card, which makes way for it.
         if (updates.popup && !updates.underway) closeUpdate('dismiss', false);
-        leaveDial();
+        leaveCard();
         // Clicked while the lock screen clears: it opens right after.
         if (lock.phase === 'open') void activate(service);
         else lock.resume = service.id;
@@ -205,6 +211,10 @@
         if (disposed) return;
         if (lock.phase === 'open') void openUpdateCheck();
         else updateCheckWaiting = true;
+      }));
+      // Esc was pressed while the keyboard was still in a service's page.
+      track(await shell.listen('card-close', () => {
+        if (!disposed) palette.open ? palette.hide() : support.hide();
       }));
       if (!disposed) downloads = await invoke<Download[]>('list_downloads');
       if (!disposed) await invoke('sync_unread');
@@ -246,9 +256,13 @@
       find.reset();
       history.reset();
       updates.reset();
-      dnd.resetDial();
+      cards.forEach((card) => card.reset());
+      back = null;
+      next = null;
       landing.target = null;
+      landing.section = null;
       updateWaiting = false;
+      updateLeaving = false;
     });
   });
 
@@ -402,7 +416,7 @@
 
   // Check for updates in the tray menu.
   async function openUpdateCheck() {
-    leaveDial();
+    leaveCard();
     if (!overlayOpen('settings')) await showOverlay('settings', true);
     if (overlayOpen('settings')) void updates.check({ reveal: true });
   }
@@ -414,96 +428,310 @@
   let beforeUpdate: HTMLElement | null = null;
   let updateChoice: PopupChoice = 'later';
 
+  /** The popup is fading out, or its page isn't back yet. */
+  let updateLeaving = $state(false);
+
   $effect(() => {
-    // The dial finishes first.
-    if (!updateWaiting || lock.phase !== 'open' || dnd.dialBusy) return;
+    // A card that is open finishes first.
+    if (!updateWaiting || lock.phase !== 'open' || card || updateLeaving) return;
     untrack(() => {
       updateWaiting = false;
-      if (updates.popup) return;
-      const focused = document.activeElement;
-      beforeUpdate = document.hasFocus() && focused instanceof HTMLElement && focused !== document.body ? focused : null;
-      void updates.show();
+      void showUpdate();
     });
   });
 
+  async function showUpdate() {
+    if (updates.popup) return;
+    const focused = document.activeElement;
+    beforeUpdate = document.hasFocus() && focused instanceof HTMLElement && focused !== document.body ? focused : null;
+    await updates.show();
+  }
+
   function openUpdate() {
+    if (updates.popup) return;
+    if (card) return replace(showUpdate);
     void invoke('open_update_popup').catch((cause) => {
       if (lock.phase === 'open') fail(String(cause), openUpdate);
     });
   }
 
   function closeUpdate(choice: PopupChoice, goBack = true) {
-    if (updates.underway) return;
+    if (updates.underway || !updates.popup) return;
     updateChoice = choice;
     // Skipping takes the title bar's button away, so there is nothing to go back to.
     if (!goBack || (choice === 'skip' && beforeUpdate?.hasAttribute('data-update-button'))) beforeUpdate = null;
+    updateLeaving = true;
     updates.hide(choice);
   }
 
   /** The popup has faded out. The page comes back, and then the keyboard. */
   async function afterUpdate() {
     if (lock.phase !== 'open') return;
+    const follow = take();
     try {
+      // What takes its place opens first, so the page stays hidden in between.
+      await follow?.();
       await updates.finish(updateChoice);
     } catch (cause) {
       if (lock.phase === 'open') fail(String(cause), () => void afterUpdate());
       return;
+    } finally {
+      updateLeaving = false;
     }
     await tick();
-    if (lock.phase !== 'open' || updates.popup) return;
+    if (lock.phase !== 'open' || updates.popup || card) return;
+    if (next) return void take()?.();
     if (beforeUpdate?.isConnected) beforeUpdate.focus({ preventScroll: true });
-    else if (visible) void invoke('focus_service', { serviceId: visible }).catch(() => {});
+    else if (visible) focusPage();
     else if (selection.settingsOpen) rail?.focusSettings();
     beforeUpdate = null;
   }
 
-  /** Whether the keyboard goes back to the Do not disturb button when the dial has gone. */
-  let dialReturns = true;
+  function focusPage() {
+    if (visible) void invoke('focus_service', { serviceId: visible }).catch(() => {});
+  }
 
-  /** Opens the dial over whatever is there. A pane under it stays open. */
-  function openDial() {
-    if (updates.popup) return;
-    dialReturns = true;
-    void dnd.openDial().catch((cause) => {
-      if (lock.phase === 'open') fail(String(cause), openDial);
-    });
+  // The cards that lie over everything (cards.svelte.ts). There is one at a time,
+  // and the update popup counts as one.
+  const cards: Card[] = [palette, support, dial];
+  /** The one that is there, from asking for it until the page is back. */
+  let card = $derived(cards.find(({ busy }) => busy));
+  /** Nothing in the shell can be used under a card. */
+  let covered = $derived(updates.popup !== null || cards.some(({ covers }) => covers));
+  /** Where the keyboard goes once the card has gone. */
+  let back: (() => void) | null = null;
+  /** What was chosen on the card, or the card that replaces it. It runs once the card has faded out, before the page is back. */
+  let next: (() => Promise<unknown> | void) | null = null;
+
+  function take() {
+    const follow = next;
+    next = null;
+    return follow;
+  }
+
+  async function showCard(which: Card, goBack: () => void) {
+    back = goBack;
+    try {
+      await which.show();
+    } catch (cause) {
+      if (lock.phase === 'open') fail(String(cause), () => openCard(which, goBack));
+    }
+  }
+
+  /** Opens a card over whatever is there. A pane under it stays open. */
+  function openCard(which: Card, goBack: () => void) {
+    if (lock.phase !== 'open' || updates.underway || which.busy) return;
+    replace(() => showCard(which, goBack));
+  }
+
+  /** Runs `open` once the card or the popup that is there has made way. */
+  function replace(open: () => Promise<unknown>) {
+    if (updates.popup) {
+      next = open;
+      closeUpdate('dismiss', false);
+    } else if (card || updateLeaving) {
+      // It isn't drawn yet, so it can't make way.
+      if (card?.asking) return;
+      next = open;
+      card?.hide();
+    } else {
+      void open();
+    }
   }
 
   /** Something else opens, and takes the keyboard. */
-  function leaveDial() {
-    if (!dnd.dialOpen) return;
-    dialReturns = false;
-    dnd.closeDial();
+  function leaveCard() {
+    if (!card) return;
+    back = null;
+    card.hide();
   }
 
   // The page is hidden until the card has gone, so it doesn't count on the fade's end alone.
   $effect(() => {
-    if (!dnd.dialLeaving) return;
-    const timer = setTimeout(() => void afterDial(), 1000);
+    const leaving = cards.find((card) => card.leaving);
+    if (!leaving) return;
+    const timer = setTimeout(() => void afterCard(leaving), 1000);
     return () => clearTimeout(timer);
   });
 
-  /** The dial has faded out. The page comes back, and then the keyboard. */
-  async function afterDial(again = false) {
-    if (lock.phase !== 'open' || !(dnd.dialLeaving || again)) return;
+  /** The card has faded out. The page comes back, and then the keyboard. */
+  async function afterCard(which: Card, again = false) {
+    if (lock.phase !== 'open' || !(which.leaving || again)) return;
+    // From here on, what lay under it can be used, and take the keyboard.
+    which.leaving = false;
+    await tick();
+    await take()?.();
+    if (lock.phase !== 'open') return;
     try {
-      await dnd.dialGone();
+      await which.gone();
     } catch (cause) {
-      if (lock.phase === 'open') fail(String(cause), () => void afterDial(true));
+      if (lock.phase === 'open') fail(String(cause), () => void afterCard(which, true));
       return;
     }
     await tick();
-    if (dialReturns && lock.phase === 'open' && !dnd.dialBusy && !updates.popup) rail?.focusDnd();
+    if (lock.phase !== 'open' || card || updates.popup) return;
+    // Asked for while the page was on its way back.
+    if (next) return void take()?.();
+    back?.();
+    back = null;
+  }
+
+  function openDial() {
+    dnd.dialChosen = false;
+    openCard(dial, () => rail?.focusDnd());
+  }
+
+  /** In the title bar, the button that opened a card closes it too. */
+  function toggleDial() {
+    if (dial.open) dnd.closeDial();
+    else openDial();
+  }
+
+  function showSupport(start: typeof support.start) {
+    support.start = start;
+    return showCard(support, () => titleBar?.focusSupport());
+  }
+
+  function toggleSupport() {
+    if (support.open) return support.hide();
+    if (lock.phase === 'open' && !updates.underway && !support.busy) replace(() => showSupport('report'));
+  }
+
+  // Where the keyboard was when the search bar was pressed. Nowhere: in the
+  // service's page, which has a window of its own. Pressing anything in the shell
+  // takes the keyboard from there first, so a window that only just got it counts too.
+  let shellFocusedAt = 0;
+  let beforePress: Element | null = null;
+
+  function pressSearch() {
+    const fromPage = !document.hasFocus() || performance.now() - shellFocusedAt < 100;
+    beforePress = fromPage ? null : document.activeElement;
+  }
+
+  function openPalette(withKeyboard: boolean) {
+    if (palette.open) return palette.hide();
+    const from = withKeyboard ? document.activeElement : beforePress;
+    openCard(palette, () => {
+      if (from instanceof HTMLElement && from !== document.body && from.isConnected) from.focus({ preventScroll: true });
+      else focusPage();
+    });
+  }
+
+  let commands = $derived(paletteItems({
+    services,
+    unread,
+    current: visible,
+    searchable: !opening && !filling,
+    dnd: dnd.current,
+    unseen: history.unseen,
+    anyHistory: history.entries.length > 0,
+    saving: activeDownloads,
+    hasPin: lock.hasPin,
+    update: updates.offered?.version ?? null,
+    theme: theme.choice,
+  }));
+
+  /** The palette leaves first, then the choice is carried out. */
+  function choose(item: PaletteItem) {
+    // It may be leaving already, for something else.
+    if (!palette.open) return;
+    palette.remember(item.id);
+    next = () => run(item.run);
+    palette.hide();
+  }
+
+  /** Gives something a moment to finish, so the page comes back as it will stay. */
+  const soon = (work: Promise<unknown>) => Promise.race([work, new Promise((done) => setTimeout(done, 300))]);
+
+  /**
+   * Carries out what was chosen in the palette, the way its button or menu does.
+   * The keyboard goes back to where it was, unless something here takes it.
+   */
+  async function run(action: PaletteAction) {
+    const report = (cause: unknown) => {
+      if (lock.phase === 'open') fail(String(cause), () => void run(action));
+    };
+    switch (action.kind) {
+      case 'service': {
+        const service = services.find(({ id }) => id === action.id);
+        if (!service) return;
+        back = focusPage;
+        return soon(activate(service));
+      }
+      case 'addAccount':
+        back = focusPage;
+        return soon(addAccount(action.id));
+      case 'dial':
+        dnd.dialChosen = false;
+        return showCard(dial, () => rail?.focusDnd());
+      case 'dnd':
+        return dnd.turnOn(action.length).catch(report);
+      case 'dndOff':
+        return dnd.turnOff().catch(report);
+      case 'find':
+        // The page has to be on screen first.
+        back = () => find.show();
+        return;
+      case 'history':
+        if (!history.open) back = null;
+        return history.show();
+      case 'clearHistory':
+        await history.clear();
+        if (history.error) report(history.error);
+        return;
+      case 'downloads':
+        if (overlayOpen('downloads')) return;
+        back = null;
+        return soon(showOverlay('downloads', true));
+      case 'settings':
+        landing.section = action.section;
+        if (overlayOpen('settings')) {
+          if (action.section) back = null;
+          return;
+        }
+        back = null;
+        return soon(showOverlay('settings', true));
+      case 'theme':
+        return theme.set(action.choice);
+      case 'report':
+      case 'coffee':
+        return showSupport(action.kind);
+      case 'lock':
+        return lockNow();
+      case 'update':
+        return showUpdate();
+      case 'checkUpdates': {
+        // Settings takes the keyboard only as it opens.
+        const goBack = overlayOpen('settings') ? back : null;
+        await soon(openUpdateCheck());
+        back = goBack;
+        return;
+      }
+      case 'quit':
+        return invoke('quit_app').catch(report);
+    }
+  }
+
+  /** As Lock now in Settings does. */
+  function lockNow() {
+    return invoke('lock_now').catch(() => {
+      if (lock.phase === 'open') fail(`Could not lock ${APP_NAME}.`, () => void lockNow());
+    });
   }
 
   function handleKeydown(event: KeyboardEvent) {
+    if (isLockKey(event) && lock.shellVisible && lock.hasPin) {
+      event.preventDefault();
+      if (!event.repeat) void lockNow();
+      return;
+    }
     const action = findKey(event);
-    if (dnd.dialBusy && !updates.popup) {
+    if (card && !updates.popup) {
       // As under the update popup.
       if (action === 'open' || action === 'next' || action === 'previous') event.preventDefault();
       else if (event.key === 'Escape') {
         event.preventDefault();
-        dnd.closeDial();
+        card.hide();
       }
       return;
     }
@@ -542,14 +770,15 @@
   }
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
+<svelte:window onkeydown={handleKeydown} onfocus={() => (shellFocusedAt = performance.now())} />
 
 <div class="window">
-<TitleBar pane={titlePane} {openUpdate} openDnd={openDial} />
+<TitleBar bind:this={titleBar} pane={titlePane} {pressSearch} openSearch={openPalette} {openUpdate} openDnd={toggleDial}
+  openSupport={toggleSupport} />
 <div class="stage">
 {#if lock.shellVisible}
 <!-- Fades in under the clearing lock screen, and can't be used until that has gone. -->
-<div class="shell" inert={lock.phase !== 'open' || updates.popup !== null || dnd.dialBusy} in:fade={{ duration: 320, easing: easeOut }}>
+<div class="shell" inert={lock.phase !== 'open' || covered} in:fade={{ duration: 320, easing: easeOut }}>
   <ServiceRail
     bind:this={rail}
     {services}
@@ -596,8 +825,14 @@
   </div>
 </div>
 {/if}
-{#if dnd.dialOpen}
-  <DndCard gone={() => void afterDial()} />
+{#if palette.open}
+  <CommandPalette items={commands} {choose} gone={() => void afterCard(palette)} />
+{/if}
+{#if support.open}
+  <SupportPopover gone={() => void afterCard(support)} />
+{/if}
+{#if dial.open}
+  <DndCard gone={() => void afterCard(dial)} />
 {/if}
 {#if updates.popup}
   <UpdateDialog update={updates.popup} choose={closeUpdate} gone={afterUpdate} />

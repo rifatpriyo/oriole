@@ -406,6 +406,7 @@ fn show_if_calm(app: &AppHandle) {
         visible,
         active,
         popup_open: inner.popup_open,
+        card_open: app.state::<webviews::ServiceViews>().card_open(),
         installing: updates.installing(),
         requested: inner.requested,
     };

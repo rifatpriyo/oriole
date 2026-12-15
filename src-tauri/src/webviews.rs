@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 use tauri::async_runtime::Mutex;
 use tauri::webview::{NewWindowFeatures, NewWindowResponse, PageLoadEvent, WebviewBuilder};
@@ -23,9 +23,17 @@ pub struct ServiceViews {
     session: Mutex<Session>,
     /// Popups kept out of sight while oriole is locked, to show again after.
     held_popups: std::sync::Mutex<HashSet<String>>,
+    /// Whether the palette or the support card is open, for code that can't
+    /// wait for the session. Written only while the session is held.
+    card_open: AtomicBool,
 }
 
 impl ServiceViews {
+    /// Whether the palette or the support card is open.
+    pub fn card_open(&self) -> bool {
+        self.card_open.load(Ordering::Acquire)
+    }
+
     fn held_popups(&self) -> std::sync::MutexGuard<'_, HashSet<String>> {
         self.held_popups
             .lock()
@@ -317,6 +325,9 @@ pub async fn set_popup_open(app: &AppHandle, popup: Popup, open: bool) -> Result
             }
         }
     }
+    views
+        .card_open
+        .store(session.activation.card_open(), Ordering::Release);
     if popup == Popup::Update {
         crate::updates::popup_changed(app, open);
     }
@@ -329,6 +340,21 @@ pub async fn set_popup_open(app: &AppHandle, popup: Popup, open: bool) -> Result
     Ok(())
 }
 
+/// The palette is about to open, or has gone. The shell draws it, and calls
+/// this first, because nothing it draws can float over a service page.
+#[tauri::command]
+pub async fn set_palette_open(app: AppHandle, open: bool) -> Result<(), String> {
+    crate::lock::require_unlocked(&app)?;
+    set_popup_open(&app, Popup::Palette, open).await
+}
+
+/// The same for the bug report and support card.
+#[tauri::command]
+pub async fn set_support_open(app: AppHandle, open: bool) -> Result<(), String> {
+    crate::lock::require_unlocked(&app)?;
+    set_popup_open(&app, Popup::Support, open).await
+}
+
 /// Hides every service page and popup because oriole is locking, and returns
 /// the service that was open. The lock is already on, so nothing can show a
 /// page again once this has hidden it.
@@ -336,6 +362,7 @@ pub async fn conceal(app: &AppHandle) -> Option<ServiceAccount> {
     let views = app.state::<ServiceViews>();
     let mut session = views.session.lock().await;
     let open = session.activation.suspend();
+    views.card_open.store(false, Ordering::Release);
     crate::updates::popup_interrupted(app);
     // Highlights go while the pages are still there to clear.
     crate::find::close(app);

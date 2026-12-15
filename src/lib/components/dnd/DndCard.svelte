@@ -4,10 +4,12 @@
   // cover it. A click beside the card closes it, on the rail too.
   import { onMount } from 'svelte';
   import type { TransitionConfig } from 'svelte/transition';
+  import { dial } from '$lib/cards.svelte';
   import { dndUntil } from '$lib/dnd';
   import { dnd } from '$lib/dnd.svelte';
   import { lock } from '$lib/lock.svelte';
   import { easeOut, reducedMotion } from '$lib/motion';
+  import { keepTabInside } from '$lib/tabStops';
   import DndControls from './DndControls.svelte';
 
   let { gone }: {
@@ -20,27 +22,11 @@
 
   onMount(() => controls.focus());
 
-  /** Tab stays inside the card. */
-  function keydown(event: KeyboardEvent) {
-    if (event.key !== 'Tab') return;
-    const stops = [...card.querySelectorAll<HTMLElement>('button:not(:disabled), [tabindex="0"]')];
-    const first = stops[0];
-    const last = stops.at(-1);
-    const at = document.activeElement;
-    if (event.shiftKey && (at === first || at === card)) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && at === last) {
-      event.preventDefault();
-      first?.focus();
-    }
-  }
-
   // When Do not disturb ends, the button under the keyboard may go away. The dial takes over then.
   $effect(() => {
     void dnd.current;
     requestAnimationFrame(() => {
-      if (dnd.dialOpen && document.activeElement === document.body) controls?.focus();
+      if (dial.open && document.activeElement === document.body) controls?.focus();
     });
   });
 
@@ -80,7 +66,7 @@
     aria-describedby="dnd-dial-state"
     tabindex="-1"
     bind:this={card}
-    onkeydown={keydown}
+    onkeydown={(event) => keepTabInside(event, card)}
     out:leave
     onoutroend={gone}
   >

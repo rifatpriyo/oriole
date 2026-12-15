@@ -101,7 +101,9 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let lock_item = MenuItem::with_id(
         app,
         "lock",
-        format!("Lock {name}"),
+        // The text after a tab is drawn at the right, as menus show a shortcut.
+        // It isn't an accelerator: the tray has no window to press one in.
+        format!("Lock {name}\tCtrl+Shift+L"),
         lock::can_lock(app),
         None::<&str>,
     )?;
@@ -412,6 +414,14 @@ fn quit(app: &AppHandle) {
     {
         app.exit(0);
     }
+}
+
+/// Quit oriole in the palette, the same as in the tray menu.
+#[tauri::command]
+pub async fn quit_app(app: AppHandle) -> Result<(), String> {
+    lock::require_unlocked(&app)?;
+    quit(&app);
+    Ok(())
 }
 
 pub fn exit(app: &AppHandle) {

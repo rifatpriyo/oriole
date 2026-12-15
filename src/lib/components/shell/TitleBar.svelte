@@ -1,24 +1,62 @@
 <script lang="ts">
-  // Oriole's own title bar: the mark, the name and the open pane on the left,
-  // the Do not disturb countdown, the update and history buttons and the window
-  // buttons on the right. The rest of the bar drags the window, and a double-click
-  // maximises it, as a native caption does.
+  // Oriole's own title bar: the mark, the name and the open pane on the left, the
+  // search bar in the centre of the window, and the Do not disturb countdown, the
+  // update, history and coffee buttons and the window buttons on the right. The
+  // rest of the bar drags the window, and a double-click maximises it, as a native
+  // caption does.
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { onMount } from 'svelte';
   import { APP_NAME } from '$lib/brand';
+  import { dial, palette, support } from '$lib/cards.svelte';
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
   import DndCountdown from '$lib/components/dnd/DndCountdown.svelte';
   import HistoryButton from '$lib/components/history/HistoryButton.svelte';
+  import SearchBar from '$lib/components/search/SearchBar.svelte';
+  import SupportButton from '$lib/components/support/SupportButton.svelte';
   import UpdateButton from '$lib/components/updates/UpdateButton.svelte';
-  import { dnd } from '$lib/dnd.svelte';
   import { lock } from '$lib/lock.svelte';
+  import { searchBarFits } from '$lib/titleBar';
   import { updates } from '$lib/updates.svelte';
   import { windowActive } from '$lib/windowActive.svelte';
 
-  let { pane, openUpdate, openDnd }: { pane: string | null; openUpdate: () => void; openDnd: () => void } = $props();
+  let { pane, pressSearch, openSearch, openUpdate, openDnd, openSupport }: {
+    pane: string | null;
+    pressSearch: () => void;
+    openSearch: (withKeyboard: boolean) => void;
+    openUpdate: () => void;
+    openDnd: () => void;
+    openSupport: () => void;
+  } = $props();
 
-  // The buttons rest while something lies over the window.
-  let resting = $derived(lock.phase !== 'open' || updates.popup !== null || dnd.dialBusy);
+  // The buttons that open a card work while another one is open: it makes way. An
+  // update that is being installed doesn't, and the rest wait until the card has gone.
+  let resting = $derived(lock.phase !== 'open' || updates.underway);
+  let covered = $derived(resting || updates.popup !== null || palette.busy || support.busy || dial.busy);
+
+  let bar: HTMLElement;
+  let name: HTMLElement;
+  let controls: HTMLElement;
+  let coffee: SupportButton | undefined = $state();
+  /** There is no room for the whole search bar. */
+  let compact = $state(false);
+
+  // Asked only when something changes its width, such as the countdown appearing.
+  onMount(() => {
+    const observer = new ResizeObserver(() => {
+      const { left, right } = bar.getBoundingClientRect();
+      compact = !searchBarFits(
+        right - left,
+        name.getBoundingClientRect().right - left,
+        right - controls.getBoundingClientRect().left,
+      );
+    });
+    for (const part of [bar, name, controls]) observer.observe(part);
+    return () => observer.disconnect();
+  });
+
+  export function focusSupport() {
+    coffee?.focus();
+  }
 
   const appWindow = getCurrentWindow();
   let maximized = $state(false);
@@ -39,21 +77,26 @@
   });
 </script>
 
-<header class="titlebar" data-tauri-drag-region="deep" data-active={windowActive.current}>
+<header class="titlebar" data-tauri-drag-region="deep" data-active={windowActive.current} bind:this={bar}>
   <div class="brand">
     <OrioleMark size={20} class="mark" />
-    <span class="name">{APP_NAME}</span>
+    <span class="name" bind:this={name}>{APP_NAME}</span>
     {#if pane}
       <span class="divider" aria-hidden="true"></span>
       <span class="pane">{pane}</span>
     {/if}
   </div>
 
-  <div class="controls">
+  {#if lock.shellVisible}
+    <SearchBar {compact} disabled={resting} press={pressSearch} open={openSearch} />
+  {/if}
+
+  <div class="controls" bind:this={controls}>
     {#if lock.shellVisible}
       <DndCountdown disabled={resting} open={openDnd} />
-      <UpdateButton disabled={resting} open={openUpdate} />
-      <HistoryButton disabled={resting} />
+      <UpdateButton disabled={resting || updates.popup !== null} open={openUpdate} />
+      <HistoryButton disabled={covered} />
+      <SupportButton bind:this={coffee} disabled={resting} press={openSupport} />
     {/if}
     <button type="button" aria-label="Minimise" title="Minimise" onclick={() => void appWindow.minimize()}>
       <span aria-hidden="true">&#xE921;</span>
@@ -73,10 +116,12 @@
 </header>
 
 <style>
+  /* The sides share what is left, so the search bar stays in the window's centre
+     until the buttons need more than half. */
   .titlebar {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
     align-items: stretch;
-    justify-content: space-between;
     height: var(--titlebar-height);
     background: var(--rail);
     border-bottom: 1px solid var(--border);
@@ -95,6 +140,7 @@
     align-items: center;
     gap: 9px;
     min-width: 0;
+    overflow: hidden;
     /* Centres the mark over the rail below it. */
     padding-inline-start: calc((var(--rail-width) - 13px) / 2);
   }
@@ -107,6 +153,7 @@
     transition: color var(--duration-fast) ease;
   }
   .name {
+    flex: none;
     color: var(--caption-text);
     transition: color var(--duration-fast) ease;
     font-family: var(--font-display);
@@ -129,7 +176,7 @@
     white-space: nowrap;
   }
 
-  .controls { display: flex; flex: none; }
+  .controls { display: flex; grid-column: 3; justify-self: end; }
   .controls button {
     display: grid;
     place-items: center;

@@ -1,6 +1,7 @@
 <script lang="ts">
-  // The one mention of supporting the app: the last thing in About, and
-  // nowhere else. See docs/DESIGN.md before making it any louder.
+  // One quiet line about supporting the app, the last thing in About. The card
+  // under the title bar's coffee button has the other, and there are no more.
+  // See docs/DESIGN.md before making it any louder.
   import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
   import CoffeeIcon from '@lucide/svelte/icons/coffee';
   import { invoke } from '@tauri-apps/api/core';
