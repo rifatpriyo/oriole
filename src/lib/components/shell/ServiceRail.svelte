@@ -17,7 +17,7 @@
 
   let {
     services, added = null, active, opening, filling, unread, settingsOpen, downloadsOpen, activeDownloads,
-    select, filled, toggleSettings, toggleDownloads,
+    select, filled, openDnd, toggleSettings, toggleDownloads,
   }: {
     services: Service[];
     /** A service that was just added, whose tile appears with a small animation. */
@@ -32,6 +32,8 @@
     activeDownloads: number;
     select: (service: Service) => void;
     filled: (service: ServiceId) => void;
+    /** Opens the Do not disturb dial. */
+    openDnd: () => void;
     toggleSettings: () => void;
     toggleDownloads: () => void;
   } = $props();
@@ -56,6 +58,7 @@
 
   let gear: HTMLButtonElement;
   let downloads: HTMLButtonElement;
+  let quiet: HTMLButtonElement;
   type TooltipAnchor = { button: HTMLButtonElement; text: string };
   let hovered: TooltipAnchor | undefined;
   let focused: TooltipAnchor | undefined;
@@ -73,6 +76,10 @@
 
   export function focusDownloads() {
     downloads.focus();
+  }
+
+  export function focusDnd() {
+    quiet.focus({ preventScroll: true });
   }
 
   // The tooltip and the menu always open toward the content, whichever side the rail is on.
@@ -160,10 +167,6 @@
     void invoke(command, { ...args, anchor }).catch(console.error);
   }
 
-  function openDndMenu(event: MenuEvent) {
-    openMenu(event, 'show_dnd_menu');
-  }
-
   function openServiceMenu(event: MenuEvent, service: Service) {
     // Elsewhere a right click does nothing. The browser's own menu must not open.
     if (service.supportsAccounts) openMenu(event, 'show_service_menu', { account: service.id });
@@ -233,14 +236,15 @@
     class="tile glyph dnd"
     type="button"
     aria-pressed={dnd.current.on}
-    aria-haspopup="menu"
+    aria-haspopup="dialog"
     aria-label={dndLabel}
+    bind:this={quiet}
     onpointerenter={(event) => hover(event, dndLabel)}
     onpointerleave={() => { hovered = undefined; updateTooltip(); }}
     onfocus={(event) => focus(event, dndLabel)}
     onblur={() => { focused = undefined; updateTooltip(); }}
-    onclick={openDndMenu}
-    oncontextmenu={openDndMenu}
+    onclick={() => { dismissTooltip(); openDnd(); }}
+    oncontextmenu={(event) => openMenu(event, 'show_dnd_menu')}
   >
     <DndIcon />
   </button>

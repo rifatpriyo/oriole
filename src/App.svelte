@@ -5,6 +5,7 @@
   import { fade } from 'svelte/transition';
   import { landing, type AccountTarget } from '$lib/accounts.svelte';
   import { APP_NAME } from '$lib/brand';
+  import DndCard from '$lib/components/dnd/DndCard.svelte';
   import HistoryPanel from '$lib/components/history/HistoryPanel.svelte';
   import LockScreen from '$lib/components/lock/LockScreen.svelte';
   import ContentArea from '$lib/components/shell/ContentArea.svelte';
@@ -179,8 +180,9 @@
         await ready;
         const service = services.find((item) => item.id === payload);
         if (disposed || !service) return;
-        // The service opens behind the update popup, which makes way for it.
+        // The service opens behind the update popup or the dial, which makes way for it.
         if (updates.popup && !updates.underway) closeUpdate('dismiss', false);
+        leaveDial();
         // Clicked while the lock screen clears: it opens right after.
         if (lock.phase === 'open') void activate(service);
         else lock.resume = service.id;
@@ -244,6 +246,7 @@
       find.reset();
       history.reset();
       updates.reset();
+      dnd.resetDial();
       landing.target = null;
       updateWaiting = false;
     });
@@ -399,6 +402,7 @@
 
   // Check for updates in the tray menu.
   async function openUpdateCheck() {
+    leaveDial();
     if (!overlayOpen('settings')) await showOverlay('settings', true);
     if (overlayOpen('settings')) void updates.check({ reveal: true });
   }
@@ -411,7 +415,8 @@
   let updateChoice: PopupChoice = 'later';
 
   $effect(() => {
-    if (!updateWaiting || lock.phase !== 'open') return;
+    // The dial finishes first.
+    if (!updateWaiting || lock.phase !== 'open' || dnd.dialBusy) return;
     untrack(() => {
       updateWaiting = false;
       if (updates.popup) return;
@@ -452,8 +457,56 @@
     beforeUpdate = null;
   }
 
+  /** Whether the keyboard goes back to the Do not disturb button when the dial has gone. */
+  let dialReturns = true;
+
+  /** Opens the dial over whatever is there. A pane under it stays open. */
+  function openDial() {
+    if (updates.popup) return;
+    dialReturns = true;
+    void dnd.openDial().catch((cause) => {
+      if (lock.phase === 'open') fail(String(cause), openDial);
+    });
+  }
+
+  /** Something else opens, and takes the keyboard. */
+  function leaveDial() {
+    if (!dnd.dialOpen) return;
+    dialReturns = false;
+    dnd.closeDial();
+  }
+
+  // The page is hidden until the card has gone, so it doesn't count on the fade's end alone.
+  $effect(() => {
+    if (!dnd.dialLeaving) return;
+    const timer = setTimeout(() => void afterDial(), 1000);
+    return () => clearTimeout(timer);
+  });
+
+  /** The dial has faded out. The page comes back, and then the keyboard. */
+  async function afterDial(again = false) {
+    if (lock.phase !== 'open' || !(dnd.dialLeaving || again)) return;
+    try {
+      await dnd.dialGone();
+    } catch (cause) {
+      if (lock.phase === 'open') fail(String(cause), () => void afterDial(true));
+      return;
+    }
+    await tick();
+    if (dialReturns && lock.phase === 'open' && !dnd.dialBusy && !updates.popup) rail?.focusDnd();
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     const action = findKey(event);
+    if (dnd.dialBusy && !updates.popup) {
+      // As under the update popup.
+      if (action === 'open' || action === 'next' || action === 'previous') event.preventDefault();
+      else if (event.key === 'Escape') {
+        event.preventDefault();
+        dnd.closeDial();
+      }
+      return;
+    }
     if (updates.popup) {
       // Everything else lies under the popup.
       if (action === 'open' || action === 'next' || action === 'previous') event.preventDefault();
@@ -496,7 +549,7 @@
 <div class="stage">
 {#if lock.shellVisible}
 <!-- Fades in under the clearing lock screen, and can't be used until that has gone. -->
-<div class="shell" inert={lock.phase !== 'open' || updates.popup !== null} in:fade={{ duration: 320, easing: easeOut }}>
+<div class="shell" inert={lock.phase !== 'open' || updates.popup !== null || dnd.dialBusy} in:fade={{ duration: 320, easing: easeOut }}>
   <ServiceRail
     bind:this={rail}
     {services}
@@ -510,6 +563,7 @@
     {activeDownloads}
     select={activate}
     filled={(id) => { if (filling === id) filling = null; }}
+    openDnd={openDial}
     toggleSettings={() => showOverlay('settings', !overlayOpen('settings'))}
     toggleDownloads={() => showOverlay('downloads', !overlayOpen('downloads'))}
   />
@@ -541,6 +595,9 @@
     </ContentArea>
   </div>
 </div>
+{/if}
+{#if dnd.dialOpen}
+  <DndCard gone={() => void afterDial()} />
 {/if}
 {#if updates.popup}
   <UpdateDialog update={updates.popup} choose={closeUpdate} gone={afterUpdate} />

@@ -8,11 +8,15 @@
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
   import HistoryButton from '$lib/components/history/HistoryButton.svelte';
   import UpdateButton from '$lib/components/updates/UpdateButton.svelte';
+  import { dnd } from '$lib/dnd.svelte';
   import { lock } from '$lib/lock.svelte';
   import { updates } from '$lib/updates.svelte';
   import { windowActive } from '$lib/windowActive.svelte';
 
   let { pane, openUpdate }: { pane: string | null; openUpdate: () => void } = $props();
+
+  // The buttons rest while something lies over the window.
+  let resting = $derived(lock.phase !== 'open' || updates.popup !== null || dnd.dialBusy);
 
   const appWindow = getCurrentWindow();
   let maximized = $state(false);
@@ -45,8 +49,8 @@
 
   <div class="controls">
     {#if lock.shellVisible}
-      <UpdateButton disabled={lock.phase !== 'open' || updates.popup !== null} open={openUpdate} />
-      <HistoryButton disabled={lock.phase !== 'open' || updates.popup !== null} />
+      <UpdateButton disabled={resting} open={openUpdate} />
+      <HistoryButton disabled={resting} />
     {/if}
     <button type="button" aria-label="Minimise" title="Minimise" onclick={() => void appWindow.minimize()}>
       <span aria-hidden="true">&#xE921;</span>

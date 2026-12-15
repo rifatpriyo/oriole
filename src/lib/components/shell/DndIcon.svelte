@@ -11,16 +11,8 @@
   const before = dnd.changes;
   let animate = $derived(dnd.changes !== before);
 
-  let now = $state(Date.now());
-  let left = $derived(dnd.current.on ? dndLeft(dnd.current, now) : null);
-  let ending = $derived(left !== null && dnd.current.until !== null && dnd.current.until - now <= 60_000);
-
-  $effect(() => {
-    if (!dnd.current.on || dnd.current.until === null) return;
-    now = Date.now();
-    const timer = setInterval(() => (now = Date.now()), 1000);
-    return () => clearInterval(timer);
-  });
+  let left = $derived(dnd.current.on ? dndLeft(dnd.current, dnd.now) : null);
+  let ending = $derived(left !== null && dnd.current.until !== null && dnd.current.until - dnd.now <= 60_000);
 </script>
 
 <span class="dnd" class:on={dnd.current.on} class:animate class:ending aria-hidden="true">

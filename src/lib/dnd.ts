@@ -8,10 +8,12 @@ export type DndState = {
   /** `until` as Windows writes times, such as "3:45 PM". */
   untilLabel: string | null;
   muteServices: boolean;
+  /** The last length chosen with the dial, where it starts next time. */
+  lastMinutes: number;
 };
 
-/** Minutes, "morning" for 8:00 tomorrow, or null for until it is turned off. */
-export type DndLength = 30 | 60 | 120 | 480 | 'morning' | null;
+/** Minutes as the dial offers them (dndDial.ts), "morning" for 8:00 tomorrow, or null for until it is turned off. */
+export type DndLength = number | 'morning' | null;
 
 /** "until 3:45 PM" or "until you turn it off", for the parts that say how long. */
 export function dndUntil(state: Pick<DndState, 'untilLabel'>): string {
