@@ -4,6 +4,7 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 | Version | Date | Highlights |
 | --- | --- | --- |
+| [v0.6.1](#v061) | 2026-12-15 | Search from the title bar, and Ctrl+Shift+L to lock |
 | [v0.6.0](#v060) | 2026-12-15 | More than one account per service, and a Do not disturb dial |
 | [v0.5.5](#v055) | 2026-12-14 | Outlook is in the sidebar from the start |
 | [v0.5.4](#v054) | 2026-12-14 | Weekly update checks with a what's-new popup, and a way to report a problem |
@@ -23,7 +24,9 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 ---
 
-## Unreleased
+## v0.6.1
+
+**2026-12-15** · Search from the title bar, and Ctrl+Shift+L to lock.
 
 ### Added
 
