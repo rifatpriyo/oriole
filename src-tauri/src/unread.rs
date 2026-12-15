@@ -10,7 +10,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, EventTarget, Manager, Webview};
 use url::Url;
 
-use crate::services::Service;
+use crate::services::{in_order, Service, ServiceAccount};
 
 const EVENT: &str = "unread-count";
 
@@ -119,22 +119,22 @@ fn parse_count(number: &str) -> Option<Count> {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Update {
-    service_id: Service,
+    service_id: ServiceAccount,
     count: Option<String>,
 }
 
 #[derive(Default)]
 struct Counts {
     /// What each page's title says.
-    titles: HashMap<Service, Option<Count>>,
-    /// Services that raised a notification nobody has looked at yet. This
+    titles: HashMap<ServiceAccount, Option<Count>>,
+    /// Accounts that raised a notification nobody has looked at yet. This
     /// covers pages whose title says nothing.
-    alerted: HashSet<Service>,
+    alerted: HashSet<ServiceAccount>,
 }
 
 impl Counts {
     /// A title's count wins. A notification alone shows a dot.
-    fn badge(&self, service: Service) -> Option<String> {
+    fn badge(&self, service: ServiceAccount) -> Option<String> {
         self.titles
             .get(&service)
             .copied()
@@ -146,8 +146,8 @@ impl Counts {
     /// Makes a change and returns the new badge if that changed it.
     fn change(
         &mut self,
-        service_id: Service,
-        change: impl FnOnce(&mut Self, Service),
+        service_id: ServiceAccount,
+        change: impl FnOnce(&mut Self, ServiceAccount),
     ) -> Option<Update> {
         let before = self.badge(service_id);
         change(self, service_id);
@@ -155,44 +155,49 @@ impl Counts {
         (before != count).then_some(Update { service_id, count })
     }
 
-    fn set(&mut self, service_id: Service, count: Option<Count>) -> Option<Update> {
+    fn set(&mut self, service_id: ServiceAccount, count: Option<Count>) -> Option<Update> {
         self.change(service_id, |counts, service| {
             counts.titles.insert(service, count);
         })
     }
 
-    fn alert(&mut self, service_id: Service) -> Option<Update> {
+    fn alert(&mut self, service_id: ServiceAccount) -> Option<Update> {
         self.change(service_id, |counts, service| {
             counts.alerted.insert(service);
         })
     }
 
     /// Someone looked at the service. Its title still decides its count.
-    fn seen(&mut self, service_id: Service) -> Option<Update> {
+    fn seen(&mut self, service_id: ServiceAccount) -> Option<Update> {
         self.change(service_id, |counts, service| {
             counts.alerted.remove(&service);
         })
     }
 
-    fn clear(&mut self, service_id: Service) -> Option<Update> {
+    fn clear(&mut self, service_id: ServiceAccount) -> Option<Update> {
         self.change(service_id, |counts, service| {
             counts.titles.insert(service, None);
             counts.alerted.remove(&service);
         })
     }
 
-    /// How many services have something unread.
+    /// The accounts something is known about, in a steady order.
+    fn known(&self) -> Vec<ServiceAccount> {
+        let known: HashSet<_> = self.titles.keys().chain(&self.alerted).copied().collect();
+        in_order(known)
+    }
+
+    /// How many accounts have something unread.
     fn unread(&self) -> usize {
-        Service::ALL
+        self.known()
             .into_iter()
             .filter(|&service| self.badge(service).is_some())
             .count()
     }
 
     fn snapshot(&self) -> Vec<Update> {
-        Service::ALL
+        self.known()
             .into_iter()
-            .filter(|service| self.titles.contains_key(service) || self.alerted.contains(service))
             .map(|service_id| Update {
                 service_id,
                 count: self.badge(service_id),
@@ -208,15 +213,18 @@ fn publish(app: &AppHandle, update: Update) -> tauri::Result<()> {
     app.emit_to(EventTarget::webview("shell"), EVENT, update)
 }
 
-pub fn title_handler(service_id: Service) -> impl Fn(Webview, String) + Send + 'static {
+pub fn title_handler(
+    service_id: ServiceAccount,
+) -> impl Fn(Webview, String) + Send + 'static {
+    let service = service_id.service;
     move |webview, title| {
-        crate::trace::link_trace!("unread {service_id:?} title {}", masked(&title));
-        let count = match service_id {
+        crate::trace::link_trace!("unread {service_id} title {}", masked(&title));
+        let count = match service {
             Service::Teams | Service::Messenger | Service::Gmail => webview
                 .url()
                 .ok()
-                .and_then(|url| parse_page_title(service_id, &url, &title)),
-            _ => parse_title(service_id, &title),
+                .and_then(|url| parse_page_title(service, &url, &title)),
+            _ => parse_title(service, &title),
         };
         update(webview.app_handle(), move |counts| counts.set(service_id, count));
     }
@@ -297,27 +305,27 @@ pub fn is_teams_chat_page(url: &Url) -> bool {
         })
 }
 
-pub fn clear(webview: &Webview, service: Service) {
+pub fn clear(webview: &Webview, service: ServiceAccount) {
     update(webview.app_handle(), move |counts| counts.clear(service));
 }
 
-/// The service was taken out of the sidebar.
-pub fn forget(app: &AppHandle, service: Service) {
+/// The account was taken out of the sidebar.
+pub fn forget(app: &AppHandle, service: ServiceAccount) {
     update(app, move |counts| counts.clear(service));
 }
 
 /// The service raised a notification while nobody was looking at it.
-pub fn mark_alerted(app: &AppHandle, service: Service) {
+pub fn mark_alerted(app: &AppHandle, service: ServiceAccount) {
     update(app, move |counts| counts.alert(service));
 }
 
 /// The service is on screen in the active window.
-pub fn seen(app: &AppHandle, service: Service) {
+pub fn seen(app: &AppHandle, service: ServiceAccount) {
     update(app, move |counts| counts.seen(service));
 }
 
 #[cfg(windows)]
-pub fn clear_on_source_change(webview: &Webview, service: Service) {
+pub fn clear_on_source_change(webview: &Webview, service: ServiceAccount) {
     use webview2_com::SourceChangedEventHandler;
 
     let app = webview.app_handle().clone();
@@ -406,12 +414,12 @@ mod tests {
         }
 
         let mut counts = Counts::default();
-        counts.set(Gmail, parse_page_title(Gmail, &inbox, title));
-        assert_eq!(counts.set(Gmail, None).unwrap().count, None);
+        counts.set(Gmail.first(), parse_page_title(Gmail, &inbox, title));
+        assert_eq!(counts.set(Gmail.first(), None).unwrap().count, None);
         let other = Url::parse("https://mail.google.com/mail/u/2/#inbox").unwrap();
         let count = parse_page_title(Gmail, &other, "Inbox (3) - other - Gmail");
         assert_eq!(
-            counts.set(Gmail, count).unwrap().count.as_deref(),
+            counts.set(Gmail.first(), count).unwrap().count.as_deref(),
             Some("3")
         );
     }
@@ -445,7 +453,7 @@ mod tests {
     }
 
     fn report(counts: &mut Counts, service: Service, title: &str) -> Option<Update> {
-        counts.set(service, parse_title(service, title))
+        counts.set(service.first(), parse_title(service, title))
     }
 
     #[test]
@@ -537,19 +545,19 @@ mod tests {
     fn hidden_services_publish_independent_counts_while_another_chat_is_active() {
         let mut activation = crate::activation::Activation::default();
         activation.request(1);
-        activation.finish(1, Telegram, |_| Ok(()));
+        activation.finish(1, Telegram.first(), |_| Ok(()));
         let mut counts = Counts::default();
         let wa = report(&mut counts, WhatsApp, "(3) WhatsApp").unwrap();
         let discord = report(&mut counts, Discord, "(5) Discord").unwrap();
-        assert_eq!((wa.service_id, wa.count.as_deref()), (WhatsApp, Some("3")));
+        assert_eq!((wa.service_id, wa.count.as_deref()), (WhatsApp.first(), Some("3")));
         assert_eq!(
             (discord.service_id, discord.count.as_deref()),
-            (Discord, Some("5"))
+            (Discord.first(), Some("5"))
         );
         let snapshot = counts.snapshot();
         assert!(snapshot.contains(&wa) && snapshot.contains(&discord));
         assert!(Counts::default().snapshot().is_empty());
-        assert_eq!(activation.active, Some(Telegram));
+        assert_eq!(activation.active, Some(Telegram.first()));
         assert_eq!(
             serde_json::to_value(wa).unwrap(),
             serde_json::json!({"serviceId": "whatsapp", "count": "3"})
@@ -587,8 +595,8 @@ mod tests {
         let badge = |update: Option<Update>| update.unwrap().count;
 
         // A notification alone is a dot, and a second one changes nothing.
-        assert_eq!(badge(counts.alert(Discord)).as_deref(), Some("•"));
-        assert!(counts.alert(Discord).is_none());
+        assert_eq!(badge(counts.alert(Discord.first())).as_deref(), Some("•"));
+        assert!(counts.alert(Discord.first()).is_none());
         assert_eq!(counts.unread(), 1);
         assert_eq!(counts.snapshot()[0].count.as_deref(), Some("•"));
 
@@ -602,18 +610,18 @@ mod tests {
             badge(report(&mut counts, Discord, "Discord")).as_deref(),
             Some("•")
         );
-        assert_eq!(badge(counts.seen(Discord)), None);
+        assert_eq!(badge(counts.seen(Discord.first())), None);
         assert_eq!(counts.unread(), 0);
 
         // Looking at a service does not clear what its title still says.
         report(&mut counts, WhatsApp, "(2) WhatsApp");
-        assert!(counts.alert(WhatsApp).is_none());
-        assert!(counts.seen(WhatsApp).is_none());
-        assert_eq!(counts.badge(WhatsApp).as_deref(), Some("2"));
+        assert!(counts.alert(WhatsApp.first()).is_none());
+        assert!(counts.seen(WhatsApp.first()).is_none());
+        assert_eq!(counts.badge(WhatsApp.first()).as_deref(), Some("2"));
 
         // An account switch clears both.
-        counts.alert(WhatsApp);
-        assert_eq!(badge(counts.clear(WhatsApp)), None);
+        counts.alert(WhatsApp.first());
+        assert_eq!(badge(counts.clear(WhatsApp.first())), None);
         assert_eq!(counts.unread(), 0);
     }
 
@@ -661,5 +669,27 @@ mod tests {
         ] {
             assert!(parse_title(Slack, title).is_none(), "{title}");
         }
+    }
+
+    #[test]
+    fn two_accounts_of_a_service_keep_their_own_counts() {
+        let first = Service::Gmail.first();
+        let second = ServiceAccount::new(Service::Gmail, 2).unwrap();
+        let mut counts = Counts::default();
+        counts.alert(second);
+        assert_eq!(counts.badge(first), None);
+        assert_eq!(counts.unread(), 1);
+        counts.set(first, parse_count("3"));
+        assert_eq!(counts.unread(), 2);
+        assert_eq!(
+            serde_json::to_value(counts.snapshot()).unwrap(),
+            serde_json::json!([
+                {"serviceId": "gmail", "count": "3"},
+                {"serviceId": "gmail-2", "count": "•"}
+            ])
+        );
+        counts.clear(second);
+        assert_eq!(counts.badge(first).as_deref(), Some("3"));
+        assert_eq!(counts.unread(), 1);
     }
 }

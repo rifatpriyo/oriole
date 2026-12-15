@@ -589,9 +589,9 @@
         {#if unconfigurable.length}
           <p class="message">{unconfigurable.join(' and ')} has no options yet.</p>
         {/if}
-        {#if services.some(({ id }) => id === 'outlook')}
-          <OutlookAccount />
-        {/if}
+        {#each services.filter(({ id }) => id === 'outlook') as outlook (outlook.id)}
+          <OutlookAccount saved={outlook.account.outlook ?? 'personal'} />
+        {/each}
         <MoreServices {addons} bind:this={moreServices} />
       </section>
 

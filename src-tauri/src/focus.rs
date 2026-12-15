@@ -9,7 +9,6 @@
 
 use tauri::{AppHandle, Emitter, EventTarget, Manager, Webview};
 
-use crate::services::Service;
 
 pub const SCRIPT: &str = r#"(() => {
   if (Object.prototype.hasOwnProperty.call(window, '__orioleWindowActive')) return;
@@ -117,8 +116,8 @@ pub fn sync_all(app: &AppHandle) {
         if active && crate::lock::is_locked(app) {
             crate::webviews::focus_shell(app);
         }
-        for service in Service::ALL {
-            if let Some(view) = app.get_webview(service.spec().label) {
+        for account in crate::addons::accounts(app) {
+            if let Some(view) = app.get_webview(&account.label()) {
                 sync(&view, active);
             }
         }

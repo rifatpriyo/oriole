@@ -12,7 +12,7 @@ use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Rect, State, Webvi
 use url::Url;
 
 use crate::activation::{Activation, ActivationResult, Overlay};
-use crate::services::{Service, ServiceSpec};
+use crate::services::{Service, ServiceAccount};
 use crate::trace::link_trace;
 
 static NEXT_POPUP: AtomicU64 = AtomicU64::new(1);
@@ -38,7 +38,7 @@ struct Session {
     activation: Activation,
     bounds: Option<Rect>,
     bounds_revision: u64,
-    creating: Option<Service>,
+    creating: Option<ServiceAccount>,
 }
 
 impl Session {
@@ -109,11 +109,11 @@ pub async fn shell_state(
 pub async fn is_service_loaded(
     app: AppHandle,
     views: State<'_, ServiceViews>,
-    service_id: Service,
+    service_id: ServiceAccount,
 ) -> Result<bool, String> {
     crate::addons::require(&app, service_id)?;
     let session = views.session.lock().await;
-    Ok(session.creating != Some(service_id) && app.get_webview(service_id.spec().label).is_some())
+    Ok(session.creating != Some(service_id) && app.get_webview(&service_id.label()).is_some())
 }
 
 // Creating a WebView2 child from a synchronous command can deadlock on Windows.
@@ -121,34 +121,34 @@ pub async fn is_service_loaded(
 pub async fn activate_service(
     shell: Webview,
     views: State<'_, ServiceViews>,
-    service_id: Service,
+    service_id: ServiceAccount,
     request_id: u64,
     bounds: ContentBounds,
 ) -> Result<ActivationResult, String> {
     let app = shell.app_handle();
     crate::lock::require_unlocked(app)?;
     crate::addons::require(app, service_id)?;
-    let (service, ready_view, measured_bounds) = {
+    let (ready_view, measured_bounds) = {
         let mut session = views.session.lock().await;
         let bounds = session.update_bounds(bounds)?;
         if !session.activation.request(request_id) {
             return Ok(session.activation.current());
         }
-        let service = service_id.spec();
         // Reuse loaded views without waiting for a different service to open.
         // Tauri registers a new child before ensure_loaded finishes hiding it.
         let ready = if session.creating != Some(service_id) {
-            app.get_webview(service.label)
+            app.get_webview(&service_id.label())
         } else {
             None
         };
-        (service, ready, bounds)
+        (ready, bounds)
     };
+    let name = crate::addons::name(app, service_id);
 
     let loaded = if let Some(view) = ready_view {
         Ok(view)
     } else {
-        load_service(&shell, &views, service_id, &service).await
+        load_service(&shell, &views, service_id).await
     };
 
     let mut session = views.session.lock().await;
@@ -173,14 +173,14 @@ pub async fn activate_service(
                     .as_ref()
                     .filter(|view| !overlay_open && view.label() != webview.label());
                 show_view(&webview, previous_to_hide, bounds)
-                    .map_err(|error| format!("Could not show {}. {error}", service.name))
+                    .map_err(|error| format!("Could not show {name}. {error}"))
             });
             if result.is_ok() {
                 // The page that was searched is no longer on screen.
                 if leaving {
                     crate::find::halt(app);
                 }
-                set_caption(&shell, Some(service.name));
+                set_caption(&shell, Some(&name));
             } else if !overlay_open && !crate::lock::is_locked(app) {
                 if let Some(view) = previous {
                     let _ = view.show();
@@ -277,15 +277,13 @@ async fn set_overlay(
                 // the panel closes beside the page.
                 let _ = focus_if_foreground(&shell);
             }
-            set_caption(
-                &shell,
-                match target {
-                    Some(Overlay::Settings) => Some("Settings"),
-                    Some(Overlay::Downloads) => Some("Downloads"),
-                    Some(Overlay::History) => Some("Notifications"),
-                    None => active.map(|id| id.spec().name),
-                },
-            );
+            let pane = match target {
+                Some(Overlay::Settings) => Some("Settings".to_owned()),
+                Some(Overlay::Downloads) => Some("Downloads".to_owned()),
+                Some(Overlay::History) => Some("Notifications".to_owned()),
+                None => active.map(|id| crate::addons::name(shell.app_handle(), id)),
+            };
+            set_caption(&shell, pane.as_deref());
             Ok(())
         });
     drop(session);
@@ -327,15 +325,16 @@ pub async fn set_update_open(app: &AppHandle, open: bool) -> Result<(), String> 
 /// Hides every service page and popup because oriole is locking, and returns
 /// the service that was open. The lock is already on, so nothing can show a
 /// page again once this has hidden it.
-pub async fn conceal(app: &AppHandle) -> Option<Service> {
+pub async fn conceal(app: &AppHandle) -> Option<ServiceAccount> {
     let views = app.state::<ServiceViews>();
     let mut session = views.session.lock().await;
     let open = session.activation.suspend();
     crate::updates::popup_interrupted(app);
     // Highlights go while the pages are still there to clear.
     crate::find::close(app);
-    for service in Service::ALL {
-        if let Some(view) = service_view(app, Some(service)) {
+    // Every page there is, one that is just being removed included.
+    for (label, view) in app.webviews() {
+        if label.starts_with("svc-") && !is_popup(&label) {
             let _ = view.hide();
         }
     }
@@ -359,7 +358,7 @@ pub async fn conceal(app: &AppHandle) -> Option<Service> {
 /// can't change until `act` returns.
 pub async fn with_visible<T>(
     app: &AppHandle,
-    service: Service,
+    service: ServiceAccount,
     act: impl FnOnce(&Webview) -> T,
 ) -> Option<T> {
     let views = app.state::<ServiceViews>();
@@ -373,7 +372,7 @@ pub async fn with_visible<T>(
 /// Gives a service's page the keyboard back, after the find bar closed. Does
 /// nothing if another page or a pane has taken its place.
 #[tauri::command]
-pub async fn focus_service(app: AppHandle, service_id: Service) -> Result<(), String> {
+pub async fn focus_service(app: AppHandle, service_id: ServiceAccount) -> Result<(), String> {
     crate::lock::require_unlocked(&app)?;
     with_visible(&app, service_id, |view| {
         let _ = focus_if_foreground(view);
@@ -415,6 +414,12 @@ pub(crate) fn show_popup(app: &AppHandle, window: &tauri::WebviewWindow) {
     let _ = window.set_focus();
 }
 
+/// A popup is named after the page that opened it, which is how it is found
+/// again when that page closes.
+fn popup_label(owner: ServiceAccount, sequence: u64) -> String {
+    format!("{}-popup-{sequence}", owner.label())
+}
+
 fn is_popup(label: &str) -> bool {
     label.starts_with("svc-") && label.contains("-popup-")
 }
@@ -426,7 +431,7 @@ fn set_caption(shell: &Webview, pane: Option<&str>) {
     }
 }
 
-pub fn preload(app: &AppHandle, chats: Vec<Service>) {
+pub fn preload(app: &AppHandle, chats: Vec<ServiceAccount>) {
     let Some(shell) = app.get_webview("shell") else {
         return;
     };
@@ -434,9 +439,8 @@ pub fn preload(app: &AppHandle, chats: Vec<Service>) {
     tauri::async_runtime::spawn(async move {
         let views = app.state::<ServiceViews>();
         for chat in chats {
-            let spec = chat.spec();
-            if load_service(&shell, &views, chat, &spec).await.is_err() {
-                eprintln!("Could not preload {}. Select it to try again.", spec.name);
+            if load_service(&shell, &views, chat).await.is_err() {
+                eprintln!("Could not preload {chat}. Select it to try again.");
             }
         }
     });
@@ -478,25 +482,25 @@ unsafe fn set_muted(
 /// The loaded services nobody is using. The open one counts as in use, behind
 /// a pane or with oriole in the tray too. So does one with a popup, which
 /// shares its page's processes.
-pub async fn unused(app: &AppHandle) -> Vec<Service> {
+pub async fn unused(app: &AppHandle) -> Vec<ServiceAccount> {
     let views = app.state::<ServiceViews>();
     let session = views.session.lock().await;
     let windows = app.webview_windows();
-    Service::ALL
+    crate::addons::accounts(app)
         .into_iter()
         .filter(|&service| {
-            let label = service.spec().label;
+            let label = service.label();
             session.activation.active != Some(service)
                 && session.creating != Some(service)
-                && app.get_webview(label).is_some()
-                && !windows.keys().any(|window| popup_of(window, label))
+                && app.get_webview(&label).is_some()
+                && !windows.keys().any(|window| popup_of(window, &label))
         })
         .collect()
 }
 
 /// Leaves out the services that are playing sound, even if it is muted, or
 /// using a microphone. If that can't be told, none is left.
-pub async fn silent(_app: &AppHandle, services: Vec<Service>) -> Vec<Service> {
+pub async fn silent(_app: &AppHandle, services: Vec<ServiceAccount>) -> Vec<ServiceAccount> {
     if services.is_empty() {
         return services;
     }
@@ -555,7 +559,7 @@ unsafe fn in_call(
     if playing.as_bool() {
         return Ok(true);
     }
-    // Each service has its own profile folder, so these are its processes only.
+    // Each account has its own profile folder, so these are its processes only.
     let processes = core
         .cast::<ICoreWebView2_2>()?
         .Environment()?
@@ -575,7 +579,7 @@ unsafe fn in_call(
 
 /// Puts an unused service to sleep, unless it was opened just now. WebView2
 /// refuses a page that is on screen.
-pub async fn suspend(app: &AppHandle, service: Service) {
+pub async fn suspend(app: &AppHandle, service: ServiceAccount) {
     let views = app.state::<ServiceViews>();
     let session = views.session.lock().await;
     if session.activation.active == Some(service) {
@@ -585,7 +589,7 @@ pub async fn suspend(app: &AppHandle, service: Service) {
     if let Some(view) = service_view(app, Some(service)) {
         let _ = view.with_webview(move |platform| unsafe {
             if let Err(error) = try_suspend(&platform.controller(), service) {
-                eprintln!("Could not put {} to sleep. {error}", service.spec().name);
+                eprintln!("Could not put {service} to sleep. {error}");
             }
         });
     }
@@ -595,7 +599,7 @@ pub async fn suspend(app: &AppHandle, service: Service) {
 type Controller = webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller;
 
 #[cfg(windows)]
-unsafe fn try_suspend(controller: &Controller, _service: Service) -> windows::core::Result<()> {
+unsafe fn try_suspend(controller: &Controller, _service: ServiceAccount) -> windows::core::Result<()> {
     use webview2_com::{
         Microsoft::Web::WebView2::Win32::ICoreWebView2_3, TrySuspendCompletedHandler,
     };
@@ -657,14 +661,14 @@ fn wake(_view: &Webview) {
     }
 }
 
-/// Closes a removed service's page and popups, and forgets that it was open.
-pub async fn forget(app: &AppHandle, service_id: Service) {
+/// Closes a removed account's page and popups, and forgets that it was open.
+pub async fn forget(app: &AppHandle, service_id: ServiceAccount) {
     let views = app.state::<ServiceViews>();
     // A page that is still being made exists by the time this lock is free, and
     // ensure_loaded makes no new one for a service that isn't in the sidebar.
     let _opening = views.opening.lock().await;
     views.session.lock().await.activation.forget(service_id);
-    let label = service_id.spec().label;
+    let label = service_id.label();
     let (done, closed) = std::sync::mpsc::channel();
     let handle = app.clone();
     let queued = app.run_on_main_thread(move || {
@@ -672,11 +676,11 @@ pub async fn forget(app: &AppHandle, service_id: Service) {
         crate::notifications::detach(service_id);
         crate::find::detach(&handle, service_id);
         for (popup, window) in handle.webview_windows() {
-            if popup_of(&popup, label) {
+            if popup_of(&popup, &label) {
                 let _ = window.destroy();
             }
         }
-        if let Some(view) = handle.get_webview(label) {
+        if let Some(view) = handle.get_webview(&label) {
             let _ = view.close();
         }
         let _ = done.send(());
@@ -701,20 +705,17 @@ fn popup_of(label: &str, owner: &str) -> bool {
 async fn load_service(
     shell: &Webview,
     views: &ServiceViews,
-    service_id: Service,
-    service: &ServiceSpec,
+    service_id: ServiceAccount,
 ) -> Result<Webview, String> {
     let _opening = views.opening.lock().await;
     views.session.lock().await.creating = Some(service_id);
-    let loaded = ensure_loaded(shell, service_id, service);
+    let loaded = ensure_loaded(shell, service_id);
     views.session.lock().await.creating = None;
     loaded
 }
 
-fn service_view(app: &AppHandle, service: Option<Service>) -> Option<Webview> {
-    service
-        .map(Service::spec)
-        .and_then(|spec| app.get_webview(spec.label))
+fn service_view(app: &AppHandle, service: Option<ServiceAccount>) -> Option<Webview> {
+    service.and_then(|service| app.get_webview(&service.label()))
 }
 
 fn focus_if_foreground(view: &Webview) -> tauri::Result<()> {
@@ -732,32 +733,30 @@ fn focus_if_foreground(view: &Webview) -> tauri::Result<()> {
     })
 }
 
-fn ensure_loaded(
-    shell: &Webview,
-    service_id: Service,
-    service: &ServiceSpec,
-) -> Result<Webview, String> {
+fn ensure_loaded(shell: &Webview, service_id: ServiceAccount) -> Result<Webview, String> {
     let app = shell.app_handle();
-    if let Some(existing) = app.get_webview(service.label) {
+    let (service, label) = (service_id.service, service_id.label());
+    if let Some(existing) = app.get_webview(&label) {
         return Ok(existing);
     }
     crate::addons::require(app, service_id)?;
+    let name = crate::addons::name(app, service_id);
 
     let local_data = app
         .path()
         .app_local_data_dir()
         .map_err(|error| format!("Could not locate local app data. {error}"))?;
     crate::reset::ready_to_open(app, &local_data, service_id)?;
-    let data_directory = local_data.join(service.profile_path());
+    let data_directory = local_data.join(service_id.profile_path());
     std::fs::create_dir_all(&data_directory)
-        .map_err(|error| format!("Could not create the {} profile. {error}", service.name))?;
+        .map_err(|error| format!("Could not create the {name} profile. {error}"))?;
 
     let url = crate::addons::start_url(app, service_id)
         .parse()
-        .map_err(|error| format!("Could not parse the {} URL. {error}", service.name))?;
+        .map_err(|error| format!("Could not parse the {name} URL. {error}"))?;
     #[cfg(windows)]
     let popup_requests = crate::links::windows::PopupRequests::default();
-    let builder = WebviewBuilder::new(service.label, WebviewUrl::External(url))
+    let builder = WebviewBuilder::new(&label, WebviewUrl::External(url))
         .data_directory(data_directory.clone())
         .focused(false)
         .devtools(cfg!(debug_assertions))
@@ -768,11 +767,11 @@ fn ensure_loaded(
                 crate::focus::sync(&view, active);
                 crate::find::page_loaded(view.app_handle(), service_id);
             }
-            if service_id.uses_profile_popups()
-                && service_id != Service::Slack
-                && ((service_id == Service::Teams
+            if service.uses_profile_popups()
+                && service != Service::Slack
+                && ((service == Service::Teams
                     && !crate::unread::is_teams_chat_page(load.url()))
-                    || (service_id.has_contextual_signals()
+                    || (service.has_contextual_signals()
                         && load.event() == PageLoadEvent::Started))
             {
                 crate::unread::clear(&view, service_id);
@@ -783,16 +782,16 @@ fn ensure_loaded(
             app.clone(),
             service_id,
             data_directory,
-            service.label.to_owned(),
+            label.clone(),
             #[cfg(windows)]
             popup_requests.clone(),
         ));
 
-    let builder = if service_id.uses_profile_popups() {
+    let builder = if service.uses_profile_popups() {
         let builder =
-            builder.on_navigation(traced_navigation(service.label.to_owned(), work_navigation));
+            builder.on_navigation(traced_navigation(label, work_navigation));
         builder.on_document_title_changed(crate::unread::title_handler(service_id))
-    } else if service_id.supports_preferences() {
+    } else if service.supports_preferences() {
         builder.on_document_title_changed(crate::unread::title_handler(service_id))
     } else {
         // Classroom and its identity providers run in the same profile, using
@@ -800,7 +799,7 @@ fn ensure_loaded(
         builder
             .on_document_title_changed(crate::unread::title_handler(service_id))
             .on_navigation(traced_navigation(
-                service.label.to_owned(),
+                label,
                 classroom_navigation,
             ))
     };
@@ -813,21 +812,21 @@ fn ensure_loaded(
             LogicalPosition::new(-1.0, -1.0),
             LogicalSize::new(1.0, 1.0),
         )
-        .map_err(|error| format!("Could not open {}. {error}", service.name))?;
+        .map_err(|error| format!("Could not open {name}. {error}"))?;
     if let Err(error) = webview.hide() {
         let _ = webview.close();
-        return Err(format!("Could not prepare {}. {error}", service.name));
+        return Err(format!("Could not prepare {name}. {error}"));
     }
-    if service_id.supports_preferences() {
+    if service.supports_preferences() {
         crate::notifications::attach(&webview, service_id);
     }
-    restrict_remote(&webview, service_id.uses_profile_popups(), false);
+    restrict_remote(&webview, service.uses_profile_popups(), false);
     #[cfg(windows)]
     crate::find::attach(&webview, service_id);
     #[cfg(windows)]
-    crate::links::windows::attach(&webview, service_id, popup_requests, None);
+    crate::links::windows::attach(&webview, service, popup_requests, None);
     #[cfg(windows)]
-    if service_id.has_contextual_signals() {
+    if service.has_contextual_signals() {
         crate::unread::clear_on_source_change(&webview, service_id);
     }
     Ok(webview)
@@ -900,11 +899,12 @@ enum PopupStart {
 
 fn service_popup_handler(
     app: AppHandle,
-    service: Service,
+    account: ServiceAccount,
     profile: PathBuf,
     source_label: String,
     #[cfg(windows)] requests: crate::links::windows::PopupRequests,
 ) -> impl Fn(Url, NewWindowFeatures) -> NewWindowResponse<tauri::Wry> + Send + 'static {
+    let service = account.service;
     move |url, features| {
         let source_view = app.get_webview(&source_label);
         #[cfg(windows)]
@@ -947,7 +947,7 @@ fn service_popup_handler(
             {
                 return create_popup(
                     &app,
-                    service,
+                    account,
                     &profile,
                     features,
                     PopupStart::File,
@@ -1011,20 +1011,20 @@ fn service_popup_handler(
         } else {
             "profile popup"
         };
-        create_popup(&app, service, &profile, features, start, &decide, branch)
+        create_popup(&app, account, &profile, features, start, &decide, branch)
     }
 }
 
 fn create_popup(
     app: &AppHandle,
-    service: Service,
+    account: ServiceAccount,
     profile: &Path,
     features: NewWindowFeatures,
     start: PopupStart,
     decide: &dyn Fn(&str, &str),
     branch: &str,
 ) -> NewWindowResponse<tauri::Wry> {
-    match open_service_popup(app, service, profile, features, start) {
+    match open_service_popup(app, account, profile, features, start) {
         Ok(Some(window)) => {
             decide(&format!("Create {}", window.label()), branch);
             NewWindowResponse::Create { window }
@@ -1035,7 +1035,7 @@ fn create_popup(
         }
         Err(_) => {
             decide("Deny", "popup build failed");
-            eprintln!("Could not open the {} web popup.", service.spec().name);
+            eprintln!("Could not open the {account} web popup.");
             NewWindowResponse::Deny
         }
     }
@@ -1043,7 +1043,7 @@ fn create_popup(
 
 fn open_service_popup(
     app: &AppHandle,
-    service: Service,
+    account: ServiceAccount,
     profile: &Path,
     features: NewWindowFeatures,
     start: PopupStart,
@@ -1058,9 +1058,9 @@ fn open_service_popup(
         return Ok(None);
     }
 
-    let spec = service.spec();
+    let service = account.service;
     let sequence = NEXT_POPUP.fetch_add(1, Ordering::Relaxed);
-    let label = format!("{}-popup-{sequence}", spec.label);
+    let label = popup_label(account, sequence);
     #[cfg(windows)]
     let requests = crate::links::windows::PopupRequests::default();
     let visible = matches!(start, PopupStart::Visible);
@@ -1069,7 +1069,7 @@ fn open_service_popup(
         &label,
         WebviewUrl::External(Url::parse("about:blank").expect("valid empty popup URL")),
     )
-    .title(spec.name)
+    .title(crate::addons::name(app, account))
     .inner_size(850.0, 680.0)
     .visible(visible)
     .focused(visible);
@@ -1115,10 +1115,10 @@ fn open_service_popup(
                 });
             }
         })
-        .on_download(crate::downloads::handler(app.clone(), service))
+        .on_download(crate::downloads::handler(app.clone(), account))
         .on_new_window(service_popup_handler(
             app.clone(),
-            service,
+            account,
             profile.to_path_buf(),
             label.clone(),
             #[cfg(windows)]
@@ -1329,6 +1329,16 @@ mod tests {
         assert!(!popup_of("shell", "svc-messenger"));
         assert!(is_popup("svc-gmail-popup-12"));
         assert!(!is_popup("svc-gmail") && !is_popup("shell"));
+
+        // Two accounts of one service never take each other's popups.
+        let first = Service::Gmail.first();
+        let second = ServiceAccount::new(Service::Gmail, 2).unwrap();
+        assert_eq!(popup_label(second, 3), "svc-gmail-2-popup-3");
+        assert!(popup_of(&popup_label(second, 3), &second.label()));
+        assert!(!popup_of(&popup_label(second, 3), &first.label()));
+        assert!(popup_of(&popup_label(first, 2), &first.label()));
+        assert!(!popup_of(&popup_label(first, 2), &second.label()));
+        assert!(is_popup(&popup_label(second, 3)) && !is_popup(&second.label()));
     }
 
     #[test]

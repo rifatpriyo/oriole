@@ -17,11 +17,16 @@ use serde::{Deserialize, Serialize};
 use tauri::{App, AppHandle, Emitter, EventTarget, Manager, State, Webview};
 use url::Url;
 
-use crate::{desktop, history::Silenced, services::Service, settings};
+use crate::{
+    desktop,
+    history::Silenced,
+    services::{Service, ServiceAccount},
+    settings,
+};
 
 const SETTINGS_FILE: &str = "desktop-alerts.json";
 const PREVIEW_FILE: &str = "alert-previews.json";
-type Preferences = HashMap<Service, bool>;
+type Preferences = HashMap<ServiceAccount, bool>;
 
 pub struct Alerts(Mutex<Preferences>);
 
@@ -148,10 +153,10 @@ pub fn desktop_alerts(state: State<'_, Alerts>) -> Preferences {
 pub fn set_desktop_alert(
     app: AppHandle,
     state: State<'_, Alerts>,
-    service_id: Service,
+    service_id: ServiceAccount,
     enabled: bool,
 ) -> Result<(), String> {
-    if !service_id.supports_preferences() {
+    if !service_id.service.supports_preferences() {
         return Err("Choose a service that supports desktop alerts.".into());
     }
     crate::addons::require(&app, service_id)?;
@@ -162,6 +167,22 @@ pub fn set_desktop_alert(
     settings::write(&path, &updated).map_err(|_| "Could not save the desktop alert setting.")?;
     *preferences = updated;
     Ok(())
+}
+
+/// The account was removed for good.
+pub fn forget_settings(app: &AppHandle, account: ServiceAccount) {
+    let state = app.state::<Alerts>();
+    let mut preferences = state.0.lock().expect("desktop alert settings");
+    let mut updated = preferences.clone();
+    if updated.remove(&account).is_none() {
+        return;
+    }
+    let saved = settings::path(app, SETTINGS_FILE)
+        .and_then(|path| settings::write(&path, &updated).map_err(|error| error.to_string()));
+    if let Err(error) = saved {
+        eprintln!("Could not save the desktop alert setting. {error}");
+    }
+    *preferences = updated;
 }
 
 fn trusted_origin(service: Service, origin: &str) -> bool {
@@ -187,6 +208,7 @@ fn trusted_origin(service: Service, origin: &str) -> bool {
         && origin.fragment().is_none()
 }
 
+/// What a banner says when one may be shown: "New email" or "New message".
 fn route(
     service: Service,
     origin: &str,
@@ -195,7 +217,7 @@ fn route(
     view_focused: bool,
     page: Option<&Url>,
     dnd_on: bool,
-) -> Option<(&'static str, &'static str)> {
+) -> Option<&'static str> {
     if dnd_on
         || !service.supports_preferences()
         || !enabled
@@ -206,12 +228,11 @@ fn route(
     {
         return None;
     }
-    let body = if service.is_mail() {
+    Some(if service.is_mail() {
         "New email"
     } else {
         "New message"
-    };
-    Some((service.spec().name, body))
+    })
 }
 
 /// Whether a notification leaves the service marked as unread until someone
@@ -243,12 +264,12 @@ fn silenced(enabled: bool, dnd_on: bool, looking: bool) -> Option<Silenced> {
     }
 }
 
-/// What a banner says. Without a preview it names only the service.
+/// What a banner says. Without a preview it names only the account.
 #[derive(Debug, Eq, PartialEq)]
 struct Banner {
     title: String,
     body: String,
-    attribution: Option<&'static str>,
+    attribution: Option<String>,
 }
 
 const PREVIEW_LIMIT: usize = 200;
@@ -264,12 +285,7 @@ fn clip(text: &str) -> String {
     }
 }
 
-fn banner(
-    service: Service,
-    generic: (&'static str, &'static str),
-    preview: Option<(&str, &str)>,
-) -> Banner {
-    let (name, generic_body) = generic;
+fn banner(name: &str, generic_body: &str, preview: Option<(&str, &str)>) -> Banner {
     match preview.map(|(title, body)| (clip(title), clip(body))) {
         Some((title, body)) if !title.is_empty() => Banner {
             title,
@@ -278,7 +294,7 @@ fn banner(
             } else {
                 body
             },
-            attribution: Some(service.spec().name),
+            attribution: Some(name.to_owned()),
         },
         _ => Banner {
             title: name.to_owned(),
@@ -317,6 +333,7 @@ fn toast_xml(service: Service, banner: &Banner, icon: Option<&Path>, silent: boo
         .unwrap_or_default();
     let attribution = banner
         .attribution
+        .as_deref()
         .map(|name| {
             format!(
                 r#"<text placement="attribution">via {}</text>"#,
@@ -387,36 +404,36 @@ fn show_own(app: &AppHandle, kind: Own, title: String, body: String, clicked: fn
     });
 }
 
-fn click_callback(service: Service, select: impl Fn(Service)) -> impl Fn() {
+fn click_callback(account: ServiceAccount, select: impl Fn(ServiceAccount)) -> impl Fn() {
     let clicked = AtomicBool::new(false);
     move || {
         if !clicked.swap(true, Ordering::AcqRel) {
-            select(service);
+            select(account);
         }
     }
 }
 
-fn open_service(app: &AppHandle, service: Service) {
+fn open_service(app: &AppHandle, account: ServiceAccount) {
     // While locked the window shows the lock screen, and the service waits.
-    if desktop::restore(app) && !crate::lock::hold_for_unlock(app, service) {
-        let _ = app.emit_to(EventTarget::webview("shell"), "desktop-alert-open", service);
+    if desktop::restore(app) && !crate::lock::hold_for_unlock(app, account) {
+        let _ = app.emit_to(EventTarget::webview("shell"), "desktop-alert-open", account);
     }
 }
 
-pub fn attach(webview: &Webview, service: Service) {
+pub fn attach(webview: &Webview, account: ServiceAccount) {
     #[cfg(windows)]
-    windows::attach(webview, service);
+    windows::attach(webview, account);
     #[cfg(not(windows))]
-    let _ = (webview, service);
+    let _ = (webview, account);
 }
 
 /// Lets go of a service's page before its view closes, so adding the service
 /// again can attach to the new one. Runs on the main thread.
-pub fn detach(service: Service) {
+pub fn detach(account: ServiceAccount) {
     #[cfg(windows)]
-    windows::detach(service);
+    windows::detach(account);
     #[cfg(not(windows))]
-    let _ = service;
+    let _ = account;
 }
 
 pub fn detach_all() {
@@ -432,7 +449,7 @@ mod tests {
     #[test]
     fn work_chat_alerts_default_off_and_only_trust_chat_origins() {
         let legacy: Preferences = serde_json::from_str(r#"{"telegram":true}"#).unwrap();
-        assert!(legacy[&Telegram]);
+        assert!(legacy[&Telegram.first()]);
         for (service, origin) in [
             (Service::Slack, "https://app.slack.com"),
             (Service::Teams, "https://teams.microsoft.com"),
@@ -442,7 +459,7 @@ mod tests {
                 route(
                     service,
                     origin,
-                    legacy.get(&service).copied().unwrap_or(false),
+                    legacy.get(&service.first()).copied().unwrap_or(false),
                     false,
                     false,
                     None,
@@ -452,7 +469,7 @@ mod tests {
             );
             assert_eq!(
                 route(service, origin, true, false, false, None, false),
-                Some((service.spec().name, "New message"))
+                Some("New message")
             );
         }
         assert!(!trusted_origin(Service::Slack, "https://slack.com"));
@@ -475,7 +492,7 @@ mod tests {
         ] {
             assert_eq!(
                 route(Service::Outlook, origin, true, false, false, None, false),
-                Some(("Outlook", "New email"))
+                Some("New email")
             );
         }
         assert!(!trusted_origin(Service::Outlook, "https://login.live.com"));
@@ -494,12 +511,12 @@ mod tests {
             false
         )
         .is_some());
-        let first = click_callback(WhatsApp, |service| selections.lock().unwrap().push(service));
+        let first = click_callback(WhatsApp.first(), |service| selections.lock().unwrap().push(service));
         assert!(route(Discord, "https://discord.com/", true, true, false, None, false).is_some());
-        let _second = click_callback(Discord, |service| selections.lock().unwrap().push(service));
+        let _second = click_callback(Discord.first(), |service| selections.lock().unwrap().push(service));
         first();
         first();
-        assert_eq!(*selections.lock().unwrap(), [WhatsApp]);
+        assert_eq!(*selections.lock().unwrap(), [WhatsApp.first()]);
     }
 
     #[test]
@@ -508,11 +525,11 @@ mod tests {
         assert_eq!(route(WhatsApp, origin, true, true, true, None, false), None);
         assert_eq!(
             route(WhatsApp, origin, true, false, true, None, false),
-            Some(("WhatsApp", "New message"))
+            Some("New message")
         );
         assert_eq!(
             route(WhatsApp, origin, true, true, false, None, false),
-            Some(("WhatsApp", "New message"))
+            Some("New message")
         );
         assert_eq!(route(WhatsApp, origin, false, false, false, None, false), None);
     }
@@ -572,8 +589,8 @@ mod tests {
     fn new_services_require_opt_in_and_their_service_page_for_generic_alerts() {
         let legacy: Preferences =
             serde_json::from_str(r#"{"telegram":true,"slack":true,"teams":false}"#).unwrap();
-        assert!(legacy[&Telegram] && legacy[&Service::Slack]);
-        assert!(!legacy[&Service::Teams]);
+        assert!(legacy[&Telegram.first()] && legacy[&Service::Slack.first()]);
+        assert!(!legacy[&Service::Teams.first()]);
         for (service, origin, page, other, body) in [
             (
                 Service::Gmail,
@@ -592,14 +609,14 @@ mod tests {
         ] {
             let page = Url::parse(page).unwrap();
             let other = Url::parse(other).unwrap();
-            assert!(!legacy.contains_key(&service));
+            assert!(!legacy.contains_key(&service.first()));
             assert_eq!(
                 route(service, origin, false, false, false, Some(&page), false),
                 None
             );
             assert_eq!(
                 route(service, origin, true, false, false, Some(&page), false),
-                Some((service.spec().name, body))
+                Some(body)
             );
             assert_eq!(route(service, origin, true, true, true, Some(&page), false), None);
             assert_eq!(
@@ -623,9 +640,9 @@ mod tests {
     }
     #[test]
     fn banners_stay_generic_unless_a_preview_has_a_sender() {
-        let generic = ("Discord", "New message");
+        let banner = |preview| banner("Discord", "New message", preview);
         assert_eq!(
-            banner(Discord, generic, None),
+            banner(None),
             Banner {
                 title: "Discord".into(),
                 body: "New message".into(),
@@ -633,24 +650,24 @@ mod tests {
             }
         );
         assert_eq!(
-            banner(Discord, generic, Some(("  ", "hi"))).title,
+            banner(Some(("  ", "hi"))).title,
             "Discord"
         );
-        let shown = banner(Discord, generic, Some(("Friend", "  see\nyou   soon ")));
+        let shown = banner(Some(("Friend", "  see\nyou   soon ")));
         assert_eq!(
             shown,
             Banner {
                 title: "Friend".into(),
                 body: "see you soon".into(),
-                attribution: Some("Discord")
+                attribution: Some("Discord".into())
             }
         );
         assert_eq!(
-            banner(Discord, generic, Some(("Friend", ""))).body,
+            banner(Some(("Friend", ""))).body,
             "New message"
         );
         let long = "x".repeat(500);
-        let clipped = banner(Discord, generic, Some((&long, &long)));
+        let clipped = banner(Some((&long, &long)));
         assert_eq!(clipped.body.chars().count(), PREVIEW_LIMIT);
         assert!(clipped.body.ends_with('…'));
     }
@@ -660,7 +677,7 @@ mod tests {
         let shown = Banner {
             title: "<b>Tom & \"Jo\"</b>".into(),
             body: "a\u{7}b".into(),
-            attribution: Some("Discord"),
+            attribution: Some("Discord".into()),
         };
         let icon = std::env::temp_dir().join("toast icons").join("discord.png");
         let xml = toast_xml(Discord, &shown, Some(&icon), false);
@@ -672,7 +689,7 @@ mod tests {
         assert!(xml.contains("Notification.IM"));
         let gmail = toast_xml(
             Service::Gmail,
-            &banner(Service::Gmail, ("Gmail", "New email"), None),
+            &banner("Gmail", "New email", None),
             None,
             false,
         );
@@ -729,11 +746,22 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let file = directory.path().join("settings").join(SETTINGS_FILE);
         assert!(settings::read::<Preferences>(&file).is_empty());
-        settings::write(&file, &HashMap::from([(WhatsApp, true)])).unwrap();
-        settings::write(&file, &HashMap::from([(WhatsApp, false), (Discord, true)])).unwrap();
+        settings::write(&file, &HashMap::from([(WhatsApp.first(), true)])).unwrap();
+        settings::write(&file, &HashMap::from([(WhatsApp.first(), false), (Discord.first(), true)])).unwrap();
         assert_eq!(
             settings::read::<Preferences>(&file),
-            HashMap::from([(WhatsApp, false), (Discord, true)])
+            HashMap::from([(WhatsApp.first(), false), (Discord.first(), true)])
         );
+    }
+
+    #[test]
+    fn a_banner_names_the_account_and_each_has_its_own_switch() {
+        let second = ServiceAccount::new(Service::Gmail, 2).unwrap();
+        assert_eq!(banner("Gmail 2", "New email", None).title, "Gmail 2");
+        let shown = banner("Work", "New email", Some(("Friend", "Hi")));
+        assert_eq!(shown.attribution.as_deref(), Some("Work"));
+        let preferences: Preferences =
+            serde_json::from_str(r#"{"gmail":false,"gmail-2":true}"#).unwrap();
+        assert!(preferences[&second] && !preferences[&Service::Gmail.first()]);
     }
 }

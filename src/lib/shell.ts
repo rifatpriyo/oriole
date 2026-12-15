@@ -5,9 +5,24 @@ export type Addon = { id: AddonId; name: string; added: boolean };
 export type OutlookAccount = 'personal' | 'work';
 export type ConfigurableServiceId = Exclude<ServiceId, 'classroom'>;
 
+/** Where an account stands among the accounts of its service. */
+export type Account = {
+  /** Names its profile folder, so it never changes. */
+  slot: number;
+  /** From 1, with no gaps. This is the number people see. */
+  position: number;
+  count: number;
+  nickname: string | null;
+  /** What it is called without a nickname. */
+  defaultName: string;
+  /** Which of Outlook's addresses it opens. Null for other services. */
+  outlook: OutlookAccount | null;
+};
+
+type Common = { name: string; supportsAccounts: boolean; account: Account };
 export type Service =
-  | { id: ConfigurableServiceId; name: string; supportsPreferences: true }
-  | { id: 'classroom'; name: string; supportsPreferences: false };
+  | (Common & { id: ConfigurableServiceId; supportsPreferences: true })
+  | (Common & { id: 'classroom'; supportsPreferences: false });
 
 export type Selection = {
   active: ServiceId | null;

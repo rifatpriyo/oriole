@@ -14,7 +14,11 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 
-use crate::{clock, downloads, services::Service, settings, webviews};
+use crate::{
+    clock, downloads,
+    services::{in_order, ServiceAccount},
+    settings, webviews,
+};
 
 const FILE: &str = "sleep-settings.json";
 const TIMES: [u32; 4] = [5, 15, 30, 60];
@@ -24,7 +28,7 @@ const CHECK_EVERY: Duration = Duration::from_secs(15);
 #[serde(default, rename_all = "camelCase")]
 struct Saved {
     after_minutes: u32,
-    services: HashSet<Service>,
+    services: HashSet<ServiceAccount>,
 }
 
 impl Default for Saved {
@@ -48,12 +52,12 @@ impl Saved {
 
 /// When each loaded service was last in use, in Unix milliseconds.
 #[derive(Default)]
-struct Idle(HashMap<Service, u64>);
+struct Idle(HashMap<ServiceAccount, u64>);
 
 impl Idle {
     /// Starts counting for services that just stopped being used, and forgets
     /// those in use or not loaded.
-    fn follow(&mut self, unused: &[Service], now: u64) {
+    fn follow(&mut self, unused: &[ServiceAccount], now: u64) {
         self.0.retain(|service, _| unused.contains(service));
         for &service in unused {
             self.0.entry(service).or_insert(now);
@@ -62,11 +66,10 @@ impl Idle {
 
     /// The chosen services whose time is up. Each starts counting again, so one
     /// that can't sleep now, such as during a call, gets the full time afterwards.
-    fn take_due(&mut self, saved: &Saved, now: u64) -> Vec<Service> {
+    fn take_due(&mut self, saved: &Saved, now: u64) -> Vec<ServiceAccount> {
         let wait = clock::minutes(saved.after_minutes);
-        let due: Vec<_> = Service::ALL
+        let due: Vec<_> = in_order(saved.services.iter().copied())
             .into_iter()
-            .filter(|service| saved.services.contains(service))
             .filter(|service| {
                 self.0
                     .get(service)
@@ -139,7 +142,7 @@ async fn check(app: &AppHandle) {
 #[serde(rename_all = "camelCase")]
 pub struct SleepSettings {
     after_minutes: u32,
-    services: Vec<Service>,
+    services: Vec<ServiceAccount>,
 }
 
 #[tauri::command]
@@ -147,10 +150,7 @@ pub fn sleep_settings(state: State<'_, Sleep>) -> SleepSettings {
     let saved = state.saved();
     SleepSettings {
         after_minutes: saved.after_minutes,
-        services: Service::ALL
-            .into_iter()
-            .filter(|service| saved.services.contains(service))
-            .collect(),
+        services: in_order(saved.services.iter().copied()),
     }
 }
 
@@ -175,8 +175,24 @@ pub fn set_sleep_after(app: AppHandle, minutes: u32) -> Result<(), String> {
     change(&app, |saved| saved.after_minutes = minutes)
 }
 
+/// The account was removed for good.
+pub fn forget(app: &AppHandle, service: ServiceAccount) {
+    if !app.state::<Sleep>().saved().services.contains(&service) {
+        return;
+    }
+    if let Err(error) = change(app, |saved| {
+        saved.services.remove(&service);
+    }) {
+        eprintln!("{error}");
+    }
+}
+
 #[tauri::command]
-pub fn set_service_sleep(app: AppHandle, service_id: Service, enabled: bool) -> Result<(), String> {
+pub fn set_service_sleep(
+    app: AppHandle,
+    service_id: ServiceAccount,
+    enabled: bool,
+) -> Result<(), String> {
     crate::addons::require(&app, service_id)?;
     change(&app, |saved| {
         if enabled {
@@ -190,9 +206,13 @@ pub fn set_service_sleep(app: AppHandle, service_id: Service, enabled: bool) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use Service::{Discord, Slack, Telegram};
+    use crate::services::Service;
 
-    fn choosing(services: &[Service]) -> Saved {
+    const DISCORD: ServiceAccount = Service::Discord.first();
+    const SLACK: ServiceAccount = Service::Slack.first();
+    const TELEGRAM: ServiceAccount = Service::Telegram.first();
+
+    fn choosing(services: &[ServiceAccount]) -> Saved {
         Saved {
             after_minutes: 5,
             services: services.iter().copied().collect(),
@@ -205,40 +225,40 @@ mod tests {
         assert_eq!(saved.after_minutes, 15);
         assert!(saved.services.is_empty());
         let mut idle = Idle::default();
-        idle.follow(&[Discord], 0);
+        idle.follow(&[DISCORD], 0);
         assert!(idle.take_due(&saved, u64::MAX).is_empty());
     }
 
     #[test]
     fn only_chosen_services_sleep_and_only_after_the_full_time() {
-        let saved = choosing(&[Discord]);
+        let saved = choosing(&[DISCORD]);
         let mut idle = Idle::default();
-        idle.follow(&[Discord, Slack], 1_000);
-        idle.follow(&[Discord, Slack], 200_000);
+        idle.follow(&[DISCORD, SLACK], 1_000);
+        idle.follow(&[DISCORD, SLACK], 200_000);
         assert!(idle.take_due(&saved, 300_999).is_empty());
-        assert_eq!(idle.take_due(&saved, 301_000), [Discord]);
+        assert_eq!(idle.take_due(&saved, 301_000), [DISCORD]);
     }
 
     #[test]
     fn using_a_service_starts_its_time_again() {
-        let saved = choosing(&[Discord, Telegram]);
+        let saved = choosing(&[DISCORD, TELEGRAM]);
         let mut idle = Idle::default();
-        idle.follow(&[Discord, Telegram], 0);
-        idle.follow(&[Telegram], 299_000);
-        idle.follow(&[Discord, Telegram], 300_000);
-        assert_eq!(idle.take_due(&saved, 300_000), [Telegram]);
+        idle.follow(&[DISCORD, TELEGRAM], 0);
+        idle.follow(&[TELEGRAM], 299_000);
+        idle.follow(&[DISCORD, TELEGRAM], 300_000);
+        assert_eq!(idle.take_due(&saved, 300_000), [TELEGRAM]);
         // Both are due now, in rail order.
-        assert_eq!(idle.take_due(&saved, 600_000), [Discord, Telegram]);
+        assert_eq!(idle.take_due(&saved, 600_000), [DISCORD, TELEGRAM]);
     }
 
     #[test]
     fn a_service_that_could_not_sleep_waits_the_full_time_again() {
-        let saved = choosing(&[Discord]);
+        let saved = choosing(&[DISCORD]);
         let mut idle = Idle::default();
-        idle.follow(&[Discord], 0);
-        assert_eq!(idle.take_due(&saved, 300_000), [Discord]);
+        idle.follow(&[DISCORD], 0);
+        assert_eq!(idle.take_due(&saved, 300_000), [DISCORD]);
         assert!(idle.take_due(&saved, 599_999).is_empty());
-        assert_eq!(idle.take_due(&saved, 600_000), [Discord]);
+        assert_eq!(idle.take_due(&saved, 600_000), [DISCORD]);
     }
 
     #[test]
@@ -246,11 +266,29 @@ mod tests {
         for (minutes, expected) in [(5, 5), (60, 60), (0, 15), (7, 15)] {
             let saved = Saved {
                 after_minutes: minutes,
-                ..choosing(&[Slack])
+                ..choosing(&[SLACK])
             }
             .readable();
             assert_eq!(saved.after_minutes, expected);
-            assert!(saved.services.contains(&Slack));
+            assert!(saved.services.contains(&SLACK));
         }
+    }
+
+    #[test]
+    fn each_account_sleeps_on_its_own_and_older_files_still_read() {
+        let second = ServiceAccount::new(Service::Gmail, 2).unwrap();
+        let saved = choosing(&[second]);
+        let mut idle = Idle::default();
+        idle.follow(&[Service::Gmail.first(), second], 0);
+        assert_eq!(idle.take_due(&saved, 300_000), [second]);
+
+        // As 0.5.5 wrote it.
+        let older: Saved =
+            serde_json::from_str(r#"{"afterMinutes":30,"services":["gmail","slack"]}"#).unwrap();
+        assert_eq!(older.after_minutes, 30);
+        assert_eq!(
+            older.services,
+            HashSet::from([Service::Gmail.first(), SLACK])
+        );
     }
 }

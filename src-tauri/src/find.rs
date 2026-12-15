@@ -14,7 +14,7 @@ use std::{
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, EventTarget, Manager, Webview};
 
-use crate::{lock, services::Service, webviews};
+use crate::{lock, services::ServiceAccount, webviews};
 
 const EVENT: &str = "find-result";
 const NOT_OPEN: &str = "Open the chat first, then search.";
@@ -31,7 +31,7 @@ struct Query {
 
 #[derive(Clone, Debug)]
 struct Search {
-    service: Service,
+    service: ServiceAccount,
     query: Query,
     /// Names this search. An answer that carries an older one is dropped.
     request: u64,
@@ -45,7 +45,7 @@ struct Inner {
     last_request: u64,
     /// Services whose page has finished loading at least once. Before that
     /// there is nothing to search yet.
-    loaded: HashSet<Service>,
+    loaded: HashSet<ServiceAccount>,
 }
 
 impl Inner {
@@ -55,7 +55,7 @@ impl Inner {
     }
 
     /// Makes `query` the only search. An empty term searches for nothing.
-    fn begin(&mut self, service: Service, query: Query) -> u64 {
+    fn begin(&mut self, service: ServiceAccount, query: Query) -> u64 {
         let request = self.next_request();
         self.open = true;
         self.search = (!query.term.is_empty()).then_some(Search {
@@ -67,7 +67,7 @@ impl Inner {
     }
 
     /// Ends the search. The new request id makes its late answers old.
-    fn end(&mut self) -> Option<(Service, u64)> {
+    fn end(&mut self) -> Option<(ServiceAccount, u64)> {
         let service = self.search.take()?.service;
         Some((service, self.next_request()))
     }
@@ -93,7 +93,7 @@ impl Find {
 #[derive(Clone, Copy, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct FindResult {
-    service_id: Service,
+    service_id: ServiceAccount,
     request_id: u64,
     matches: i32,
     /// Counted from 1. None while no match is picked out.
@@ -103,7 +103,7 @@ struct FindResult {
 }
 
 impl FindResult {
-    fn ended(service_id: Service, request_id: u64) -> Self {
+    fn ended(service_id: ServiceAccount, request_id: u64) -> Self {
         Self {
             service_id,
             request_id,
@@ -137,7 +137,7 @@ pub struct Started {
 #[tauri::command]
 pub async fn find_start(
     app: AppHandle,
-    service_id: Service,
+    service_id: ServiceAccount,
     term: String,
     match_case: bool,
     whole_word: bool,
@@ -188,14 +188,14 @@ pub async fn find_start(
 }
 
 #[tauri::command]
-pub async fn find_next(app: AppHandle, service_id: Service) -> Result<(), String> {
+pub async fn find_next(app: AppHandle, service_id: ServiceAccount) -> Result<(), String> {
     lock::require_unlocked(&app)?;
     step(&app, service_id, true);
     Ok(())
 }
 
 #[tauri::command]
-pub async fn find_previous(app: AppHandle, service_id: Service) -> Result<(), String> {
+pub async fn find_previous(app: AppHandle, service_id: ServiceAccount) -> Result<(), String> {
     lock::require_unlocked(&app)?;
     step(&app, service_id, false);
     Ok(())
@@ -203,7 +203,7 @@ pub async fn find_previous(app: AppHandle, service_id: Service) -> Result<(), St
 
 /// The bar closed. Clears every highlight.
 #[tauri::command]
-pub async fn find_stop(app: AppHandle, service_id: Service) -> Result<(), String> {
+pub async fn find_stop(app: AppHandle, service_id: ServiceAccount) -> Result<(), String> {
     let ours = {
         let find = app.state::<Find>();
         let mut inner = find.lock();
@@ -236,7 +236,7 @@ pub fn close(app: &AppHandle) {
 
 /// A service's page is about to close. Runs on the main thread, before the
 /// view that owns the engine's objects goes.
-pub fn detach(app: &AppHandle, service: Service) {
+pub fn detach(app: &AppHandle, service: ServiceAccount) {
     let ours = {
         let find = app.state::<Find>();
         let mut inner = find.lock();
@@ -259,7 +259,7 @@ pub fn detach_all() {
 
 /// A service's page finished loading. A search that was waiting for it runs,
 /// and one whose page was replaced runs again.
-pub fn page_loaded(app: &AppHandle, service: Service) {
+pub fn page_loaded(app: &AppHandle, service: ServiceAccount) {
     let request = {
         let find = app.state::<Find>();
         let mut inner = find.lock();
@@ -272,7 +272,7 @@ pub fn page_loaded(app: &AppHandle, service: Service) {
     };
     if let Some(request) = request {
         webviews::after_callback(app, move |app| {
-            if let Some(view) = app.get_webview(service.spec().label) {
+            if let Some(view) = app.get_webview(&service.label()) {
                 run(app, &view, request, None);
             }
         });
@@ -319,7 +319,7 @@ fn run(app: &AppHandle, _view: &Webview, request: u64, answer: Option<Answer>) {
     }
 }
 
-fn step(_app: &AppHandle, _service: Service, _forward: bool) {
+fn step(_app: &AppHandle, _service: ServiceAccount, _forward: bool) {
     #[cfg(windows)]
     let _ = _app.run_on_main_thread(move || engine::step(_service, _forward));
 }
@@ -369,11 +369,11 @@ fn shortcut(key: u32, modifiers: Modifiers, bar_open: bool) -> Option<Shortcut> 
 /// Listens for the find keys in a service's page. While a page has the
 /// keyboard, its keys go to WebView2's own window and never reach the shell.
 #[cfg(windows)]
-pub fn attach(view: &Webview, service: Service) {
+pub fn attach(view: &Webview, service: ServiceAccount) {
     let app = view.app_handle().clone();
     let _ = view.with_webview(move |platform| {
         if unsafe { engine::watch_keys(&app, &platform.controller(), service) }.is_err() {
-            eprintln!("Could not follow the find keys in {}.", service.spec().name);
+            eprintln!("Could not follow the find keys in {service}.");
         }
     });
 }
@@ -404,7 +404,7 @@ mod engine {
 
     use super::{
         active_match, publish, shortcut, step as step_soon, Find, FindResult, Modifiers, Search,
-        Service, Shortcut, FAILED, UNAVAILABLE,
+        ServiceAccount, Shortcut, FAILED, UNAVAILABLE,
     };
 
     thread_local! {
@@ -412,7 +412,7 @@ mod engine {
     }
 
     struct Running {
-        service: Service,
+        service: ServiceAccount,
         find: ICoreWebView2Find,
         count_changed: i64,
         active_changed: i64,
@@ -435,7 +435,7 @@ mod engine {
         drop(running);
     }
 
-    pub fn step(service: Service, forward: bool) {
+    pub fn step(service: ServiceAccount, forward: bool) {
         let find = RUNNING.with_borrow(|running| {
             running
                 .as_ref()
@@ -537,7 +537,7 @@ mod engine {
     }
 
     /// Tells the shell the numbers, unless this search has been replaced.
-    fn report(app: &AppHandle, find: &ICoreWebView2Find, service_id: Service, request_id: u64) {
+    fn report(app: &AppHandle, find: &ICoreWebView2Find, service_id: ServiceAccount, request_id: u64) {
         if !app.state::<Find>().lock().current(request_id) {
             return;
         }
@@ -566,13 +566,13 @@ mod engine {
     #[derive(Clone, Copy, Serialize)]
     #[serde(rename_all = "camelCase")]
     struct Target {
-        service_id: Service,
+        service_id: ServiceAccount,
     }
 
     pub unsafe fn watch_keys(
         app: &AppHandle,
         controller: &ICoreWebView2Controller,
-        service_id: Service,
+        service_id: ServiceAccount,
     ) -> Result<()> {
         let app = app.clone();
         let pressed = AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
@@ -625,7 +625,10 @@ mod engine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use Service::{Discord, Slack};
+    use crate::services::Service;
+
+    const DISCORD: ServiceAccount = Service::Discord.first();
+    const SLACK: ServiceAccount = Service::Slack.first();
 
     fn query(term: &str) -> Query {
         Query {
@@ -682,13 +685,13 @@ mod tests {
     #[test]
     fn a_newer_search_or_the_end_makes_earlier_answers_old() {
         let mut inner = Inner::default();
-        let first = inner.begin(Discord, query("a"));
-        let second = inner.begin(Slack, query("ab"));
+        let first = inner.begin(DISCORD, query("a"));
+        let second = inner.begin(SLACK, query("ab"));
         assert!(second > first);
         assert!(!inner.current(first) && inner.current(second));
 
         let (service, ended) = inner.end().unwrap();
-        assert_eq!(service, Slack);
+        assert_eq!(service, SLACK);
         assert!(ended > second && !inner.current(second));
         // Leaving the page keeps the bar open, and there is nothing left to end.
         assert!(inner.open);
@@ -698,8 +701,8 @@ mod tests {
     #[test]
     fn an_empty_term_opens_the_bar_without_searching() {
         let mut inner = Inner::default();
-        inner.begin(Discord, query("a"));
-        let request = inner.begin(Discord, query(""));
+        inner.begin(DISCORD, query("a"));
+        let request = inner.begin(DISCORD, query(""));
         assert!(inner.open && inner.search.is_none() && !inner.current(request));
     }
 }

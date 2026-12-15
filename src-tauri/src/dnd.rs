@@ -14,7 +14,7 @@ use crate::{
     chrome::{self, Anchor},
     clock::{self, Timer},
     desktop, notifications,
-    services::Service,
+    services::ServiceAccount,
     settings, webviews,
 };
 
@@ -121,8 +121,8 @@ impl Saved {
 #[derive(Default)]
 pub struct Dnd {
     saved: Mutex<Saved>,
-    /// Services that had something new while it was on.
-    missed: Mutex<Vec<Service>>,
+    /// Accounts that had something new while it was on.
+    missed: Mutex<Vec<ServiceAccount>>,
     timer: Timer,
 }
 
@@ -133,7 +133,7 @@ impl Dnd {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    fn missed(&self) -> MutexGuard<'_, Vec<Service>> {
+    fn missed(&self) -> MutexGuard<'_, Vec<ServiceAccount>> {
         self.missed
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -192,7 +192,7 @@ pub fn mutes_services(app: &AppHandle) -> bool {
 }
 
 /// Records that a service had something new, for the banner at the end.
-pub fn missed(app: &AppHandle, service: Service) {
+pub fn missed(app: &AppHandle, service: ServiceAccount) {
     let dnd = app.state::<Dnd>();
     let mut missed = dnd.missed();
     if !missed.contains(&service) {
@@ -255,10 +255,10 @@ fn announce(app: &AppHandle, was_on: bool) {
     desktop::refresh_tray(app);
     if was_on != state.on {
         let missed = std::mem::take(&mut *dnd.missed());
-        let names: Vec<_> = Service::ALL
+        let names: Vec<_> = crate::addons::accounts(app)
             .into_iter()
-            .filter(|service| missed.contains(service) && crate::addons::enabled(app, *service))
-            .map(|service| service.spec().name)
+            .filter(|account| missed.contains(account))
+            .map(|account| crate::addons::name(app, account))
             .collect();
         if let Some(body) = summary(&names).filter(|_| !state.on) {
             notifications::show_summary(app, "While Do not disturb was on", body);
@@ -269,9 +269,10 @@ fn announce(app: &AppHandle, was_on: bool) {
     }
 }
 
-/// "New messages in Discord and Slack", naming at most three services.
-fn summary(names: &[&str]) -> Option<String> {
-    let list = match names {
+/// "New messages in Gmail 2 and Discord", naming at most three accounts.
+fn summary(names: &[impl AsRef<str>]) -> Option<String> {
+    let names: Vec<_> = names.iter().map(AsRef::as_ref).collect();
+    let list = match names.as_slice() {
         [] => return None,
         [one] => (*one).to_owned(),
         [first, second] => format!("{first} and {second}"),
@@ -569,7 +570,7 @@ mod tests {
 
     #[test]
     fn the_summary_names_three_services_and_counts_the_rest() {
-        assert_eq!(summary(&[]), None);
+        assert_eq!(summary(&[""; 0]), None);
         for (names, text) in [
             (&["Discord"][..], "New messages in Discord"),
             (&["Discord", "Slack"][..], "New messages in Discord and Slack"),

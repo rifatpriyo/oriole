@@ -12,7 +12,7 @@ use std::{
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, EventTarget, Manager, State};
 
-use crate::{lock, services::Service};
+use crate::{lock, services::ServiceAccount};
 
 const EVENT: &str = "history-changed";
 const LIMIT: usize = 50;
@@ -53,7 +53,7 @@ impl Text {
 struct Entry {
     id: u64,
     #[serde(rename = "serviceId")]
-    service: Service,
+    service: ServiceAccount,
     /// Unix time in milliseconds.
     #[serde(rename = "at")]
     at_ms: u64,
@@ -75,7 +75,7 @@ struct Entries {
 impl Entries {
     fn add(
         &mut self,
-        service: Service,
+        service: ServiceAccount,
         at_ms: u64,
         text: Text,
         silenced: Option<Silenced>,
@@ -112,7 +112,7 @@ impl Entries {
         before > 0
     }
 
-    fn read_service(&mut self, service: Service) -> bool {
+    fn read_service(&mut self, service: ServiceAccount) -> bool {
         let mut changed = false;
         for entry in &mut self.list {
             if entry.service == service && !entry.read {
@@ -123,7 +123,7 @@ impl Entries {
         changed
     }
 
-    fn read_one(&mut self, id: u64) -> Option<Service> {
+    fn read_one(&mut self, id: u64) -> Option<ServiceAccount> {
         let entry = self.list.iter_mut().find(|entry| entry.id == id)?;
         entry.read = true;
         Some(entry.service)
@@ -178,7 +178,7 @@ fn change(app: &AppHandle, change: impl FnOnce(&mut Entries) -> bool) {
 /// A service raised a notification. `read` means it was on screen at the time.
 pub fn record(
     app: &AppHandle,
-    service: Service,
+    service: ServiceAccount,
     text: Text,
     silenced: Option<Silenced>,
     read: bool,
@@ -190,13 +190,16 @@ pub fn record(
 }
 
 /// The service is on screen in the active window.
-pub fn seen(app: &AppHandle, service: Service) {
+pub fn seen(app: &AppHandle, service: ServiceAccount) {
     change(app, |entries| entries.read_service(service));
 }
 
-/// The service was taken out of the sidebar.
-pub fn forget(app: &AppHandle, service: Service) {
-    change(app, |entries| entries.remove(|entry| entry.service == service));
+/// The account was taken out of the sidebar. Its entries go with it: there is
+/// nothing left for them to open.
+pub fn forget(app: &AppHandle, service: ServiceAccount) {
+    change(app, |entries| {
+        entries.remove(|entry| entry.service == service)
+    });
 }
 
 #[tauri::command]
@@ -222,7 +225,7 @@ pub fn open_from_history(
     app: AppHandle,
     history: State<'_, History>,
     id: u64,
-) -> Result<Service, String> {
+) -> Result<ServiceAccount, String> {
     lock::require_unlocked(&app)?;
     let service = history
         .lock()
@@ -261,6 +264,7 @@ pub fn fill_for_testing(app: &AppHandle) {
         .unwrap_or(0);
     let now = crate::clock::now();
     let silenced = [None, None, Some(Silenced::Dnd), Some(Silenced::AlertsOff)];
+    use crate::services::Service;
     let services = [
         Service::Discord,
         Service::WhatsApp,
@@ -278,7 +282,7 @@ pub fn fill_for_testing(app: &AppHandle) {
                 )
             });
             entries.add(
-                services[index % services.len()],
+                services[index % services.len()].first(),
                 now.saturating_sub((count - number) * 37 * 60_000),
                 text,
                 silenced[index % silenced.len()],
@@ -292,9 +296,12 @@ pub fn fill_for_testing(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use Service::{Discord, Slack};
+    use crate::services::Service;
 
-    fn arrive(entries: &mut Entries, service: Service) -> u64 {
+    const DISCORD: ServiceAccount = Service::Discord.first();
+    const SLACK: ServiceAccount = Service::Slack.first();
+
+    fn arrive(entries: &mut Entries, service: ServiceAccount) -> u64 {
         entries.add(service, 1000, Text::default(), None, false);
         entries.last_id
     }
@@ -303,7 +310,7 @@ mod tests {
     fn only_the_newest_fifty_are_kept_newest_first() {
         let mut entries = Entries::default();
         for _ in 0..LIMIT + 5 {
-            arrive(&mut entries, Discord);
+            arrive(&mut entries, DISCORD);
         }
         let shown = entries.snapshot().entries;
         assert_eq!(shown.len(), 50);
@@ -314,13 +321,13 @@ mod tests {
     fn unseen_counts_what_came_since_the_panel_was_open() {
         let mut entries = Entries::default();
         assert!(!entries.see());
-        arrive(&mut entries, Discord);
-        let second = arrive(&mut entries, Slack);
+        arrive(&mut entries, DISCORD);
+        let second = arrive(&mut entries, SLACK);
         assert_eq!(entries.unseen(), 2);
         assert!(entries.see());
         assert_eq!(entries.unseen(), 0);
 
-        let third = arrive(&mut entries, Slack);
+        let third = arrive(&mut entries, SLACK);
         assert_eq!(entries.unseen(), 1);
         assert!(entries.remove(|entry| entry.id == second));
         assert_eq!(entries.unseen(), 1);
@@ -328,7 +335,13 @@ mod tests {
         assert_eq!(entries.unseen(), 0);
 
         // One that arrived on screen needs no attention.
-        entries.add(Discord, 1000, Text::default(), Some(Silenced::Focused), true);
+        entries.add(
+            DISCORD,
+            1000,
+            Text::default(),
+            Some(Silenced::Focused),
+            true,
+        );
         assert_eq!(entries.unseen(), 0);
     }
 
@@ -336,9 +349,9 @@ mod tests {
     fn without_previews_no_text_is_read_or_kept() {
         let mut entries = Entries::default();
         let hidden = Text::new(false, || panic!("the text was read"));
-        entries.add(Discord, 1000, hidden, None, false);
+        entries.add(DISCORD, 1000, hidden, None, false);
         let shown = Text::new(true, || ("Friend".into(), String::new()));
-        entries.add(Discord, 1000, shown, None, false);
+        entries.add(DISCORD, 1000, shown, None, false);
 
         let list = entries.snapshot().entries;
         assert!(list[1].title.is_none() && list[1].body.is_none());
@@ -349,23 +362,23 @@ mod tests {
     #[test]
     fn looking_at_a_service_reads_its_entries_only() {
         let mut entries = Entries::default();
-        let discord = arrive(&mut entries, Discord);
-        arrive(&mut entries, Slack);
-        arrive(&mut entries, Discord);
-        assert!(entries.read_service(Discord));
-        assert!(!entries.read_service(Discord));
+        let discord = arrive(&mut entries, DISCORD);
+        arrive(&mut entries, SLACK);
+        arrive(&mut entries, DISCORD);
+        assert!(entries.read_service(DISCORD));
+        assert!(!entries.read_service(DISCORD));
         let read = |entries: &Entries| -> Vec<bool> {
             entries.list.iter().map(|entry| entry.read).collect()
         };
         assert_eq!(read(&entries), [true, false, true]);
         assert_eq!(entries.unseen(), 1);
 
-        assert_eq!(entries.read_one(2), Some(Slack));
+        assert_eq!(entries.read_one(2), Some(SLACK));
         assert_eq!(entries.read_one(99), None);
         assert_eq!(read(&entries), [true, true, true]);
 
         // Taking a service out of the sidebar takes its entries along.
-        assert!(entries.remove(|entry| entry.service == Discord));
+        assert!(entries.remove(|entry| entry.service == DISCORD));
         assert!(entries.list.iter().all(|entry| entry.id != discord));
         assert_eq!(entries.list.len(), 1);
     }
@@ -374,7 +387,7 @@ mod tests {
     fn entries_reach_the_shell_under_its_own_names() {
         let mut entries = Entries::default();
         let text = Text::new(true, || ("Friend".into(), "Hello".into()));
-        entries.add(Slack, 1234, text, Some(Silenced::AlertsOff), false);
+        entries.add(SLACK, 1234, text, Some(Silenced::AlertsOff), false);
         assert_eq!(
             serde_json::to_value(entries.snapshot()).unwrap(),
             serde_json::json!({
@@ -390,5 +403,19 @@ mod tests {
                 "unseen": 1,
             })
         );
+    }
+
+    #[test]
+    fn entries_belong_to_one_account() {
+        let second = ServiceAccount::new(Service::Discord, 2).unwrap();
+        let mut entries = Entries::default();
+        arrive(&mut entries, DISCORD);
+        arrive(&mut entries, second);
+        assert!(entries.read_service(second));
+        assert_eq!(entries.unseen(), 1);
+        let shown = serde_json::to_value(entries.snapshot()).unwrap();
+        assert_eq!(shown["entries"][0]["serviceId"], "discord-2");
+        assert!(entries.remove(|entry| entry.service == second));
+        assert_eq!(entries.list[0].service, DISCORD);
     }
 }

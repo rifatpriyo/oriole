@@ -21,7 +21,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
-use crate::{services::Service, settings};
+use crate::{services::ServiceAccount, settings};
 
 const FILE: &str = "reset-pending.json";
 const PROFILES: &str = "profiles";
@@ -178,13 +178,13 @@ pub fn incomplete(app: &AppHandle) -> bool {
     *app.state::<Reset>().lock() != Pending::default()
 }
 
-/// Deletes one removed service's profile, in the background. Its views must
+/// Deletes one removed account's profile, in the background. Its views must
 /// already be closed.
-pub fn sign_out(app: &AppHandle, service: Service) {
+pub fn sign_out(app: &AppHandle, account: ServiceAccount) {
     let Ok(local_data) = app.path().app_local_data_dir() else {
         return;
     };
-    let name = service.spec().profile_folder();
+    let name = account.profile_folder();
     {
         let state = app.state::<Reset>();
         let mut pending = state.lock();
@@ -222,14 +222,17 @@ fn try_finish(app: &AppHandle, local_data: &Path, name: &str) -> bool {
 }
 
 /// Call before opening a service. Its old sign-in must be gone first.
-pub fn ready_to_open(app: &AppHandle, local_data: &Path, service: Service) -> Result<(), String> {
-    let spec = service.spec();
-    if try_finish(app, local_data, &spec.profile_folder()) {
+pub fn ready_to_open(
+    app: &AppHandle,
+    local_data: &Path,
+    account: ServiceAccount,
+) -> Result<(), String> {
+    if try_finish(app, local_data, &account.profile_folder()) {
         Ok(())
     } else {
         Err(format!(
             "Still signing out of {}. Try again in a moment, or restart oriole.",
-            spec.name
+            crate::addons::name(app, account)
         ))
     }
 }
@@ -270,7 +273,14 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let local = root.path().join("local");
         let downloads = root.path().join("Downloads");
-        for folder in ["profiles/svc-discord/EBWebView", "profiles/svc-outlook", "toast-icons"] {
+        for folder in [
+            "profiles/svc-discord/EBWebView",
+            "profiles/svc-outlook",
+            // Extra accounts, and one that was removed but is still on disk.
+            "profiles/svc-gmail-2/EBWebView",
+            "profiles/svc-gmail-4",
+            "toast-icons",
+        ] {
             fs::create_dir_all(local.join(folder)).unwrap();
         }
         fs::create_dir_all(&downloads).unwrap();
@@ -281,7 +291,9 @@ mod tests {
         let names = profile_names(&local);
         assert_eq!(
             names,
-            BTreeSet::from(["svc-discord".to_owned(), "svc-outlook".to_owned()])
+            BTreeSet::from(
+                ["svc-discord", "svc-gmail-2", "svc-gmail-4", "svc-outlook"].map(str::to_owned)
+            )
         );
         for name in &names {
             delete_profile(&local, name).unwrap();

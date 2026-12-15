@@ -42,13 +42,13 @@ use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 use super::{
     banner, click_callback, clip, is_message, leaves_unread, open_service, route, silenced,
-    summary_xml, toast_xml, trusted_origin, Alerts, Icons, Own, Previews, Service,
+    summary_xml, toast_xml, trusted_origin, Alerts, Icons, Own, Previews, Service, ServiceAccount,
 };
 
 // WebView2 interfaces belong to the window's STA. WinRT callbacks only post an
 // ID back to that thread and never capture a WebView2 COM pointer.
 thread_local! {
-    static HANDLERS: RefCell<HashMap<Service, Registration>> = RefCell::default();
+    static HANDLERS: RefCell<HashMap<ServiceAccount, Registration>> = RefCell::default();
     static TOASTS: RefCell<HashMap<u64, ActiveToast>> = RefCell::default();
     // Kept so that their clicks still arrive. The next one of a kind replaces it.
     static OWN: RefCell<HashMap<Own, (ToastNotifier, ToastNotification)>> = RefCell::default();
@@ -134,11 +134,12 @@ unsafe fn allow_notifications(
     Ok(token)
 }
 
-pub(super) fn attach(view: &Webview, service: Service) {
+pub(super) fn attach(view: &Webview, account: ServiceAccount) {
+    let service = account.service;
     let app = view.app_handle().clone();
-    let start = crate::addons::start_url(&app, service);
+    let start = crate::addons::start_url(&app, account);
     let _ = view.with_webview(move |platform| {
-        if HANDLERS.with_borrow(|handlers| handlers.contains_key(&service)) {
+        if HANDLERS.with_borrow(|handlers| handlers.contains_key(&account)) {
             return;
         }
         let registered = unsafe {
@@ -161,7 +162,7 @@ pub(super) fn attach(view: &Webview, service: Service) {
                             .0
                             .lock()
                             .expect("desktop alert settings")
-                            .get(&service)
+                            .get(&account)
                             .copied()
                             .unwrap_or(false);
                         let ChatFocus {
@@ -171,9 +172,9 @@ pub(super) fn attach(view: &Webview, service: Service) {
                         } = chat_focus(parent.0);
                         let dnd_on = crate::dnd::is_on(&app);
                         if leaves_unread(service, &origin, enabled, foreground && visible) {
-                            crate::unread::mark_alerted(&app, service);
+                            crate::unread::mark_alerted(&app, account);
                             if dnd_on {
-                                crate::dnd::missed(&app, service);
+                                crate::dnd::missed(&app, account);
                             }
                         }
                         let page = if service.has_contextual_signals() {
@@ -186,7 +187,7 @@ pub(super) fn attach(view: &Webview, service: Service) {
                             None
                         };
                         crate::trace::link_trace!(
-                            "notification {service:?} origin={origin} enabled={enabled} foreground={foreground} focused={focused}"
+                            "notification {account} origin={origin} enabled={enabled} foreground={foreground} focused={focused}"
                         );
                         if is_message(service, &origin, page.as_ref()) {
                             // Kept in memory only, and shown only while oriole is unlocked.
@@ -199,13 +200,13 @@ pub(super) fn attach(view: &Webview, service: Service) {
                             });
                             crate::history::record(
                                 &app,
-                                service,
+                                account,
                                 text,
                                 silenced(enabled, dnd_on, foreground && focused),
                                 foreground && visible,
                             );
                         }
-                        if let Some((name, body)) = route(
+                        if let Some(body) = route(
                             service,
                             &origin,
                             enabled,
@@ -215,8 +216,7 @@ pub(super) fn attach(view: &Webview, service: Service) {
                             dnd_on,
                         ) {
                             let notification = args.Notification()?;
-                            if let Err(error) = show_toast(&app, service, name, body, notification)
-                            {
+                            if let Err(error) = show_toast(&app, account, body, notification) {
                                 eprintln!(
                                     "Windows could not deliver a desktop alert (0x{:08X}).",
                                     error.code().0 as u32
@@ -240,7 +240,7 @@ pub(super) fn attach(view: &Webview, service: Service) {
         };
         match registered {
             Ok(hook) => HANDLERS.with_borrow_mut(|handlers| {
-                handlers.insert(service, hook);
+                handlers.insert(account, hook);
             }),
             Err(_) => eprintln!("WebView2 page notifications are unavailable for this view."),
         }
@@ -277,7 +277,7 @@ fn chat_focus(container: HWND) -> ChatFocus {
 }
 
 struct ActiveToast {
-    service: Service,
+    account: ServiceAccount,
     page: ICoreWebView2Notification,
     toast: ToastNotification,
     notifier: ToastNotifier,
@@ -318,8 +318,7 @@ fn take_toast(id: u64) -> Option<ActiveToast> {
 
 fn show_toast(
     app: &AppHandle,
-    service: Service,
-    title: &'static str,
+    account: ServiceAccount,
     body: &'static str,
     page: ICoreWebView2Notification,
 ) -> Result<()> {
@@ -334,23 +333,23 @@ fn show_toast(
     {
         return Ok(());
     }
-    // Without previews, only the service's name and a generic body reach Windows.
+    // Without previews, only the account's name and a generic body reach Windows.
     // While oriole is locked there is never a preview.
     let previews = app.state::<Previews>().shown() && !crate::lock::is_locked(app);
     let preview = previews.then(|| unsafe { page_text(&page) });
     let shown = banner(
-        service,
-        (title, body),
+        &crate::addons::name(app, account),
+        body,
         preview
             .as_ref()
             .map(|(sender, text)| (sender.as_str(), text.as_str())),
     );
     let mut silent = false.into();
     let _ = unsafe { page.IsSilent(&mut silent) };
-    let icon = app.state::<Icons>().service(service);
+    let icon = app.state::<Icons>().service(account.service);
     let xml = XmlDocument::new()?;
     xml.LoadXml(&HSTRING::from(toast_xml(
-        service,
+        account.service,
         &shown,
         icon.as_deref(),
         silent.as_bool(),
@@ -358,7 +357,7 @@ fn show_toast(
     let toast = ToastNotification::CreateToastNotification(&xml)?;
     let id = NEXT_TOAST.fetch_add(1, Ordering::Relaxed);
     let mut entry = ActiveToast {
-        service,
+        account,
         page: page.clone(),
         toast: toast.clone(),
         notifier: notifier.clone(),
@@ -369,12 +368,12 @@ fn show_toast(
     };
 
     let activation = app.clone();
-    let click = click_callback(service, move |service| {
+    let click = click_callback(account, move |account| {
         let app = activation.clone();
         let _ = activation.run_on_main_thread(move || {
             if let Some(entry) = take_toast(id) {
                 let _ = unsafe { entry.page.ReportClicked() };
-                open_service(&app, service);
+                open_service(&app, account);
             }
         });
     });
@@ -449,12 +448,12 @@ pub(super) fn show_own(
     Ok(())
 }
 
-/// Takes down one service's toasts and stops listening to its page.
-pub(super) fn detach(service: Service) {
+/// Takes down one account's toasts and stops listening to its page.
+pub(super) fn detach(account: ServiceAccount) {
     let toasts: Vec<_> = TOASTS.with_borrow_mut(|toasts| {
         let ids: Vec<u64> = toasts
             .iter()
-            .filter(|(_, entry)| entry.service == service)
+            .filter(|(_, entry)| entry.account == account)
             .map(|(id, _)| *id)
             .collect();
         ids.iter().filter_map(|id| toasts.remove(id)).collect()
@@ -462,7 +461,7 @@ pub(super) fn detach(service: Service) {
     for entry in toasts {
         let _ = entry.notifier.Hide(&entry.toast);
     }
-    let handler = HANDLERS.with_borrow_mut(|handlers| handlers.remove(&service));
+    let handler = HANDLERS.with_borrow_mut(|handlers| handlers.remove(&account));
     drop(handler);
 }
 
