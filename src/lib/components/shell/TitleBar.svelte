@@ -1,11 +1,13 @@
 <script lang="ts">
   // Oriole's own title bar: the mark, the name and the open pane on the left,
-  // the update and history buttons and the window buttons on the right. The rest of the bar drags the window, and a
-  // double-click maximises it, as a native caption does.
+  // the Do not disturb countdown, the update and history buttons and the window
+  // buttons on the right. The rest of the bar drags the window, and a double-click
+  // maximises it, as a native caption does.
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { onMount } from 'svelte';
   import { APP_NAME } from '$lib/brand';
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
+  import DndCountdown from '$lib/components/dnd/DndCountdown.svelte';
   import HistoryButton from '$lib/components/history/HistoryButton.svelte';
   import UpdateButton from '$lib/components/updates/UpdateButton.svelte';
   import { dnd } from '$lib/dnd.svelte';
@@ -13,7 +15,7 @@
   import { updates } from '$lib/updates.svelte';
   import { windowActive } from '$lib/windowActive.svelte';
 
-  let { pane, openUpdate }: { pane: string | null; openUpdate: () => void } = $props();
+  let { pane, openUpdate, openDnd }: { pane: string | null; openUpdate: () => void; openDnd: () => void } = $props();
 
   // The buttons rest while something lies over the window.
   let resting = $derived(lock.phase !== 'open' || updates.popup !== null || dnd.dialBusy);
@@ -49,6 +51,7 @@
 
   <div class="controls">
     {#if lock.shellVisible}
+      <DndCountdown disabled={resting} open={openDnd} />
       <UpdateButton disabled={resting} open={openUpdate} />
       <HistoryButton disabled={resting} />
     {/if}

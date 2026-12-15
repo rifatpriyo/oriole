@@ -545,7 +545,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="window">
-<TitleBar pane={titlePane} {openUpdate} />
+<TitleBar pane={titlePane} {openUpdate} openDnd={openDial} />
 <div class="stage">
 {#if lock.shellVisible}
 <!-- Fades in under the clearing lock screen, and can't be used until that has gone. -->
