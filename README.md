@@ -57,7 +57,7 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
     </td>
     <td width="33%" valign="top">
       <h3>🔐 Separate sign-ins</h3>
-      More than one account for Gmail, WhatsApp, Outlook and Discord, each with its own sign-in. A school account and a personal one never mix.
+      More than one account for Discord, WhatsApp, Classroom, Slack, Gmail and Outlook, each with its own sign-in. A school account and a personal one never mix.
     </td>
     <td width="33%" valign="top">
       <h3>📥 Downloads in place</h3>
@@ -122,7 +122,7 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
 
 | | |
 | --- | --- |
-| 👥 **More than one account** | Right-click Gmail, WhatsApp, Outlook or Discord in the sidebar and choose **Add another account**. Each one has its own tile, badge, alerts and sign-in, up to four per service. |
+| 👥 **More than one account** | Right-click Discord, WhatsApp, Classroom, Slack, Gmail or Outlook in the sidebar and choose **Add another account**. Each one has its own tile, badge, alerts and sign-in, up to four per service. |
 | 🏷️ **Names that make sense** | Name an account under **Settings → Accounts**, such as Work or School. Its alerts and history use that name. |
 | 🌙 **Do not disturb with a dial** | Click the bell and drag to any time from 5 minutes to 12 hours. You can change it while it's on. |
 | ⏳ **The time left, always in view** | While Do not disturb is on, the top right corner counts down. |
@@ -189,7 +189,7 @@ Pick a theme under **Settings → Appearance**. It applies instantly, recolours 
 | **If you forget the PIN** | Choose **Forgot PIN?** on the lock screen. Resetting it signs you out of every service. Your settings and downloaded files stay. |
 | **Take a break** | The bell above Downloads opens the **Do not disturb** dial. Drag it to any time from 5 minutes to 12 hours, or choose until tomorrow morning or until you turn it off. Right-click the bell for a quick menu. Badges still count, and the time left shows at the top right. |
 | **Save memory** | **Settings → Sleep to save memory** lets chosen services sleep when unused. They give no new badges or alerts until you open them again, so leave it off for chats you need to hear from. |
-| **Use more than one account** | Right-click Gmail, WhatsApp, Outlook or Discord in the sidebar, or open **Settings → Accounts**. You can have four of each. Each one uses memory of its own while it is loaded. Removing an account signs it out and deletes its data from this PC. |
+| **Use more than one account** | Right-click Discord, WhatsApp, Classroom, Slack, Gmail or Outlook in the sidebar, or open **Settings → Accounts**. You can have four of each. Each one uses memory of its own while it is loaded. Removing an account signs it out and deletes its data from this PC. |
 | **Use a work or school Outlook** | Choose **Work or school** under **Settings → Accounts**. With more than one Outlook account, right-clicking its tile offers the same choice. Microsoft keeps personal and work mail on separate pages. |
 | **Add Messenger, or remove Outlook** | Add Messenger with **Settings → Services → Add a service**. Either one can be removed in the same place. Removing one keeps its sign-in unless you also choose to delete its data. |
 | **Make it yours** | Choose Match Windows, oriole, Paper, Lamplight, Graphite or Midnight in **Settings → Appearance**, and place the sidebar on the left, top, right or bottom. |

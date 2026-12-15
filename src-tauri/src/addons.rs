@@ -698,7 +698,9 @@ mod tests {
         assert_eq!(saved.add_account(Service::Gmail).unwrap().slot, 3);
         // Others aren't affected, and some services have one account only.
         assert_eq!(saved.add_account(Service::Discord).unwrap().slot, 2);
-        assert!(saved.add_account(Service::Slack).is_err());
+        assert_eq!(saved.add_account(Service::Classroom).unwrap().slot, 2);
+        assert_eq!(saved.add_account(Service::Slack).unwrap().slot, 2);
+        assert!(saved.add_account(Service::Teams).is_err());
     }
 
     #[test]

@@ -1,7 +1,7 @@
 /** The services themselves. Anything about a kind of service, such as its icon, goes by this. */
 export type BaseServiceId = 'telegram' | 'discord' | 'whatsapp' | 'classroom' | 'slack' | 'teams' | 'messenger' | 'gmail' | 'outlook';
 /** Services that can have several accounts. */
-export type AccountServiceId = Extract<BaseServiceId, 'gmail' | 'whatsapp' | 'outlook' | 'discord'>;
+export type AccountServiceId = Extract<BaseServiceId, 'discord' | 'whatsapp' | 'classroom' | 'slack' | 'gmail' | 'outlook'>;
 /**
  * One account of a service, as Rust names it. The first one has the service's own
  * id, and the others add their slot, as in "gmail-2".
@@ -11,7 +11,8 @@ export type ServiceId = BaseServiceId | `${AccountServiceId}-${2 | 3 | 4}`;
 export type AddonId = Extract<BaseServiceId, 'messenger' | 'outlook'>;
 export type Addon = { id: AddonId; name: string; added: boolean };
 export type OutlookAccount = 'personal' | 'work';
-export type ConfigurableServiceId = Exclude<ServiceId, 'classroom'>;
+type ClassroomId = Extract<ServiceId, `classroom${string}`>;
+export type ConfigurableServiceId = Exclude<ServiceId, ClassroomId>;
 
 /** Where an account stands among the accounts of its service. */
 export type Account = {
@@ -30,7 +31,7 @@ export type Account = {
 type Common = { name: string; supportsAccounts: boolean; account: Account };
 export type Service =
   | (Common & { id: ConfigurableServiceId; supportsPreferences: true })
-  | (Common & { id: 'classroom'; supportsPreferences: false });
+  | (Common & { id: ClassroomId; supportsPreferences: false });
 
 export type Selection = {
   active: ServiceId | null;

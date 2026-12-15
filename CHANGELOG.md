@@ -29,7 +29,7 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 ### Added
 
-- Sign in to more than one Gmail, WhatsApp, Outlook or Discord account, up to four of each. Right-click a service in the sidebar, or go to Settings → Accounts
+- Sign in to more than one Discord, WhatsApp, Classroom, Slack, Gmail or Outlook account, up to four of each. Right-click a service in the sidebar, or go to Settings → Accounts
 - Every account has its own tile, badge, alerts and sign-in. A small number on the icon tells them apart
 - Give each account a name, and choose personal or work for each Outlook account
 - Drag a dial to choose how long Do not disturb lasts. It is behind the bell in the sidebar, and in Settings

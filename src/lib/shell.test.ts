@@ -9,6 +9,8 @@ describe('baseService', () => {
       ['gmail-2', 'gmail'],
       ['whatsapp-3', 'whatsapp'],
       ['outlook-4', 'outlook'],
+      ['classroom-2', 'classroom'],
+      ['slack-2', 'slack'],
       ['telegram', 'telegram'],
     ];
     for (const [id, base] of cases) expect(baseService(id)).toBe(base);
@@ -16,7 +18,7 @@ describe('baseService', () => {
 
   it('gives every account its service\'s icon', () => {
     expect(serviceIcon('gmail-2')).toBe(serviceIcon('gmail'));
-    for (const id of ['discord-2', 'whatsapp-2', 'outlook-2', 'gmail-2', 'slack'] as const) {
+    for (const id of ['discord-2', 'whatsapp-2', 'outlook-2', 'gmail-2', 'classroom-2', 'slack-2'] as const) {
       expect(existsSync(`public${serviceIcon(id)}`)).toBe(true);
     }
   });

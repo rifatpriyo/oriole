@@ -108,7 +108,7 @@ Under reduced motion there are only fades and colour changes: no shake, slide, r
 
 ## Accounts
 
-Gmail, WhatsApp, Outlook and Discord can have up to four accounts. Each is a tile of its own with a profile of its own. Someone with one account of everything sees nothing new.
+Discord, WhatsApp, Classroom, Slack, Gmail and Outlook can have up to four accounts. Each is a tile of its own with a profile of its own. Someone with one account of everything sees nothing new.
 
 **The chip**
 
@@ -119,7 +119,7 @@ Gmail, WhatsApp, Outlook and Discord can have up to four accounts. Each is a til
 
 **The right-click menu**
 
-- Right-clicking one of those four tiles opens a native Windows menu: add another account, and once there is more than one, rename, Outlook's account type and, on the extra ones, remove. It is native because an HTML menu would lie behind the service page. It opens toward the content, like the tooltip. Other services have no menu, and a right click on them does nothing.
+- Right-clicking one of those tiles opens a native Windows menu: add another account, and once there is more than one, rename, Outlook's account type and, on the extra ones, remove. It is native because an HTML menu would lie behind the service page. It opens toward the content, like the tooltip. Other services have no menu, and a right click on them does nothing.
 - It only starts things. Naming and removing happen in Settings, where there is room to type and to say what will be deleted.
 
 **Settings → Accounts**

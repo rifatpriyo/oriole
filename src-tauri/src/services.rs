@@ -142,7 +142,12 @@ impl Service {
     pub fn supports_accounts(self) -> bool {
         matches!(
             self,
-            Self::Gmail | Self::WhatsApp | Self::Outlook | Self::Discord
+            Self::Discord
+                | Self::WhatsApp
+                | Self::Classroom
+                | Self::Slack
+                | Self::Gmail
+                | Self::Outlook
         )
     }
 
@@ -475,14 +480,16 @@ mod tests {
             ("gmail-2", Service::Gmail, 2),
             ("whatsapp-3", Service::WhatsApp, 3),
             ("outlook-4", Service::Outlook, 4),
-            ("slack", Service::Slack, 1),
+            ("slack-2", Service::Slack, 2),
+            ("classroom-2", Service::Classroom, 2),
+            ("teams", Service::Teams, 1),
         ] {
             let account = parse(id).unwrap();
             assert_eq!(account, ServiceAccount { service, slot });
             assert_eq!(serde_json::to_value(account).unwrap(), id);
         }
         for id in [
-            "gmail-1", "gmail-0", "gmail-5", "slack-2", "gmail-02", "gmail-x", "gmail-", "Gmail",
+            "gmail-1", "gmail-0", "gmail-5", "teams-2", "gmail-02", "gmail-x", "gmail-", "Gmail",
             "gmail-2 ", "",
         ] {
             assert!(parse(id).is_err(), "{id:?}");
@@ -510,8 +517,8 @@ mod tests {
                 }
             }
         }
-        // Nine services, and three more accounts for each of the four that can.
-        assert_eq!((labels.len(), folders.len()), (21, 21));
+        // Nine services, and three more accounts for each of the six that can.
+        assert_eq!((labels.len(), folders.len()), (27, 27));
         let second = ServiceAccount::new(Service::Gmail, 2).unwrap();
         assert_eq!(second.label(), "svc-gmail-2");
         #[cfg(windows)]

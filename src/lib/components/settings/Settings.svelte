@@ -50,7 +50,11 @@
   let configurable = $derived(
     services.filter((service): service is Extract<Service, { supportsPreferences: true }> => service.supportsPreferences),
   );
-  let unconfigurable = $derived(services.filter((service) => !service.supportsPreferences).map((service) => service.name));
+  // The service itself, however many accounts it has and whatever they are called.
+  let unconfigurable = $derived(
+    services.filter(({ supportsPreferences, account }) => !supportsPreferences && account.slot === 1)
+      .map(({ account }) => account.defaultName),
+  );
 
   // Counted again each time Settings opens, because days may have passed.
   let lastChecked = $derived(open ? lastCheckedLabel(updates.lastChecked, Date.now()) : '');
