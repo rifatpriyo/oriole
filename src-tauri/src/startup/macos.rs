@@ -46,7 +46,7 @@ impl Registration for LaunchAgent<'_> {
 /// Whether the app is where it will still be at the next login. An app opened
 /// from its disk image isn't, nor is one that macOS runs from a hidden copy
 /// because it was never moved out of Downloads.
-fn settled(executable: &Path) -> bool {
+pub(crate) fn settled(executable: &Path) -> bool {
     let bundled = executable
         .ancestors()
         .any(|folder| folder.extension().is_some_and(|it| it == "app"));

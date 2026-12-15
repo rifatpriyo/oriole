@@ -91,7 +91,7 @@ pub fn ready(app: &AppHandle, tray_available: bool) {
 }
 
 #[cfg(target_os = "macos")]
-mod macos;
+pub(crate) mod macos;
 
 trait Registration {
     fn registered(&self) -> Option<bool>;
