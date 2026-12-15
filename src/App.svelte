@@ -20,6 +20,7 @@
   import Welcome from '$lib/components/shell/Welcome.svelte';
   import Settings from '$lib/components/settings/Settings.svelte';
   import { Button } from '$lib/components/ui/button';
+  import SupportPopover from '$lib/components/support/SupportPopover.svelte';
   import UpdateDialog from '$lib/components/updates/UpdateDialog.svelte';
   import { dnd } from '$lib/dnd.svelte';
   import { findKey } from '$lib/find';
@@ -42,6 +43,7 @@
 
   let content: ContentArea | undefined = $state();
   let rail: ServiceRail | undefined = $state();
+  let titleBar: TitleBar | undefined = $state();
   let services = $state<Service[]>([]);
   let addons = $state<Addon[]>([]);
   // The service added last, whose rail tile appears with a small animation.
@@ -585,6 +587,16 @@
     else openDial();
   }
 
+  function showSupport(start: typeof support.start) {
+    support.start = start;
+    return showCard(support, () => titleBar?.focusSupport());
+  }
+
+  function toggleSupport() {
+    if (support.open) return support.hide();
+    if (lock.phase === 'open' && !updates.underway && !support.busy) replace(() => showSupport('report'));
+  }
+
   // Where the keyboard was when the search bar was pressed. Nowhere: in the
   // service's page, which has a window of its own. Pressing anything in the shell
   // takes the keyboard from there first, so a window that only just got it counts too.
@@ -681,6 +693,9 @@
         return soon(showOverlay('settings', true));
       case 'theme':
         return theme.set(action.choice);
+      case 'report':
+      case 'coffee':
+        return showSupport(action.kind);
       case 'lock':
         return lockNow();
       case 'update':
@@ -758,7 +773,8 @@
 <svelte:window onkeydown={handleKeydown} onfocus={() => (shellFocusedAt = performance.now())} />
 
 <div class="window">
-<TitleBar pane={titlePane} {pressSearch} openSearch={openPalette} {openUpdate} openDnd={toggleDial} />
+<TitleBar bind:this={titleBar} pane={titlePane} {pressSearch} openSearch={openPalette} {openUpdate} openDnd={toggleDial}
+  openSupport={toggleSupport} />
 <div class="stage">
 {#if lock.shellVisible}
 <!-- Fades in under the clearing lock screen, and can't be used until that has gone. -->
@@ -811,6 +827,9 @@
 {/if}
 {#if palette.open}
   <CommandPalette items={commands} {choose} gone={() => void afterCard(palette)} />
+{/if}
+{#if support.open}
+  <SupportPopover gone={() => void afterCard(support)} />
 {/if}
 {#if dial.open}
   <DndCard gone={() => void afterCard(dial)} />

@@ -19,6 +19,7 @@
   import { parseReleaseNotes, type NoteKind } from '$lib/releaseNotes';
   import { releasedLabel, sizeLabel } from '$lib/updateLabels';
   import { megabytes } from '$lib/updateProgress';
+  import { keepTabInside } from '$lib/tabStops';
   import { updates, type AvailableUpdate, type PopupChoice } from '$lib/updates.svelte';
   import UpdateProgress from './UpdateProgress.svelte';
 
@@ -98,25 +99,6 @@
     return () => observer.disconnect();
   });
 
-  /** Tab stays inside the card. The title bar is for the mouse meanwhile. */
-  function keydown(event: KeyboardEvent) {
-    if (event.key !== 'Tab') return;
-    const stops = [...card.querySelectorAll<HTMLElement>('button:not(:disabled), [tabindex="0"]')]
-      .filter((node) => !node.closest('[inert]'));
-    const first = stops[0];
-    const last = stops.at(-1);
-    const at = document.activeElement;
-    if (!first || !last) {
-      event.preventDefault();
-    } else if (event.shiftKey && (at === first || at === card)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && at === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
   async function openRelease() {
     linkError = '';
     try {
@@ -155,7 +137,7 @@
     aria-describedby="update-versions"
     tabindex="-1"
     bind:this={card}
-    onkeydown={keydown}
+    onkeydown={(event) => keepTabInside(event, card)}
     out:sink
   >
     <header>

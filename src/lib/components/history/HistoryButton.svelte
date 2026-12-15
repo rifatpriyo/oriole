@@ -1,6 +1,5 @@
 <script lang="ts">
-  // The title bar's history button. It looks like the caption buttons beside
-  // it, but belongs to oriole, so a short line stands between them.
+  // The title bar's history button. It looks like the caption buttons beside it.
   import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
   import RollingText from '$lib/components/shell/RollingText.svelte';
   import { badgeText, buttonLabel } from '$lib/history';
@@ -42,7 +41,6 @@
     {#if badge}<span class="badge"><RollingText text={badge} /></span>{/if}
   </span>
 </button>
-<span class="divider" aria-hidden="true"></span>
 
 <style>
   button {
@@ -66,15 +64,6 @@
   button[aria-expanded='true'] { background: var(--selected); }
   button:active { background: var(--selected); }
   button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
-
-  .divider {
-    align-self: center;
-    flex: none;
-    width: 1px;
-    height: 16px;
-    margin-inline: 6px;
-    background: var(--border);
-  }
 
   .icon { position: relative; display: grid; }
   /* It swings from the front bubble's tail. */
@@ -123,7 +112,6 @@
   @media (forced-colors: active) {
     button { color: ButtonText; }
     button:hover, button[aria-expanded='true'] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
-    .divider { background: CanvasText; }
     .badge { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   }
 </style>

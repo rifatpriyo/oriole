@@ -1,39 +1,42 @@
 <script lang="ts">
   // Oriole's own title bar: the mark, the name and the open pane on the left, the
   // search bar in the centre of the window, and the Do not disturb countdown, the
-  // update and history buttons and the window buttons on the right. The rest of
-  // the bar drags the window, and a double-click maximises it, as a native
+  // update, history and coffee buttons and the window buttons on the right. The
+  // rest of the bar drags the window, and a double-click maximises it, as a native
   // caption does.
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { onMount } from 'svelte';
   import { APP_NAME } from '$lib/brand';
-  import { dial, palette } from '$lib/cards.svelte';
+  import { dial, palette, support } from '$lib/cards.svelte';
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
   import DndCountdown from '$lib/components/dnd/DndCountdown.svelte';
   import HistoryButton from '$lib/components/history/HistoryButton.svelte';
   import SearchBar from '$lib/components/search/SearchBar.svelte';
+  import SupportButton from '$lib/components/support/SupportButton.svelte';
   import UpdateButton from '$lib/components/updates/UpdateButton.svelte';
   import { lock } from '$lib/lock.svelte';
   import { searchBarFits } from '$lib/titleBar';
   import { updates } from '$lib/updates.svelte';
   import { windowActive } from '$lib/windowActive.svelte';
 
-  let { pane, pressSearch, openSearch, openUpdate, openDnd }: {
+  let { pane, pressSearch, openSearch, openUpdate, openDnd, openSupport }: {
     pane: string | null;
     pressSearch: () => void;
     openSearch: (withKeyboard: boolean) => void;
     openUpdate: () => void;
     openDnd: () => void;
+    openSupport: () => void;
   } = $props();
 
   // The buttons that open a card work while another one is open: it makes way. An
   // update that is being installed doesn't, and the rest wait until the card has gone.
   let resting = $derived(lock.phase !== 'open' || updates.underway);
-  let covered = $derived(resting || updates.popup !== null || palette.busy || dial.busy);
+  let covered = $derived(resting || updates.popup !== null || palette.busy || support.busy || dial.busy);
 
   let bar: HTMLElement;
   let name: HTMLElement;
   let controls: HTMLElement;
+  let coffee: SupportButton | undefined = $state();
   /** There is no room for the whole search bar. */
   let compact = $state(false);
 
@@ -50,6 +53,10 @@
     for (const part of [bar, name, controls]) observer.observe(part);
     return () => observer.disconnect();
   });
+
+  export function focusSupport() {
+    coffee?.focus();
+  }
 
   const appWindow = getCurrentWindow();
   let maximized = $state(false);
@@ -89,6 +96,7 @@
       <DndCountdown disabled={resting} open={openDnd} />
       <UpdateButton disabled={resting || updates.popup !== null} open={openUpdate} />
       <HistoryButton disabled={covered} />
+      <SupportButton bind:this={coffee} disabled={resting} press={openSupport} />
     {/if}
     <button type="button" aria-label="Minimise" title="Minimise" onclick={() => void appWindow.minimize()}>
       <span aria-hidden="true">&#xE921;</span>

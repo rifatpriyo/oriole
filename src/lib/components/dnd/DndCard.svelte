@@ -9,6 +9,7 @@
   import { dnd } from '$lib/dnd.svelte';
   import { lock } from '$lib/lock.svelte';
   import { easeOut, reducedMotion } from '$lib/motion';
+  import { keepTabInside } from '$lib/tabStops';
   import DndControls from './DndControls.svelte';
 
   let { gone }: {
@@ -20,22 +21,6 @@
   let controls: DndControls;
 
   onMount(() => controls.focus());
-
-  /** Tab stays inside the card. */
-  function keydown(event: KeyboardEvent) {
-    if (event.key !== 'Tab') return;
-    const stops = [...card.querySelectorAll<HTMLElement>('button:not(:disabled), [tabindex="0"]')];
-    const first = stops[0];
-    const last = stops.at(-1);
-    const at = document.activeElement;
-    if (event.shiftKey && (at === first || at === card)) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && at === last) {
-      event.preventDefault();
-      first?.focus();
-    }
-  }
 
   // When Do not disturb ends, the button under the keyboard may go away. The dial takes over then.
   $effect(() => {
@@ -81,7 +66,7 @@
     aria-describedby="dnd-dial-state"
     tabindex="-1"
     bind:this={card}
-    onkeydown={keydown}
+    onkeydown={(event) => keepTabInside(event, card)}
     out:leave
     onoutroend={gone}
   >

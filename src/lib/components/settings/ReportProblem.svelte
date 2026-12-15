@@ -1,58 +1,17 @@
 <script lang="ts">
-  // Report a problem, in About. Rust writes the report and opens it in the
-  // browser or the mail app (outside.rs). Nothing is sent from here.
+  // Report a problem, in About. The title bar's coffee button opens the same report.
   import BugIcon from '@lucide/svelte/icons/bug';
   import MailIcon from '@lucide/svelte/icons/mail';
-  import { invoke } from '@tauri-apps/api/core';
-  import { onDestroy } from 'svelte';
   import { fade } from 'svelte/transition';
   import { APP_NAME } from '$lib/brand';
   import { Button } from '$lib/components/ui/button';
   import { easeOut } from '$lib/motion';
+  import { LONGEST_SUMMARY, Report, type ReportKind } from '$lib/report.svelte';
 
-  let summary = $state('');
-  let error = $state('');
-  let copied = $state(false);
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const report = new Report();
 
-  onDestroy(() => clearTimeout(timer));
-
-  async function report(kind: 'issue' | 'email') {
-    error = '';
-    try {
-      await invoke('open_link', { target: { kind, summary } });
-      summary = '';
-    } catch (cause) {
-      error = String(cause);
-    }
-  }
-
-  /** The older way to copy, for when the clipboard can't be written to directly. */
-  function copyOldWay(text: string) {
-    const focused = document.activeElement;
-    const field = document.createElement('textarea');
-    field.className = 'sr-only';
-    field.value = text;
-    document.body.append(field);
-    field.select();
-    const done = document.execCommand('copy');
-    field.remove();
-    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
-    if (!done) throw new Error('not copied');
-  }
-
-  async function copy() {
-    error = '';
-    clearTimeout(timer);
-    try {
-      const details = await invoke<string>('report_details');
-      await navigator.clipboard.writeText(details).catch(() => copyOldWay(details));
-      copied = true;
-      timer = setTimeout(() => (copied = false), 1500);
-    } catch {
-      copied = false;
-      error = 'Could not copy the details.';
-    }
+  async function send(kind: ReportKind) {
+    if (await report.open(kind)) report.summary = '';
   }
 </script>
 
@@ -61,29 +20,29 @@
   <p>Found a bug? Tell me what happened and I'll look into it.</p>
   <input
     type="text"
-    maxlength="200"
+    maxlength={LONGEST_SUMMARY}
     autocomplete="off"
     aria-labelledby="report-heading"
     placeholder="What went wrong? (optional)"
-    bind:value={summary}
+    bind:value={report.summary}
   />
   <div class="buttons">
-    <Button variant="secondary" size="sm" onclick={() => report('issue')}>
+    <Button variant="secondary" size="sm" onclick={() => send('issue')}>
       <BugIcon aria-hidden="true" /> Report on GitHub
     </Button>
-    <Button variant="ghost" size="sm" onclick={() => report('email')}>
+    <Button variant="ghost" size="sm" onclick={() => send('email')}>
       <MailIcon aria-hidden="true" /> Send an email
     </Button>
   </div>
-  {#if error}<p class="error" role="alert">{error}</p>{/if}
+  {#if report.error}<p class="error" role="alert">{report.error}</p>{/if}
   <p class="caption">
     GitHub needs an account. Email works without one. Both include your {APP_NAME}, Windows and WebView2 versions,
     your theme and sidebar position, and nothing else.
   </p>
   <div class="copy">
-    <Button variant="ghost" size="xs" onclick={copy}>Copy details</Button>
+    <Button variant="ghost" size="xs" onclick={() => report.copy()}>Copy details</Button>
     <span class="caption" aria-live="polite">
-      {#if copied}<span transition:fade={{ duration: 160, easing: easeOut }}>Copied</span>{/if}
+      {#if report.copied}<span transition:fade={{ duration: 160, easing: easeOut }}>Copied</span>{/if}
     </span>
   </div>
 </div>
