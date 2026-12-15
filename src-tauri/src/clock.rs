@@ -70,6 +70,13 @@ pub fn tomorrow_morning() -> Option<u64> {
     None
 }
 
+/// Times as Windows writes them, for what the shell counts down to. One call
+/// covers the whole dial, so turning it never waits for an answer.
+#[tauri::command]
+pub fn clock_labels(times: Vec<u64>) -> Vec<String> {
+    times.into_iter().take(100).map(short_time).collect()
+}
+
 /// A time of day as Windows' regional settings write it, such as "3:45 PM".
 pub fn short_time(time: u64) -> String {
     #[cfg(windows)]

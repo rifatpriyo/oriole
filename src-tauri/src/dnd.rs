@@ -20,7 +20,12 @@ use crate::{
 
 const FILE: &str = "dnd.json";
 const EVENT: &str = "dnd-changed";
-const TIMES: [u32; 5] = [30, 60, 120, 240, 480];
+/// What the dial can be set to, in minutes. The menus offer a few of them.
+const SHORTEST: u32 = 5;
+const LONGEST: u32 = 12 * 60;
+const STEP: u32 = 5;
+/// What can be added while it is on.
+const EXTENSIONS: [u32; 3] = [15, 30, 60];
 
 /// How long to turn it on for.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
@@ -40,10 +45,12 @@ pub enum Named {
 impl Length {
     fn until(self, now: u64) -> Result<u64, String> {
         match self {
-            Self::Minutes(minutes) if TIMES.contains(&minutes) => {
+            Self::Minutes(minutes)
+                if (SHORTEST..=LONGEST).contains(&minutes) && minutes % STEP == 0 =>
+            {
                 Ok(now + clock::minutes(minutes))
             }
-            Self::Minutes(_) => Err("Choose one of the listed times.".into()),
+            Self::Minutes(_) => Err("Choose a time from 5 minutes to 12 hours.".into()),
             Self::Named(Named::Morning) => {
                 clock::tomorrow_morning().ok_or_else(|| "Could not read the time. Try again.".into())
             }
@@ -61,6 +68,8 @@ struct Saved {
     /// When it was turned on, for drawing how much time is left.
     started_at: Option<u64>,
     mute_services: bool,
+    /// The last length chosen with the dial, where it starts next time.
+    last_minutes: u32,
 }
 
 impl Default for Saved {
@@ -70,6 +79,7 @@ impl Default for Saved {
             until: None,
             started_at: None,
             mute_services: true,
+            last_minutes: 60,
         }
     }
 }
@@ -96,15 +106,21 @@ impl Saved {
     fn turned_off(&self) -> Self {
         Self {
             mute_services: self.mute_services,
+            last_minutes: self.last_minutes,
             ..Default::default()
         }
     }
 
-    /// Adds time to a timed one. Anything else stays as it is.
+    /// Adds time to a timed one, up to 12 hours from now. Anything else stays as
+    /// it is, and so does one that already lasts longer, as until tomorrow
+    /// morning can.
     fn extended(&self, minutes: u32, now: u64) -> Self {
         let mut updated = self.clone();
         if self.active(now) {
-            updated.until = self.until.map(|until| until + clock::minutes(minutes));
+            let latest = now + clock::minutes(LONGEST);
+            updated.until = self
+                .until
+                .map(|until| (until + clock::minutes(minutes)).min(latest).max(until));
         }
         updated
     }
@@ -149,6 +165,7 @@ pub struct DndState {
     /// `until` as Windows writes times, such as "3:45 PM".
     until_label: Option<String>,
     mute_services: bool,
+    last_minutes: u32,
 }
 
 impl From<&Saved> for DndState {
@@ -159,6 +176,7 @@ impl From<&Saved> for DndState {
             started_at: saved.started_at,
             until_label: saved.until.map(clock::short_time),
             mute_services: saved.mute_services,
+            last_minutes: saved.last_minutes,
         }
     }
 }
@@ -386,7 +404,7 @@ pub fn tray_submenu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
 /// Runs the menu item with this ID, if it is one of ours.
 pub fn menu_event(app: &AppHandle, id: &str) {
     let result = match Action::from_id(id) {
-        Some(Action::On(length)) => turn_on(app, length),
+        Some(Action::On(length)) => turn_on(app, length, false),
         Some(Action::Off) => turn_off(app),
         Some(Action::Extend(minutes)) => change(app, |saved, now| saved.extended(minutes, now)),
         None => Ok(()),
@@ -396,11 +414,19 @@ pub fn menu_event(app: &AppHandle, id: &str) {
     }
 }
 
-fn turn_on(app: &AppHandle, length: Option<Length>) -> Result<(), String> {
+/// Turns it on, or gives it a new end if it is on already. `dial` keeps the
+/// length for the next time the dial opens.
+fn turn_on(app: &AppHandle, length: Option<Length>, dial: bool) -> Result<(), String> {
     let until = length
         .map(|length| length.until(clock::now()))
         .transpose()?;
-    change(app, |saved, now| saved.turned_on(until, now))
+    change(app, |saved, now| {
+        let mut updated = saved.turned_on(until, now);
+        if let (true, Some(Length::Minutes(minutes))) = (dial, length) {
+            updated.last_minutes = minutes;
+        }
+        updated
+    })
 }
 
 fn turn_off(app: &AppHandle) -> Result<(), String> {
@@ -413,11 +439,28 @@ pub fn dnd_state(dnd: State<'_, Dnd>) -> DndState {
     DndState::from(&saved.loaded(clock::now()))
 }
 
-/// Turns it on. `minutes` is one of the listed times, "morning" for 8:00
-/// tomorrow, or null for until it is turned off.
+/// Turns it on, or replaces the time that is left. `minutes` is a whole number
+/// of five minutes up to 12 hours, "morning" for 8:00 tomorrow, or null for until
+/// it is turned off.
 #[tauri::command]
 pub async fn set_dnd(app: AppHandle, minutes: Option<Length>) -> Result<(), String> {
-    turn_on(&app, minutes)
+    turn_on(&app, minutes, true)
+}
+
+/// Adds 15, 30 or 60 minutes to the time that is left.
+#[tauri::command]
+pub async fn dnd_extend(app: AppHandle, minutes: u32) -> Result<(), String> {
+    if !EXTENSIONS.contains(&minutes) {
+        return Err("Choose one of the listed times.".into());
+    }
+    change(&app, |saved, now| saved.extended(minutes, now))
+}
+
+/// The dial is about to open, or has gone. Like the update popup, it can't float
+/// over a service page, so the page hides meanwhile.
+#[tauri::command]
+pub async fn set_dnd_dial_open(app: AppHandle, open: bool) -> Result<(), String> {
+    webviews::set_popup_open(&app, crate::activation::Popup::Dnd, open).await
 }
 
 #[tauri::command]
@@ -511,7 +554,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_listed_lengths_are_accepted() {
+    fn five_minutes_to_twelve_hours_in_steps_of_five_are_accepted() {
         let parse = |json| serde_json::from_str::<Option<Length>>(json);
         assert_eq!(parse("null").unwrap(), None);
         assert_eq!(parse("30").unwrap(), Some(Length::Minutes(30)));
@@ -520,11 +563,61 @@ mod tests {
             Some(Length::Named(Named::Morning))
         );
         assert!(parse(r#""evening""#).is_err());
-        for minutes in TIMES {
+        for minutes in [5, 30, 45, 60, 120, 240, 480, 715, 720] {
             let until = Length::Minutes(minutes).until(NOW);
             assert_eq!(until, Ok(NOW + u64::from(minutes) * 60_000));
         }
-        assert!(Length::Minutes(45).until(NOW).is_err());
+        for minutes in [0, 1, 4, 7, 61, 725, u32::MAX] {
+            assert!(Length::Minutes(minutes).until(NOW).is_err(), "{minutes}");
+        }
+        // The menus only offer lengths that are.
+        for (id, action) in Action::ALL {
+            if let Action::On(Some(length)) = action {
+                assert!(length.until(NOW).is_ok(), "{id}");
+            }
+        }
+    }
+
+    #[test]
+    fn extending_stops_at_twelve_hours_from_now_and_never_shortens() {
+        let hours = |count: u64| count * 60 * 60_000;
+        let timed = |until| Saved::default().turned_on(Some(until), NOW);
+        assert_eq!(
+            timed(NOW + hours(11)).extended(30, NOW).until,
+            Some(NOW + hours(11) + 30 * 60_000)
+        );
+        let full = timed(NOW + hours(11) + 50 * 60_000).extended(15, NOW);
+        assert_eq!(full.until, Some(NOW + hours(12)));
+        assert_eq!(full.extended(60, NOW), full);
+        // An hour later there is room for an hour again.
+        assert_eq!(
+            full.extended(60, NOW + hours(1)).until,
+            Some(NOW + hours(13))
+        );
+        let morning = timed(NOW + hours(20));
+        assert_eq!(morning.extended(60, NOW), morning);
+    }
+
+    #[test]
+    fn the_dial_starts_at_an_hour_and_then_where_it_was_left() {
+        // As 0.5.5 wrote it.
+        let saved: Saved = serde_json::from_str(
+            r#"{"on":false,"until":null,"startedAt":null,"muteServices":false}"#,
+        )
+        .unwrap();
+        assert_eq!(saved.last_minutes, 60);
+        let chosen = Saved {
+            last_minutes: 90,
+            ..saved
+        };
+        assert_eq!(
+            chosen.turned_on(None, NOW).turned_off().last_minutes,
+            90
+        );
+        assert_eq!(
+            serde_json::to_value(&chosen).unwrap()["lastMinutes"],
+            serde_json::json!(90)
+        );
     }
 
     #[test]

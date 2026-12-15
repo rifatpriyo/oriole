@@ -11,7 +11,7 @@ use tauri::webview::{NewWindowFeatures, NewWindowResponse, PageLoadEvent, Webvie
 use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Rect, State, Webview, WebviewUrl};
 use url::Url;
 
-use crate::activation::{Activation, ActivationResult, Overlay};
+use crate::activation::{Activation, ActivationResult, Overlay, Popup};
 use crate::services::{Service, ServiceAccount};
 use crate::trace::link_trace;
 
@@ -153,9 +153,9 @@ pub async fn activate_service(
 
     let mut session = views.session.lock().await;
     let bounds = session.bounds.unwrap_or(measured_bounds);
-    let update_open = session.activation.update_open;
+    let popup_open = session.activation.popup_open();
     // Either way the previous page is hidden already, and stays so.
-    let overlay_open = session.activation.overlay.is_some() || update_open;
+    let overlay_open = session.activation.overlay.is_some() || popup_open;
     let result = session
         .activation
         .finish(request_id, service_id, |previous| {
@@ -165,8 +165,8 @@ pub async fn activate_service(
                 // oriole may have locked, or the service been removed, while it was opening.
                 crate::lock::require_unlocked(app)?;
                 crate::addons::require(app, service_id)?;
-                // The page shows once the update popup has closed.
-                if update_open {
+                // The page shows once the popup has closed.
+                if popup_open {
                     return Ok(());
                 }
                 let previous_to_hide = previous
@@ -257,12 +257,12 @@ async fn set_overlay(
     // Checked under the session lock: `conceal` waits for it, so nothing
     // shown here can outlast the lock screen.
     crate::lock::require_unlocked(shell.app_handle())?;
-    let update_open = session.activation.update_open;
+    let popup_open = session.activation.popup_open();
     let result = session
         .activation
         .set_overlay(request_id, overlay, open, |active, target| {
             if let Some(view) = service_view(shell.app_handle(), active) {
-                if target.is_some() || update_open {
+                if target.is_some() || popup_open {
                     view.hide()
                 } else {
                     show_view(&view, None, bounds)
@@ -292,27 +292,34 @@ async fn set_overlay(
     Ok(result)
 }
 
-/// Hides the service page for the update popup, or shows it again once the
-/// popup has gone. The shell decides where the keyboard goes after that.
-pub async fn set_update_open(app: &AppHandle, open: bool) -> Result<(), String> {
+/// Hides the service page for a popup the shell draws, or shows it again once
+/// the popup has gone. The shell decides where the keyboard goes after that.
+pub async fn set_popup_open(app: &AppHandle, popup: Popup, open: bool) -> Result<(), String> {
     let views = app.state::<ServiceViews>();
     let mut session = views.session.lock().await;
     if open {
         // Checked under the session lock, as in `set_overlay`.
         crate::lock::require_unlocked(app)?;
     }
-    if session.activation.update_open != open {
-        if let Some(view) = service_view(app, session.activation.uncovered()) {
-            if open {
+    let before = session.activation.visible();
+    session.activation.set_popup(popup, open);
+    let after = session.activation.visible();
+    if before != after {
+        if let Some(view) = service_view(app, before.or(after)) {
+            let changed = if after.is_none() {
                 view.hide()
             } else {
                 show_unfocused(&view, session.bounds)
+            };
+            if let Err(error) = changed {
+                session.activation.set_popup(popup, !open);
+                return Err(format!("Could not change the view. {error}"));
             }
-            .map_err(|error| format!("Could not change the view. {error}"))?;
         }
-        session.activation.update_open = open;
     }
-    crate::updates::popup_changed(app, open);
+    if popup == Popup::Update {
+        crate::updates::popup_changed(app, open);
+    }
     drop(session);
     if open {
         focus_shell(app);

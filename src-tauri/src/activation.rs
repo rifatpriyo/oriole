@@ -16,6 +16,15 @@ pub enum Overlay {
     History,
 }
 
+/// A card drawn over everything. A pane under it stays open and comes back as
+/// it was.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Popup {
+    Update,
+    /// The Do not disturb dial.
+    Dnd,
+}
+
 #[derive(Default)]
 pub struct Activation {
     latest_request: u64,
@@ -23,9 +32,8 @@ pub struct Activation {
     dropped: u64,
     pub active: Option<ServiceAccount>,
     pub overlay: Option<Overlay>,
-    /// The update popup is open. It lies over everything, so a pane under it
-    /// stays open and comes back as it was.
-    pub update_open: bool,
+    update_open: bool,
+    dnd_open: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -57,13 +65,25 @@ impl Activation {
         }
     }
 
-    /// The service on screen. A pane or the update popup hides it.
+    /// The service on screen. A pane or a popup hides it.
     pub fn visible(&self) -> Option<ServiceAccount> {
-        self.uncovered().filter(|_| !self.update_open)
+        self.uncovered().filter(|_| !self.popup_open())
     }
 
-    /// The service that is on screen once the update popup has gone.
-    pub fn uncovered(&self) -> Option<ServiceAccount> {
+    /// Whether a popup lies over the content area.
+    pub fn popup_open(&self) -> bool {
+        self.update_open || self.dnd_open
+    }
+
+    pub fn set_popup(&mut self, popup: Popup, open: bool) {
+        match popup {
+            Popup::Update => self.update_open = open,
+            Popup::Dnd => self.dnd_open = open,
+        }
+    }
+
+    /// The service that is on screen once the popups have gone.
+    fn uncovered(&self) -> Option<ServiceAccount> {
         self.active.filter(|_| self.overlay.is_none())
     }
 
@@ -85,6 +105,7 @@ impl Activation {
         self.dropped = self.latest_request;
         self.overlay = None;
         self.update_open = false;
+        self.dnd_open = false;
         self.active.take()
     }
 
@@ -406,17 +427,52 @@ mod tests {
         let mut activation = Activation::default();
         activation.request(1);
         activation.finish(1, TELEGRAM, |_| Ok(()));
-        activation.update_open = true;
+        activation.set_popup(Popup::Update, true);
         assert_eq!(activation.visible(), None);
         assert_eq!(activation.uncovered(), Some(TELEGRAM));
 
-        activation.update_open = false;
+        activation.set_popup(Popup::Update, false);
         activation.set_settings(2, true, |_| Ok(()));
-        activation.update_open = true;
+        activation.set_popup(Popup::Update, true);
         assert!(activation.current().settings_open);
         assert_eq!(activation.uncovered(), None);
 
         activation.suspend();
         assert!(!activation.update_open);
+    }
+
+    #[test]
+    fn the_dial_hides_the_service_until_it_closes() {
+        let mut activation = Activation::default();
+        activation.request(1);
+        activation.finish(1, TELEGRAM, |_| Ok(()));
+        activation.set_popup(Popup::Dnd, true);
+        assert_eq!(activation.visible(), None);
+        assert_eq!(activation.active, Some(TELEGRAM));
+
+        // Another service can be chosen meanwhile, from a banner. It waits too.
+        activation.request(2);
+        activation.finish(2, DISCORD, |_| Ok(()));
+        assert_eq!(activation.visible(), None);
+        activation.set_popup(Popup::Dnd, false);
+        assert_eq!(activation.visible(), Some(DISCORD));
+
+        // Over a pane, closing it leaves the pane there.
+        activation.set_settings(3, true, |_| Ok(()));
+        activation.set_popup(Popup::Dnd, true);
+        assert!(activation.current().settings_open);
+        activation.set_popup(Popup::Dnd, false);
+        assert_eq!(activation.visible(), None);
+        activation.set_settings(4, false, |_| Ok(()));
+
+        // Both popups have to be gone.
+        activation.set_popup(Popup::Dnd, true);
+        activation.set_popup(Popup::Update, true);
+        activation.set_popup(Popup::Update, false);
+        assert_eq!(activation.visible(), None);
+
+        // Locking closes it.
+        activation.suspend();
+        assert!(!activation.popup_open());
     }
 }
