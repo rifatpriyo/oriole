@@ -6,12 +6,14 @@
   import { untrack } from 'svelte';
   import { fullTime, genericBody, silencedText, timeLabel, type HistoryEntry } from '$lib/history';
   import { tooltip } from '$lib/nativeTooltip';
-  import { serviceIcon } from '$lib/shell';
+  import AccountChip from '$lib/components/shell/AccountChip.svelte';
+  import { serviceIcon, type Account } from '$lib/shell';
 
-  let { entry, name, now, live, tabbable, chosen, open, dismiss, focused }: {
+  let { entry, name, account, now, live, tabbable, chosen, open, dismiss, focused }: {
     entry: HistoryEntry;
-    /** The service's name. */
+    /** What its account is called. */
     name: string;
+    account?: Account;
     now: number;
     /** The panel was already open, so a new entry may draw attention to its dot. */
     live: boolean;
@@ -35,6 +37,7 @@
   <button type="button" class="open" data-entry={entry.id} tabindex={tabbable ? 0 : -1} onclick={open}>
     <span class="service">
       <img src={serviceIcon(entry.serviceId)} width="24" height="24" alt={entry.title ? name : ''} />
+      {#if account && account.count > 1}<AccountChip position={account.position} />{/if}
       {#if !entry.read}<span class="dot" class:arriving></span><span class="sr-only">Unread</span>{/if}
     </span>
     <span class="text">
@@ -89,6 +92,7 @@
   .open:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
   .service {
+    --chip-surface: var(--card);
     position: relative;
     display: grid;
     flex: none;

@@ -40,6 +40,7 @@ fn main() {
             "remove_account",
             "rename_account",
             "set_account_outlook",
+            "show_service_menu",
             "set_rail_tooltip",
             "sync_unread",
             "desktop_alerts",

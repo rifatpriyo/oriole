@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod account_menu;
 mod activation;
 mod addons;
 mod appearance;
@@ -153,6 +154,7 @@ fn main() {
             addons::remove_account,
             addons::rename_account,
             addons::set_account_outlook,
+            account_menu::show_service_menu,
             chrome::set_rail_tooltip,
             unread::sync_unread,
             notifications::desktop_alerts,

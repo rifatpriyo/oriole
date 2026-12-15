@@ -43,6 +43,7 @@
     "allow-remove-account",
     "allow-rename-account",
     "allow-set-account-outlook",
+    "allow-show-service-menu",
     "allow-set-rail-tooltip",
     "allow-sync-unread",
     "allow-desktop-alerts",

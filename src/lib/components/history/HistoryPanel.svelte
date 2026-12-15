@@ -47,7 +47,7 @@
   /** The row that Tab reaches. */
   let current = $state<number | null>(null);
 
-  let names = $derived(new Map(services.map((service) => [service.id, service.name])));
+  let accounts = $derived(new Map(services.map((service) => [service.id, service])));
   let sources = $derived(services.filter((service) => history.entries.some((entry) => entry.serviceId === service.id)));
   // A filter whose last entry has gone goes back to All.
   let shownFilter = $derived(sources.length > 1 && sources.some((service) => service.id === filter) ? filter : null);
@@ -254,7 +254,8 @@
                 {@const entry = line.entry}
                 <HistoryRow
                   {entry}
-                  name={names.get(entry.serviceId) ?? ''}
+                  name={accounts.get(entry.serviceId)?.name ?? ''}
+                  account={accounts.get(entry.serviceId)?.account}
                   {now}
                   live={!entering}
                   tabbable={entry.id === tabbable}

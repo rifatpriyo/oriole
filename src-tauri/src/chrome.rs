@@ -1,5 +1,5 @@
 use serde::Deserialize;
-use tauri::{menu::Menu, Manager, Window};
+use tauri::{menu::Menu, AppHandle, Manager, Window};
 
 /// The side of its tile a tooltip or menu opens on, always toward the content.
 #[derive(Clone, Copy, Deserialize)]
@@ -33,17 +33,55 @@ pub struct Anchor {
 }
 
 impl Anchor {
-    pub fn is_finite(&self) -> bool {
+    fn is_finite(&self) -> bool {
         [self.left, self.top, self.right, self.bottom]
             .into_iter()
             .all(f64::is_finite)
     }
 }
 
+/// Opens a native menu beside its tile. An HTML menu would be hidden behind the
+/// service page. `build` makes the menu and says what each of its lines does,
+/// and `act` runs the one that was chosen.
+pub fn open_menu<T: 'static>(
+    window: Window,
+    anchor: Anchor,
+    build: impl FnOnce(&AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Vec<Option<T>>)> + Send + 'static,
+    act: impl FnOnce(&AppHandle, T) + Send + 'static,
+) -> Result<(), String> {
+    crate::lock::require_unlocked(window.app_handle())?;
+    if window.label() != "shell" || !anchor.is_finite() {
+        return Err("Could not open the menu.".into());
+    }
+    let handle = window.app_handle().clone();
+    // The menu runs its own message loop, which must not start inside the
+    // WebView2 callback that delivered the command.
+    crate::webviews::after_callback(&handle, move |app| {
+        if crate::lock::is_locked(app) {
+            return;
+        }
+        let chosen = match build(app) {
+            Ok((menu, actions)) => choose(&window, &menu, &anchor)
+                .and_then(|index| actions.into_iter().nth(index))
+                .flatten(),
+            Err(error) => {
+                eprintln!("Could not open a menu. {error}");
+                None
+            }
+        };
+        // The keyboard goes back to the button it came from.
+        crate::webviews::focus_shell(app);
+        if let Some(action) = chosen {
+            act(app, action);
+        }
+    });
+    Ok(())
+}
+
 /// Opens a native menu beside its tile and waits for a choice. Returns the
 /// position of the chosen item. Runs on the main thread, outside any WebView2
 /// callback.
-pub fn choose(_window: &Window, _menu: &Menu<tauri::Wry>, _anchor: &Anchor) -> Option<usize> {
+fn choose(_window: &Window, _menu: &Menu<tauri::Wry>, _anchor: &Anchor) -> Option<usize> {
     #[cfg(windows)]
     {
         windows::choose(_window, _menu, _anchor)

@@ -301,6 +301,11 @@ pub fn outlook(app: &AppHandle, account: ServiceAccount) -> OutlookAccount {
     app.state::<Addons>().lock().outlook(account)
 }
 
+/// How many accounts of a service there are.
+pub fn count(app: &AppHandle, service: Service) -> usize {
+    app.state::<Addons>().lock().accounts_of(service).len()
+}
+
 fn shell_services(saved: &Saved) -> Vec<ShellService> {
     saved
         .shown()

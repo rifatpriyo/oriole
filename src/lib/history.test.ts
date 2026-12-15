@@ -39,6 +39,7 @@ it('the badge stops at 9+', () => {
 
 it('entries without a preview say what kind of message they are', () => {
   expect(genericBody('outlook')).toBe('New email');
+  expect(genericBody('gmail-2')).toBe('New email');
   expect(genericBody('slack')).toBe('New message');
 });
 

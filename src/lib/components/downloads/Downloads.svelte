@@ -16,7 +16,7 @@
   import * as Empty from '$lib/components/ui/empty';
   import * as Item from '$lib/components/ui/item';
   import ProgressRing from '$lib/components/brand/ProgressRing.svelte';
-  import { serviceIcon, type Addon, type Download, type Service } from '$lib/shell';
+  import { baseService, serviceIcon, type Addon, type Download, type Service } from '$lib/shell';
   import { fileIcon, fullTime, groupByDay, relativeTime } from './downloadInfo';
   import FileName from './FileName.svelte';
 
@@ -45,8 +45,12 @@
   });
 
   function serviceName(item: Download) {
-    // A file can outlive its service: an add-on may have been removed since.
-    return [...services, ...addons].find((service) => service.id === item.serviceId)?.name ?? item.serviceId;
+    const service = services.find(({ id }) => id === item.serviceId);
+    if (service) return service.name;
+    // A file can outlive its account or its service. Then it only names the service.
+    const base = baseService(item.serviceId);
+    return addons.find(({ id }) => id === base)?.name
+      ?? services.find(({ id }) => id === base)?.account.defaultName ?? base;
   }
 
   async function run(command: string, args: Record<string, unknown> = {}) {

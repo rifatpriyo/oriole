@@ -3,6 +3,7 @@
   import { getCurrentWebview } from '@tauri-apps/api/webview';
   import { onMount, tick, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
+  import { landing, type AccountTarget } from '$lib/accounts.svelte';
   import { APP_NAME } from '$lib/brand';
   import HistoryPanel from '$lib/components/history/HistoryPanel.svelte';
   import LockScreen from '$lib/components/lock/LockScreen.svelte';
@@ -23,7 +24,10 @@
   import { history } from '$lib/history.svelte';
   import { lock } from '$lib/lock.svelte';
   import { easeOut } from '$lib/motion';
-  import type { Addon, Download, Overlay, Selection, Service, ServiceId } from '$lib/shell';
+  import {
+    baseService,
+    type Addon, type Download, type Overlay, type Selection, type Service, type ServiceId, type ServiceMenuChoice,
+  } from '$lib/shell';
   import { railPosition } from '$lib/rail.svelte';
   import { theme } from '$lib/theme.svelte';
   import { updates, type PopupChoice } from '$lib/updates.svelte';
@@ -109,10 +113,10 @@
     if (done) showToast(done);
   }
 
-  /** An add-on was added or removed. Rust has already dropped a removed service from its selection. */
+  /** A service or an account was added, removed or renamed. Rust has already dropped a removed one from its selection. */
   function updateServices(next: Service[]) {
     const has = (id: ServiceId | null) => next.some((service) => service.id === id);
-    added = next.find((service) => !services.some((old) => old.id === service.id))?.id ?? null;
+    added = next.find((service) => !services.some((old) => old.id === service.id))?.id ?? added;
     services = next;
     addons = addons.map((addon) => ({ ...addon, added: has(addon.id) }));
     if (selection.active && !has(selection.active)) selection = { ...selection, active: null };
@@ -185,6 +189,9 @@
         await ready;
         if (!disposed) updateServices(payload);
       }));
+      track(await shell.listen<ServiceMenuChoice>('service-menu', ({ payload }) => {
+        if (!disposed && lock.phase === 'open') void serviceMenu(payload);
+      }));
       track(await shell.listen<UnreadUpdate>('unread-count', ({ payload }) => {
         if (!disposed) unread[payload.serviceId] = payload.count;
       }));
@@ -237,6 +244,7 @@
       find.reset();
       history.reset();
       updates.reset();
+      landing.target = null;
       updateWaiting = false;
     });
   });
@@ -300,6 +308,42 @@
     } finally {
       if (requestId === latestRequest) opening = null;
     }
+  }
+
+  /** Carries out what was chosen in the menu on a service's tile. */
+  async function serviceMenu({ account, action }: ServiceMenuChoice) {
+    if (action === 'add') return void addAccount(account);
+    if (action === 'rename') return void openAccount({ account, focus: 'name' });
+    if (action === 'remove') return void openAccount({ account, focus: 'remove' });
+    try {
+      await invoke('set_account_outlook', { account, kind: action });
+    } catch (cause) {
+      fail(String(cause), () => void serviceMenu({ account, action }));
+      return;
+    }
+    // Its page has closed. If it was on screen, it opens again at the other address.
+    const service = services.find(({ id }) => id === account);
+    if (service && selection.active === account && !selection.settingsOpen && !selection.downloadsOpen) await activate(service);
+  }
+
+  /** Another account of the same service. Its tile appears, and it opens on its sign-in page. */
+  async function addAccount(account: ServiceId) {
+    try {
+      const id = await invoke<ServiceId>('add_account', { serviceId: baseService(account) });
+      // The answer can come before the event that brings the new list.
+      if (!services.some((service) => service.id === id)) updateServices((await invoke<ShellState>('shell_state')).services);
+      const service = services.find((service) => service.id === id);
+      if (service && lock.phase === 'open') await activate(service);
+    } catch (cause) {
+      if (lock.phase === 'open') fail(String(cause), () => void addAccount(account));
+    }
+  }
+
+  /** Opens Settings at an account's row. */
+  async function openAccount(target: AccountTarget) {
+    landing.target = target;
+    if (!overlayOpen('settings')) await showOverlay('settings', true);
+    if (!overlayOpen('settings')) landing.target = null;
   }
 
   async function showOverlay(overlay: Overlay, open: boolean) {

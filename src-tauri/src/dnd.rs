@@ -433,40 +433,24 @@ pub async fn set_dnd_mute_services(app: AppHandle, enabled: bool) -> Result<(), 
     })
 }
 
-/// Opens the native menu beside its rail button. An HTML menu would be hidden
-/// behind the service page.
+/// Opens the quick menu beside its rail button, on a right click.
 #[tauri::command]
 pub fn show_dnd_menu(window: Window, anchor: Anchor) -> Result<(), String> {
-    crate::lock::require_unlocked(window.app_handle())?;
-    if window.label() != "shell" || !anchor.is_finite() {
-        return Err("Could not open the menu.".into());
-    }
-    let handle = window.app_handle().clone();
-    // The menu runs its own message loop, which must not start inside the
-    // WebView2 callback that delivered this command.
-    webviews::after_callback(&handle, move |app| {
-        if crate::lock::is_locked(app) {
-            return;
-        }
-        let entries = current_entries(app);
-        let menu = items(app, &entries).and_then(|items| {
+    chrome::open_menu(
+        window,
+        anchor,
+        |app| {
+            let entries = current_entries(app);
+            let items = items(app, &entries)?;
             let items: Vec<_> = items.iter().map(|item| &**item).collect();
-            Menu::with_items(app, &items)
-        });
-        let chosen = match menu {
-            Ok(menu) => chrome::choose(&window, &menu, &anchor),
-            Err(error) => {
-                eprintln!("Could not open the Do not disturb menu. {error}");
-                None
-            }
-        };
-        // The keyboard goes back to the button it came from.
-        webviews::focus_shell(app);
-        if let Some(Entry::Item(id, _)) = chosen.and_then(|index| entries.get(index)) {
-            menu_event(app, id);
-        }
-    });
-    Ok(())
+            let actions = entries.iter().map(|entry| match entry {
+                Entry::Item(id, _) => Some(*id),
+                _ => None,
+            });
+            Ok((Menu::with_items(app, &items)?, actions.collect()))
+        },
+        menu_event,
+    )
 }
 
 #[cfg(test)]
