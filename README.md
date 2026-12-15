@@ -7,7 +7,7 @@
 <p><strong>Your messaging, mail and classroom services in one calm Windows app.</strong></p>
 
 <p>
-  <a href="CHANGELOG.md#v060"><img alt="Version 0.6.0" src="https://img.shields.io/badge/version-0.6.0-e4dcd0?style=flat-square&labelColor=2b2622"></a>
+  <a href="CHANGELOG.md#v061"><img alt="Version 0.6.1" src="https://img.shields.io/badge/version-0.6.1-e4dcd0?style=flat-square&labelColor=2b2622"></a>
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078d4?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square">
   <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-ff3e00?style=flat-square">
@@ -30,7 +30,7 @@
 <p>
   <a href="https://rifatpriyo.github.io/oriole/"><strong>Website</strong></a> ·
   <a href="#-install"><strong>Install</strong></a> ·
-  <a href="#-whats-new-in-v060">What's new</a> ·
+  <a href="#-whats-new-in-v061">What's new</a> ·
   <a href="#-themes">Themes</a> ·
   <a href="#-using-oriole">Using oriole</a> ·
   <a href="#-build-on-windows">Build</a> ·
@@ -124,26 +124,24 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
 
 ## 📦 Install
 
-1. Download **oriole_0.6.0_x64-setup.exe** from the [latest release](https://github.com/rifatpriyo/oriole/releases/latest). You don't need the `.sig` and `latest.json` files.
+1. Download **oriole_0.6.1_x64-setup.exe** from the [latest release](https://github.com/rifatpriyo/oriole/releases/latest). You don't need the `.sig` and `latest.json` files.
 2. Run it. The installer has no code-signing certificate, so Windows may warn you. If it does, choose **More info**, then **Run anyway**. Each release lists the installer's SHA-256 if you want to compare it first.
 3. Open oriole and create a 4-digit PIN.
 
 **Already have oriole?** Versions 0.5.0 to 0.5.3 don't check for updates on their own. Open **Settings → About → Check for updates** once, and from 0.5.4 on oriole does it for you. For anything older, download the installer above. It keeps your sign-ins and settings.
 
-## ✨ What's new in v0.6.0
+## ✨ What's new in v0.6.1
 
-**More than one account, and a dial for Do not disturb.**
+**One box for everything in oriole.**
 
 | | |
 | --- | --- |
-| 👥 **More than one account** | Right-click Discord, WhatsApp, Classroom, Slack, Gmail or Outlook in the sidebar and choose **Add another account**. Each one has its own tile, badge, alerts and sign-in, up to four per service. |
-| 🏷️ **Names that make sense** | Name an account under **Settings → Accounts**, such as Work or School. Its alerts and history use that name. |
-| 🌙 **Do not disturb with a dial** | Click the bell and drag to any time from 5 minutes to 12 hours. You can change it while it's on. |
-| ⏳ **The time left, always in view** | While Do not disturb is on, the top right corner counts down. |
+| ⌨️ **Search from the title bar** | Jump to any service or account, or run any action, such as turning on Do not disturb or changing the theme. |
+| 🔒 **Lock with Ctrl+Shift+L** | It works from anywhere in oriole, also while you are in a chat. |
+| 🐞 **Report a bug from the title bar** | The cup at the top right opens a GitHub issue or an email that is already filled in. |
+| 💬 **A new icon for notification history** | Two chat bubbles instead of a clock. |
 
-Only have one account of each? Nothing changes, and you stay signed in everywhere.
-
-See the [changelog](CHANGELOG.md#v060) for the details.
+See the [changelog](CHANGELOG.md#v061) for the details.
 
 ## 🎨 Themes
 
@@ -240,7 +238,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 pnpm tauri build --no-sign
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.6.0_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
+The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.6.1_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
 
 ### Publishing a release
 
@@ -385,7 +383,7 @@ Google may block sign-in in embedded browsers, and some schools disable it. Gmai
 
 <br>
 
-Windows startup registration only works in the installed build. Build and install `oriole_0.6.0_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
+Windows startup registration only works in the installed build. Build and install `oriole_0.6.1_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
 
 </details>
 
@@ -401,6 +399,26 @@ oriole moves Messaging's folders the first time it opens, and it can't while Mes
 ## 📜 Release history
 
 The [changelog](CHANGELOG.md) has every release in full, including the original v0.1 milestones. Versions before v0.4.0 were released as Messaging.
+
+<details>
+<summary><strong>v0.6.0</strong> · More than one account, and a Do not disturb dial</summary>
+
+<br>
+
+**More than one account, and a dial for Do not disturb.**
+
+| | |
+| --- | --- |
+| 👥 **More than one account** | Right-click Discord, WhatsApp, Classroom, Slack, Gmail or Outlook in the sidebar and choose **Add another account**. Each one has its own tile, badge, alerts and sign-in, up to four per service. |
+| 🏷️ **Names that make sense** | Name an account under **Settings → Accounts**, such as Work or School. Its alerts and history use that name. |
+| 🌙 **Do not disturb with a dial** | Click the bell and drag to any time from 5 minutes to 12 hours. You can change it while it's on. |
+| ⏳ **The time left, always in view** | While Do not disturb is on, the top right corner counts down. |
+
+Only have one account of each? Nothing changes, and you stay signed in everywhere.
+
+See the [changelog](CHANGELOG.md#v060) for the details.
+
+</details>
 
 <details>
 <summary><strong>v0.5.4</strong> · Weekly update checks and problem reports</summary>
