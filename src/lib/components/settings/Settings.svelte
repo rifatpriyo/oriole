@@ -14,9 +14,9 @@
   import { updates } from '$lib/updates.svelte';
   import { serviceIcon, type Addon, type ConfigurableServiceId, type Service } from '$lib/shell';
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
+  import Accounts from './Accounts.svelte';
   import ChangePin from './ChangePin.svelte';
   import MoreServices from './MoreServices.svelte';
-  import OutlookAccount from './OutlookAccount.svelte';
   import RailPositionPicker from './RailPositionPicker.svelte';
   import RemoveService from './RemoveService.svelte';
   import ReportProblem from './ReportProblem.svelte';
@@ -64,7 +64,6 @@
 
   function loadAlerts() {
     alertLoadFailed = false;
-    loadingAlerts = true;
     void invoke<AlertSettings>('desktop_alerts').then((settings) => {
       alerts = settings;
       loadingAlerts = false;
@@ -236,6 +235,21 @@
         preloadError = 'Could not save the load at sign-in setting.';
       }
     },
+  });
+
+  // An account that was removed took its choices along, and a new one may get its
+  // id. So the switches are read again whenever the list of accounts changes.
+  let ids = $derived(services.map(({ id }) => id).join());
+  let loadedFor = untrack(() => ids);
+  $effect(() => {
+    if (ids === loadedFor) return;
+    loadedFor = ids;
+    void Promise.all([alertQueue.idle(), windowQueue.idle()]).then(() => {
+      alertQueue.forget();
+      windowQueue.forget();
+      loadAlerts();
+      loadTray();
+    });
   });
 
   // Rust answers a failed change with the registration as it really is, so
@@ -529,7 +543,7 @@
                 {service.name}
                 {#if addons.some((addon) => addon.id === id) && confirming !== id}
                   <span class="remove">
-                    <Button variant="ghost" size="xs" aria-label={`Remove ${service.name}`} disabled={removing}
+                    <Button variant="ghost" size="xs" aria-label={`Remove ${service.account.defaultName}`} disabled={removing}
                       onclick={() => { confirming = id; removeError = null; }}>Remove</Button>
                   </span>
                 {/if}
@@ -547,7 +561,7 @@
                   disabled={loadingAlerts} />
               </span>
               {#if confirming === id}
-                <RemoveService name={service.name} busy={removing}
+                <RemoveService name={service.account.defaultName} accounts={service.account.count} busy={removing}
                   remove={(signOut) => removeService(id, signOut)} cancel={() => (confirming = null)} />
               {/if}
             </div>
@@ -589,11 +603,10 @@
         {#if unconfigurable.length}
           <p class="message">{unconfigurable.join(' and ')} has no options yet.</p>
         {/if}
-        {#each services.filter(({ id }) => id === 'outlook') as outlook (outlook.id)}
-          <OutlookAccount saved={outlook.account.outlook ?? 'personal'} />
-        {/each}
         <MoreServices {addons} bind:this={moreServices} />
       </section>
+
+      <Accounts {services} />
 
       <SleepSettings {services} />
 

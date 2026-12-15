@@ -40,6 +40,11 @@ export class SaveQueue<K, V> {
     return this.#running;
   }
 
+  /** The saved values changed elsewhere: learn them again from what is shown. */
+  forget() {
+    this.#saved.clear();
+  }
+
   /** Resolves once every queued save has finished. */
   idle(): Promise<void> {
     return this.#running ?? Promise.resolve();

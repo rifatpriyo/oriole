@@ -114,4 +114,14 @@ describe('SaveQueue', () => {
     await queue.idle();
     expect(rollback).not.toHaveBeenCalled();
   });
+
+  it('saves a value again after it was changed elsewhere', async () => {
+    const save = vi.fn(async () => {});
+    const queue = new SaveQueue<string, boolean>({ save, rollback: vi.fn() });
+    await queue.set('gmail-2', true, false);
+    // The account was removed, and another one got its id with the switch off.
+    queue.forget();
+    await queue.set('gmail-2', true, false);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
 });
