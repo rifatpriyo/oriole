@@ -171,6 +171,8 @@ fn main() {
             unread::sync_unread,
             notifications::desktop_alerts,
             notifications::set_desktop_alert,
+            notifications::desktop_alerts_blocked,
+            notifications::open_alert_settings,
             notifications::alert_previews,
             notifications::set_alert_previews,
             desktop::tray_settings,

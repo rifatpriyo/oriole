@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getVersion } from '@tauri-apps/api/app';
   import { invoke } from '@tauri-apps/api/core';
+  import { listen } from '@tauri-apps/api/event';
   import { onMount, tick, untrack } from 'svelte';
   import { landing } from '$lib/accounts.svelte';
   import { APP_NAME, TAGLINE } from '$lib/brand';
@@ -11,7 +12,7 @@
   import { dndUntil } from '$lib/dnd';
   import { dnd } from '$lib/dnd.svelte';
   import { SaveQueue } from '$lib/saveQueue';
-  import { words } from '$lib/platform';
+  import { isMac, words } from '$lib/platform';
   import { LOCK_KEYS } from '$lib/shortcuts';
   import { lastCheckedLabel } from '$lib/updateLabels';
   import { updates } from '$lib/updates.svelte';
@@ -76,10 +77,32 @@
     void invoke<AlertSettings>('desktop_alerts').then((settings) => {
       alerts = settings;
       loadingAlerts = false;
+      checkAlertsBlocked();
     }).catch(() => {
       alertLoadFailed = true;
     });
   }
+
+  // macOS lets a person switch off all of an app's alerts, which no switch here
+  // can undo. Looked at again when they come back from System Settings.
+  let alertsBlocked = $state(false);
+
+  function checkAlertsBlocked() {
+    if (!isMac) return;
+    void invoke<boolean>('desktop_alerts_blocked').then((blocked) => {
+      alertsBlocked = blocked;
+    }).catch(() => {});
+  }
+
+  $effect(() => {
+    if (!isMac) return;
+    const asked = listen('desktop-alerts-asked', checkAlertsBlocked);
+    window.addEventListener('focus', checkAlertsBlocked);
+    return () => {
+      void asked.then((stop) => stop());
+      window.removeEventListener('focus', checkAlertsBlocked);
+    };
+  });
 
   function loadPreviews() {
     previewLoadFailed = false;
@@ -567,6 +590,12 @@
         {/if}
         {#if preloadError}
           <p class="message error" role="alert">{preloadError}</p>
+        {/if}
+        {#if alertsBlocked && Object.values(alerts).some(Boolean)}
+          <div class="message-row">
+            <p class="message">{words.alertsBlocked}</p>
+            <Button variant="ghost" size="sm" onclick={() => void invoke('open_alert_settings').catch(() => {})}>Open Notifications</Button>
+          </div>
         {/if}
         {#if alertLoadFailed}
           {@render retry('Could not load desktop alert settings.', loadAlerts)}

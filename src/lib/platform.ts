@@ -35,6 +35,7 @@ const WINDOWS_WORDS = {
   loadAtStartup: 'Load at sign-in',
   previewsHelp:
     'Alerts show who wrote and the start of their message. Windows keeps them in its notification centre, and anyone who can see your screen can read them. When off, alerts only say “New message”.',
+  alertsBlocked: '',
   removeAccount: "You'll be signed out, and its data on this PC is deleted.",
   showInFolder: 'Show in folder',
   opensInFolder: 'Program · opens in folder',
@@ -66,6 +67,7 @@ const MAC_WORDS: typeof WINDOWS_WORDS = {
   loadAtStartup: 'Load at login',
   previewsHelp:
     'Alerts show who wrote and the start of their message. macOS keeps them in Notification Center, and anyone who can see your screen can read them. When off, alerts only say “New message”.',
+  alertsBlocked: 'macOS is holding back alerts from oriole. Allow them in System Settings.',
   removeAccount: "You'll be signed out, and its data on this Mac is deleted.",
   showInFolder: 'Show in Finder',
   opensInFolder: 'Program · opens in Finder',

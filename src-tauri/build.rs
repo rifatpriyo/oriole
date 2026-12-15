@@ -50,6 +50,8 @@ fn main() {
             "sync_unread",
             "desktop_alerts",
             "set_desktop_alert",
+            "desktop_alerts_blocked",
+            "open_alert_settings",
             "alert_previews",
             "set_alert_previews",
             "tray_settings",

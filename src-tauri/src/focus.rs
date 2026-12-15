@@ -44,7 +44,16 @@ pub fn sync(view: &Webview, active: bool) {
             }
         });
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        let page = view.clone();
+        let _ = view.run_on_main_thread(move || {
+            if !crate::webviews::suspended(&page) {
+                let _ = page.eval(call(active));
+            }
+        });
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = view.eval(call(active));
 }
 

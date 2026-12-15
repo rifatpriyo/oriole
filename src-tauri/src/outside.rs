@@ -58,7 +58,12 @@ impl Facts {
     fn line(&self) -> String {
         let mut parts = vec![format!("oriole {}", self.oriole)];
         parts.extend(self.windows.clone());
-        parts.extend(self.webview.as_ref().map(|it| format!("WebView2 {it}")));
+        let engine = if cfg!(target_os = "macos") {
+            "WebKit"
+        } else {
+            "WebView2"
+        };
+        parts.extend(self.webview.as_ref().map(|it| format!("{engine} {it}")));
         parts.push(format!("rail {}", self.rail));
         parts.push(format!("theme {}", self.theme));
         parts.join(" · ")
@@ -67,6 +72,7 @@ impl Facts {
 
 /// "Windows 11 24H2 (build 26100)". The name comes from the build number,
 /// because the registry still calls Windows 11 "Windows 10".
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn windows_label(build: &str, release: Option<&str>) -> Option<String> {
     let number: u32 = build.trim().parse().ok()?;
     let name = if number >= 22_000 { "11" } else { "10" };
@@ -89,8 +95,33 @@ fn windows_version() -> Option<String> {
         let release: Option<String> = key.get_value("DisplayVersion").ok();
         windows_label(&build, release.as_deref())
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        mac_version()
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     None
+}
+
+/// "macOS 15.6 (24G84)"
+#[cfg(target_os = "macos")]
+fn mac_version() -> Option<String> {
+    use objc2::runtime::AnyObject;
+    use objc2_foundation::{ns_string, NSDictionary, NSString, NSURL};
+
+    let file = NSURL::fileURLWithPath(ns_string!(
+        "/System/Library/CoreServices/SystemVersion.plist"
+    ));
+    let facts = unsafe { NSDictionary::<NSString, AnyObject>::dictionaryWithContentsOfURL_error(&file) }.ok()?;
+    let read = |key: &NSString| {
+        let value = facts.objectForKey(key)?.downcast::<NSString>().ok()?;
+        Some(value.to_string())
+    };
+    Some(format!(
+        "macOS {} ({})",
+        read(ns_string!("ProductVersion"))?,
+        read(ns_string!("ProductBuildVersion"))?
+    ))
 }
 
 /// One line, without control characters, no longer than the field allows.
@@ -243,7 +274,10 @@ mod tests {
         }
     }
 
+    #[cfg(not(target_os = "macos"))]
     const LINE: &str = "oriole 0.6.0 · Windows 11 24H2 (build 26100) · WebView2 131.0.2903.70 · rail left · theme oriole";
+    #[cfg(target_os = "macos")]
+    const LINE: &str = "oriole 0.6.0 · Windows 11 24H2 (build 26100) · WebKit 131.0.2903.70 · rail left · theme oriole";
 
     /// Undoes `encoded`, as a browser does.
     fn decoded(text: &str) -> String {
@@ -260,6 +294,13 @@ mod tests {
             }
         }
         String::from_utf8(out).unwrap()
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn this_mac_is_named_with_its_build() {
+        let version = mac_version().unwrap();
+        assert!(version.starts_with("macOS ") && version.ends_with(')'), "{version}");
     }
 
     #[test]

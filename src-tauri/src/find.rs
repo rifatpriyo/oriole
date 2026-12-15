@@ -7,6 +7,9 @@
 //
 // The few keys that oriole takes from a page are followed here too.
 
+#[cfg(target_os = "macos")]
+mod macos;
+
 use std::{
     collections::HashSet,
     sync::{Mutex, MutexGuard},
@@ -20,8 +23,11 @@ use crate::{lock, services::ServiceAccount, webviews};
 
 const EVENT: &str = "find-result";
 const NOT_OPEN: &str = "Open the chat first, then search.";
+#[cfg(not(target_os = "macos"))]
 const UNAVAILABLE: &str = "Find isn't available. Update Microsoft Edge WebView2 and try again.";
-#[cfg(windows)]
+#[cfg(target_os = "macos")]
+const UNAVAILABLE: &str = "Find needs macOS 14.2 or newer.";
+#[cfg(any(windows, target_os = "macos"))]
 const FAILED: &str = "Could not search this page. Try again.";
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -117,12 +123,14 @@ impl FindResult {
 }
 
 /// The engine counts the active match from 1, and says -1 when there is none.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 fn active_match(index: i32, matches: i32) -> Option<i32> {
     (1..=matches).contains(&index).then_some(index)
 }
 
 fn publish(app: &AppHandle, result: FindResult) {
+    #[cfg(target_os = "macos")]
+    crate::menu_bar::set_searching(app, result.searching);
     if let Err(error) = app.emit_to(EventTarget::webview("shell"), EVENT, result) {
         eprintln!("Could not update the find bar. {error}");
     }
@@ -255,6 +263,8 @@ pub fn detach(app: &AppHandle, service: ServiceAccount) {
 
 /// oriole is closing.
 pub fn detach_all() {
+    #[cfg(target_os = "macos")]
+    macos::stop();
     #[cfg(windows)]
     engine::stop();
 }
@@ -312,7 +322,22 @@ fn run(app: &AppHandle, _view: &Webview, request: u64, answer: Option<Answer>) {
             }
         });
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        let app = app.clone();
+        crate::links::macos::with_native(_view, move |view, _| {
+            let search = app.state::<Find>().lock().search.clone();
+            match search.filter(|search| search.request == request) {
+                Some(search) => macos::start(view, &search, answer),
+                None => {
+                    if let Some(answer) = answer {
+                        let _ = answer.send(Ok(()));
+                    }
+                }
+            }
+        });
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = (app, request);
         if let Some(answer) = answer {
@@ -322,11 +347,15 @@ fn run(app: &AppHandle, _view: &Webview, request: u64, answer: Option<Answer>) {
 }
 
 fn step(_app: &AppHandle, _service: ServiceAccount, _forward: bool) {
+    #[cfg(target_os = "macos")]
+    let _ = _app.run_on_main_thread(move || macos::step(_service, _forward));
     #[cfg(windows)]
     let _ = _app.run_on_main_thread(move || engine::step(_service, _forward));
 }
 
 fn stop_engine(_app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    let _ = _app.run_on_main_thread(macos::stop);
     #[cfg(windows)]
     let _ = _app.run_on_main_thread(engine::stop);
 }
@@ -404,6 +433,11 @@ pub fn attach(view: &Webview, service: ServiceAccount) {
             eprintln!("Could not follow oriole's keys in {service}.");
         }
     });
+}
+
+#[cfg(target_os = "macos")]
+pub fn attach(view: &Webview, service: ServiceAccount) {
+    macos::attach(view, service);
 }
 
 #[cfg(windows)]

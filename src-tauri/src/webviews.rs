@@ -1,6 +1,9 @@
 // Service webview creation, visibility, focus and bounds placement.
 // Copyright (c) 2026 Muntahi Safwan. See LICENSE-CLOISTER.
 
+#[cfg(target_os = "macos")]
+mod macos;
+
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -485,6 +488,13 @@ pub fn preload(app: &AppHandle, chats: Vec<ServiceAccount>) {
 /// Silences every service page and popup, or lets them sound again, to match
 /// Do not disturb. New ones are matched in `restrict_remote`.
 pub fn mute_services(_app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    for (label, view) in _app.webviews() {
+        if label.starts_with("svc-") {
+            let muted = crate::dnd::mutes_services(_app);
+            crate::links::macos::with_native(&view, move |view, _| macos::set_muted(view, muted));
+        }
+    }
     #[cfg(windows)]
     for (label, view) in _app.webviews() {
         if label.starts_with("svc-") {
@@ -573,7 +583,32 @@ pub async fn silent(_app: &AppHandle, services: Vec<ServiceAccount>) -> Vec<Serv
         .await
         .unwrap_or_default()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        let (answer, answers) = std::sync::mpsc::channel();
+        for service in services {
+            if let Some(view) = service_view(_app, Some(service)) {
+                let answer = answer.clone();
+                crate::links::macos::with_native(&view, move |view, _| {
+                    if macos::in_call(view) == Some(false) {
+                        let _ = answer.send(service);
+                    }
+                });
+            }
+        }
+        // The last sender goes with the last page that answers.
+        drop(answer);
+        tauri::async_runtime::spawn_blocking(move || {
+            let mut silent = Vec::new();
+            while let Ok(service) = answers.recv_timeout(Duration::from_secs(5)) {
+                silent.push(service);
+            }
+            silent
+        })
+        .await
+        .unwrap_or_default()
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     Vec::new()
 }
 
@@ -620,6 +655,10 @@ pub async fn suspend(app: &AppHandle, service: ServiceAccount) {
     let session = views.session.lock().await;
     if session.activation.active == Some(service) {
         return;
+    }
+    #[cfg(target_os = "macos")]
+    if let Some(view) = service_view(app, Some(service)) {
+        crate::links::macos::with_native(&view, move |view, _| macos::suspend(view, service));
     }
     #[cfg(windows)]
     if let Some(view) = service_view(app, Some(service)) {
@@ -672,9 +711,34 @@ pub fn suspended(controller: &Controller) -> bool {
     }
 }
 
+/// The same on a Mac, by the view that shows the page.
+#[cfg(target_os = "macos")]
+pub fn suspended(view: &Webview) -> bool {
+    page_account(view.label()).is_some_and(macos::asleep)
+}
+
+/// The account a service page or one of its popups belongs to.
+#[cfg(target_os = "macos")]
+pub(crate) fn page_account(label: &str) -> Option<ServiceAccount> {
+    let account = label.strip_prefix("svc-")?;
+    account
+        .split_once("-popup-")
+        .map_or(account, |(account, _)| account)
+        .parse()
+        .ok()
+}
+
 /// Resumes a page that is about to be used, and tells it whether oriole is the
 /// active window, which it may have missed. Does nothing to one that is awake.
 fn wake(_view: &Webview) {
+    #[cfg(target_os = "macos")]
+    if let Some(service) = page_account(_view.label()) {
+        let page = _view.clone();
+        crate::links::macos::with_native(_view, move |view, _| {
+            macos::resume(view, service);
+            crate::focus::sync(&page, crate::focus::window_active(page.app_handle()));
+        });
+    }
     #[cfg(windows)]
     {
         use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_3;
@@ -711,6 +775,8 @@ pub async fn forget(app: &AppHandle, service_id: ServiceAccount) {
         // WebView2 objects must be let go before the view that owns them.
         crate::notifications::detach(service_id);
         crate::find::detach(&handle, service_id);
+        #[cfg(target_os = "macos")]
+        macos::forget(service_id);
         for (popup, window) in handle.webview_windows() {
             if popup_of(&popup, &label) {
                 let _ = window.destroy();
@@ -848,7 +914,17 @@ fn ensure_loaded(shell: &Webview, service_id: ServiceAccount) -> Result<Webview,
     #[cfg(target_os = "macos")]
     let builder = builder
         .profile_identifier(store)
-        .user_agent(crate::profile::macos::user_agent());
+        .user_agent(crate::profile::macos::user_agent())
+        // A hidden service still has to hear of new messages.
+        .background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Disabled);
+    #[cfg(target_os = "macos")]
+    let builder = if service.supports_preferences() {
+        builder.initialization_script_for_all_frames(crate::notifications::macos::page_script(
+            app, service_id,
+        ))
+    } else {
+        builder
+    };
 
     // Child builders start visible. Keep the new child outside the client area until it is hidden.
     let webview = shell
@@ -867,7 +943,7 @@ fn ensure_loaded(shell: &Webview, service_id: ServiceAccount) -> Result<Webview,
         crate::notifications::attach(&webview, service_id);
     }
     restrict_remote(&webview, service.uses_profile_popups(), false);
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     crate::find::attach(&webview, service_id);
     #[cfg(any(windows, target_os = "macos"))]
     crate::links::engine::attach(&webview, service, popup_requests, None);
@@ -1220,6 +1296,14 @@ fn close_when_unused(app: &AppHandle, label: String) {
 }
 
 fn restrict_remote(_webview: &Webview, _block_external_schemes: bool, _popup: bool) {
+    // The rest of what follows is in links::macos.
+    #[cfg(target_os = "macos")]
+    {
+        crate::links::macos::close_ipc(_webview);
+        if crate::dnd::mutes_services(_webview.app_handle()) {
+            crate::links::macos::with_native(_webview, |view, _| macos::set_muted(view, true));
+        }
+    }
     #[cfg(windows)]
     {
         use webview2_com::{
@@ -1319,6 +1403,18 @@ pub async fn set_content_bounds(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn pages_and_their_popups_lead_to_their_account() {
+        let gmail = Service::Gmail.first();
+        assert_eq!(page_account(&gmail.label()), Some(gmail));
+        assert_eq!(page_account(&popup_label(gmail, 3)), Some(gmail));
+        let second: ServiceAccount = "gmail-2".parse().unwrap();
+        assert_eq!(page_account("svc-gmail-2-popup-12"), Some(second));
+        assert_eq!(page_account("shell"), None);
+        assert_eq!(page_account("svc-nothing"), None);
+    }
 
     #[test]
     fn classroom_allows_https_identity_redirects_without_external_protocols() {

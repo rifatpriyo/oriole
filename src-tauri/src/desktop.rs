@@ -141,9 +141,10 @@ fn create_tray(app: &App) -> tauri::Result<()> {
     let menu = tray_menu(app.handle())?;
     let builder = TrayIconBuilder::with_id(TRAY_ID);
     #[cfg(target_os = "macos")]
-    let builder = builder.icon_as_template(true);
+    let builder = builder.icon_templated(tray_icon(app.handle())?);
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.icon(tray_icon(app.handle())?);
     builder
-        .icon(tray_icon(app.handle())?)
         .tooltip(tray_tooltip(
             crate::brand::name(app),
             0,
@@ -244,7 +245,7 @@ pub fn set_tray_dot(app: &AppHandle, show: bool) {
     #[cfg(target_os = "macos")]
     let changed = tray_icon(app).and_then(|icon| {
         let unread = tauri::include_image!("icons/macos/menu-bar-unread.png");
-        tray.set_icon_with_as_template(Some(if show { unread } else { icon }), true)
+        tray.set_icon_templated(Some(if show { unread } else { icon }))
     });
     #[cfg(not(target_os = "macos"))]
     let changed = tray_icon(app).and_then(|icon| {
@@ -421,14 +422,15 @@ pub fn window_event(window: &Window, event: &WindowEvent) {
             }
             crate::focus::sync_all(app);
         }
-        #[cfg(target_os = "macos")]
-        WindowEvent::Resized(_) => {
-            crate::chrome::dismiss_tooltip(window);
-            crate::chrome::follow_fullscreen(window);
-        }
         WindowEvent::Moved(_)
         | WindowEvent::Resized(_)
-        | WindowEvent::ScaleFactorChanged { .. } => crate::chrome::dismiss_tooltip(window),
+        | WindowEvent::ScaleFactorChanged { .. } => {
+            crate::chrome::dismiss_tooltip(window);
+            #[cfg(target_os = "macos")]
+            if matches!(event, WindowEvent::Resized(_)) {
+                crate::chrome::follow_fullscreen(window);
+            }
+        }
         _ => {}
     }
 }

@@ -24,7 +24,7 @@ use objc2_app_kit::{
     NSAlert, NSAlertFirstButtonReturn, NSApplication, NSModalResponse, NSTextField, NSWorkspace,
 };
 use objc2_foundation::{
-    ns_string, NSDictionary, NSKeyValueChangeKey, NSKeyValueObservingOptions,
+    ns_string, NSData, NSDictionary, NSKeyValueChangeKey, NSKeyValueObservingOptions,
     NSObjectNSKeyValueObserverRegistration, NSPoint, NSRect, NSSize, NSString, NSURL,
 };
 use objc2_web_kit::{
@@ -40,9 +40,9 @@ use super::{
     PendingPopup,
 };
 use crate::{
-    services::Service,
+    services::{Service, ServiceAccount},
     trace::{link_trace, shown, shown_opt},
-    webviews::{after_callback, is_popup, show_popup},
+    webviews::{after_callback, is_popup, page_account, show_popup},
 };
 
 const BLANK: &str = "about:blank";
@@ -148,6 +148,20 @@ define_class!(
     struct NavigationDelegate;
 
     impl NavigationDelegate {
+        #[unsafe(method(_webCryptoMasterKeyForWebView:completionHandler:))]
+        fn give_crypto_key(&self, _view: &WKWebView, done: &Block<dyn Fn(*mut NSData)>) {
+            let key = self.crypto_key();
+            done.call((key.as_deref().map_or(std::ptr::null_mut(), |key| {
+                std::ptr::from_ref(key).cast_mut()
+            }),));
+        }
+
+        /// The same for the WebKit of earlier macOS versions.
+        #[unsafe(method_id(_webCryptoMasterKeyForWebView:))]
+        fn crypto_key_at_once(&self, _view: &WKWebView) -> Option<Retained<NSData>> {
+            self.crypto_key()
+        }
+
         #[unsafe(method(respondsToSelector:))]
         fn responds(&self, selector: Sel) -> bool {
             let own: bool = unsafe { msg_send![super(self), respondsToSelector: selector] };
@@ -193,6 +207,27 @@ define_class!(
         }
     }
 );
+
+/// WebKit's private protocol. Without it the key goes to the keychain, see
+/// `profile::macos::crypto_key`.
+impl NavigationDelegate {
+    fn crypto_key(&self) -> Option<Retained<NSData>> {
+        let Navigation { app, label, .. } = self.ivars();
+        let account: ServiceAccount = page_account(label)?;
+        let profile = app
+            .path()
+            .app_local_data_dir()
+            .ok()?
+            .join(account.profile_path());
+        match crate::profile::macos::crypto_key(&profile) {
+            Ok(key) => Some(NSData::with_bytes(&key)),
+            Err(error) => {
+                eprintln!("Could not read the key of {account}. {error}");
+                None
+            }
+        }
+    }
+}
 
 impl NavigationDelegate {
     /// The decision, or `None` to leave it to Wry and oriole's navigation rule.
@@ -522,6 +557,16 @@ pub(crate) fn with_native(
         }
     })
     .is_ok()
+}
+
+/// Takes away the channel through which oriole's own page calls Rust. Tauri
+/// gives it to every page, and turns these down, but they have no use for it.
+pub fn close_ipc(view: &Webview) {
+    with_native(view, |view, _| unsafe {
+        view.configuration()
+            .userContentController()
+            .removeScriptMessageHandlerForName(ns_string!("ipc"));
+    });
 }
 
 /// Whether a page other than an empty one has ever shown here. Call it on the

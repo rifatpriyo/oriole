@@ -19,6 +19,8 @@ use tauri::AppHandle;
 use uuid::Uuid;
 
 const FILE: &str = "data-store";
+const KEY_FILE: &str = "crypto-key";
+const KEY_LENGTH: usize = 16;
 /// WebKit holds a store for some time after its last page has closed.
 const RETRIES: [u64; 5] = [1, 2, 5, 15, 60];
 
@@ -35,6 +37,37 @@ pub fn data_store(profile: &Path) -> io::Result<[u8; 16]> {
     let store = Uuid::new_v4();
     fs::write(profile.join(FILE), store.to_string())?;
     Ok(store.into_bytes())
+}
+
+/// The key WebKit protects an account's stored encryption keys with. WhatsApp
+/// keeps its messages under such keys.
+///
+/// Left to itself WebKit puts one for the whole app in the keychain. But the
+/// keychain knows an app that isn't signed by an Apple developer only by its
+/// exact build: after every update macOS would ask for the login password, and
+/// the page would stand still until someone answered. So the key is kept with
+/// the rest of the account's data, as WebView2 does on Windows.
+pub fn crypto_key(profile: &Path) -> io::Result<Vec<u8>> {
+    use std::{io::Write, os::unix::fs::OpenOptionsExt};
+
+    let file = profile.join(KEY_FILE);
+    match fs::read(&file) {
+        Ok(key) if key.len() == KEY_LENGTH => return Ok(key),
+        Ok(_) => fs::remove_file(&file)?,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    // Random all through but for six bits that name the kind of UUID, so two
+    // make a key with more than enough of it.
+    let (first, second) = (Uuid::new_v4().into_bytes(), Uuid::new_v4().into_bytes());
+    let key: Vec<u8> = first.iter().zip(second).map(|(a, b)| a ^ b.rotate_left(3)).collect();
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&file)?
+        .write_all(&key)?;
+    Ok(key)
 }
 
 /// The stores that still belong to an account. `None` if that can't be told,
@@ -146,6 +179,20 @@ mod tests {
         fs::remove_dir_all(&first).unwrap();
         let first = profile("gmail");
         assert_ne!(data_store(&first).unwrap(), store);
+    }
+
+    #[test]
+    fn a_crypto_key_stays_the_same_and_private() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let profile = tempfile::tempdir().unwrap();
+        let key = crypto_key(profile.path()).unwrap();
+        assert_eq!(key.len(), KEY_LENGTH);
+        assert_eq!(crypto_key(profile.path()).unwrap(), key);
+        let file = fs::metadata(profile.path().join(KEY_FILE)).unwrap();
+        assert_eq!(file.permissions().mode() & 0o777, 0o600);
+        let other = tempfile::tempdir().unwrap();
+        assert_ne!(crypto_key(other.path()).unwrap(), key);
     }
 
     #[test]
