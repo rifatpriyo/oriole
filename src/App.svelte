@@ -3,7 +3,9 @@
   import { getCurrentWebview } from '@tauri-apps/api/webview';
   import { onMount, tick, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
+  import { landing, type AccountTarget } from '$lib/accounts.svelte';
   import { APP_NAME } from '$lib/brand';
+  import DndCard from '$lib/components/dnd/DndCard.svelte';
   import HistoryPanel from '$lib/components/history/HistoryPanel.svelte';
   import LockScreen from '$lib/components/lock/LockScreen.svelte';
   import ContentArea from '$lib/components/shell/ContentArea.svelte';
@@ -23,7 +25,10 @@
   import { history } from '$lib/history.svelte';
   import { lock } from '$lib/lock.svelte';
   import { easeOut } from '$lib/motion';
-  import type { Addon, Download, Overlay, Selection, Service, ServiceId } from '$lib/shell';
+  import {
+    baseService,
+    type Addon, type Download, type Overlay, type Selection, type Service, type ServiceId, type ServiceMenuChoice,
+  } from '$lib/shell';
   import { railPosition } from '$lib/rail.svelte';
   import { theme } from '$lib/theme.svelte';
   import { updates, type PopupChoice } from '$lib/updates.svelte';
@@ -109,10 +114,10 @@
     if (done) showToast(done);
   }
 
-  /** An add-on was added or removed. Rust has already dropped a removed service from its selection. */
+  /** A service or an account was added, removed or renamed. Rust has already dropped a removed one from its selection. */
   function updateServices(next: Service[]) {
     const has = (id: ServiceId | null) => next.some((service) => service.id === id);
-    added = next.find((service) => !services.some((old) => old.id === service.id))?.id ?? null;
+    added = next.find((service) => !services.some((old) => old.id === service.id))?.id ?? added;
     services = next;
     addons = addons.map((addon) => ({ ...addon, added: has(addon.id) }));
     if (selection.active && !has(selection.active)) selection = { ...selection, active: null };
@@ -175,8 +180,9 @@
         await ready;
         const service = services.find((item) => item.id === payload);
         if (disposed || !service) return;
-        // The service opens behind the update popup, which makes way for it.
+        // The service opens behind the update popup or the dial, which makes way for it.
         if (updates.popup && !updates.underway) closeUpdate('dismiss', false);
+        leaveDial();
         // Clicked while the lock screen clears: it opens right after.
         if (lock.phase === 'open') void activate(service);
         else lock.resume = service.id;
@@ -184,6 +190,9 @@
       track(await shell.listen<Service[]>('services-changed', async ({ payload }) => {
         await ready;
         if (!disposed) updateServices(payload);
+      }));
+      track(await shell.listen<ServiceMenuChoice>('service-menu', ({ payload }) => {
+        if (!disposed && lock.phase === 'open') void serviceMenu(payload);
       }));
       track(await shell.listen<UnreadUpdate>('unread-count', ({ payload }) => {
         if (!disposed) unread[payload.serviceId] = payload.count;
@@ -237,6 +246,8 @@
       find.reset();
       history.reset();
       updates.reset();
+      dnd.resetDial();
+      landing.target = null;
       updateWaiting = false;
     });
   });
@@ -302,6 +313,42 @@
     }
   }
 
+  /** Carries out what was chosen in the menu on a service's tile. */
+  async function serviceMenu({ account, action }: ServiceMenuChoice) {
+    if (action === 'add') return void addAccount(account);
+    if (action === 'rename') return void openAccount({ account, focus: 'name' });
+    if (action === 'remove') return void openAccount({ account, focus: 'remove' });
+    try {
+      await invoke('set_account_outlook', { account, kind: action });
+    } catch (cause) {
+      fail(String(cause), () => void serviceMenu({ account, action }));
+      return;
+    }
+    // Its page has closed. If it was on screen, it opens again at the other address.
+    const service = services.find(({ id }) => id === account);
+    if (service && selection.active === account && !selection.settingsOpen && !selection.downloadsOpen) await activate(service);
+  }
+
+  /** Another account of the same service. Its tile appears, and it opens on its sign-in page. */
+  async function addAccount(account: ServiceId) {
+    try {
+      const id = await invoke<ServiceId>('add_account', { serviceId: baseService(account) });
+      // The answer can come before the event that brings the new list.
+      if (!services.some((service) => service.id === id)) updateServices((await invoke<ShellState>('shell_state')).services);
+      const service = services.find((service) => service.id === id);
+      if (service && lock.phase === 'open') await activate(service);
+    } catch (cause) {
+      if (lock.phase === 'open') fail(String(cause), () => void addAccount(account));
+    }
+  }
+
+  /** Opens Settings at an account's row. */
+  async function openAccount(target: AccountTarget) {
+    landing.target = target;
+    if (!overlayOpen('settings')) await showOverlay('settings', true);
+    if (!overlayOpen('settings')) landing.target = null;
+  }
+
   async function showOverlay(overlay: Overlay, open: boolean) {
     const name = { settings: 'Settings', downloads: 'Downloads', history: 'Notifications' }[overlay];
     const bounds = content?.getBounds();
@@ -355,6 +402,7 @@
 
   // Check for updates in the tray menu.
   async function openUpdateCheck() {
+    leaveDial();
     if (!overlayOpen('settings')) await showOverlay('settings', true);
     if (overlayOpen('settings')) void updates.check({ reveal: true });
   }
@@ -367,7 +415,8 @@
   let updateChoice: PopupChoice = 'later';
 
   $effect(() => {
-    if (!updateWaiting || lock.phase !== 'open') return;
+    // The dial finishes first.
+    if (!updateWaiting || lock.phase !== 'open' || dnd.dialBusy) return;
     untrack(() => {
       updateWaiting = false;
       if (updates.popup) return;
@@ -408,8 +457,56 @@
     beforeUpdate = null;
   }
 
+  /** Whether the keyboard goes back to the Do not disturb button when the dial has gone. */
+  let dialReturns = true;
+
+  /** Opens the dial over whatever is there. A pane under it stays open. */
+  function openDial() {
+    if (updates.popup) return;
+    dialReturns = true;
+    void dnd.openDial().catch((cause) => {
+      if (lock.phase === 'open') fail(String(cause), openDial);
+    });
+  }
+
+  /** Something else opens, and takes the keyboard. */
+  function leaveDial() {
+    if (!dnd.dialOpen) return;
+    dialReturns = false;
+    dnd.closeDial();
+  }
+
+  // The page is hidden until the card has gone, so it doesn't count on the fade's end alone.
+  $effect(() => {
+    if (!dnd.dialLeaving) return;
+    const timer = setTimeout(() => void afterDial(), 1000);
+    return () => clearTimeout(timer);
+  });
+
+  /** The dial has faded out. The page comes back, and then the keyboard. */
+  async function afterDial(again = false) {
+    if (lock.phase !== 'open' || !(dnd.dialLeaving || again)) return;
+    try {
+      await dnd.dialGone();
+    } catch (cause) {
+      if (lock.phase === 'open') fail(String(cause), () => void afterDial(true));
+      return;
+    }
+    await tick();
+    if (dialReturns && lock.phase === 'open' && !dnd.dialBusy && !updates.popup) rail?.focusDnd();
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     const action = findKey(event);
+    if (dnd.dialBusy && !updates.popup) {
+      // As under the update popup.
+      if (action === 'open' || action === 'next' || action === 'previous') event.preventDefault();
+      else if (event.key === 'Escape') {
+        event.preventDefault();
+        dnd.closeDial();
+      }
+      return;
+    }
     if (updates.popup) {
       // Everything else lies under the popup.
       if (action === 'open' || action === 'next' || action === 'previous') event.preventDefault();
@@ -448,11 +545,11 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="window">
-<TitleBar pane={titlePane} {openUpdate} />
+<TitleBar pane={titlePane} {openUpdate} openDnd={openDial} />
 <div class="stage">
 {#if lock.shellVisible}
 <!-- Fades in under the clearing lock screen, and can't be used until that has gone. -->
-<div class="shell" inert={lock.phase !== 'open' || updates.popup !== null} in:fade={{ duration: 320, easing: easeOut }}>
+<div class="shell" inert={lock.phase !== 'open' || updates.popup !== null || dnd.dialBusy} in:fade={{ duration: 320, easing: easeOut }}>
   <ServiceRail
     bind:this={rail}
     {services}
@@ -466,6 +563,7 @@
     {activeDownloads}
     select={activate}
     filled={(id) => { if (filling === id) filling = null; }}
+    openDnd={openDial}
     toggleSettings={() => showOverlay('settings', !overlayOpen('settings'))}
     toggleDownloads={() => showOverlay('downloads', !overlayOpen('downloads'))}
   />
@@ -497,6 +595,9 @@
     </ContentArea>
   </div>
 </div>
+{/if}
+{#if dnd.dialOpen}
+  <DndCard gone={() => void afterDial()} />
 {/if}
 {#if updates.popup}
   <UpdateDialog update={updates.popup} choose={closeUpdate} gone={afterUpdate} />

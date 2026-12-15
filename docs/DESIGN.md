@@ -22,8 +22,8 @@ Both skills were written for other products. Where they clash with oriole or wit
 | Apple: system window controls and materials (Mica, vibrancy, Liquid Glass) | oriole's own title bar on opaque charcoal. No Mica, acrylic or blur | The palette is exact, and depth comes from edges |
 | Translucent bars with `backdrop-filter` | No glass anywhere | Glass never belongs in the content layer |
 | Emil: soft shadows instead of borders | 1 px `--border` edges. The dropdown menu is the only surface with a shadow | Thin edges are part of the brand |
-| Emil: springs, an animation library, drag gestures, floating toasts | CSS transitions, CSS keyframes, Svelte's own transitions and `flip`, and a few short Web Animations through `play` in `motion.ts` | Nothing in oriole is dragged, and a floating toast would hide under the native service page |
-| Emil: staggered entrances and delight in rare moments | No staggers, apart from the lock screen's first appearance after a launch, the find bar, the notification history and the update popup. The welcome grid appears at once | The start screen is seen often, and calm beats lively |
+| Emil: springs, an animation library, drag gestures, floating toasts | CSS transitions, CSS keyframes, Svelte's own transitions and `flip`, and a few short Web Animations through `play` in `motion.ts` | The Do not disturb dial is the only thing that is dragged, and a floating toast would hide under the native service page |
+| Emil: staggered entrances and delight in rare moments | No staggers, apart from the lock screen's first appearance after a launch, the find bar, the notification history, the update popup and the Do not disturb dial. The welcome grid appears at once | The start screen is seen often, and calm beats lively |
 | Apple: spend boldness on one signature element | Loading is shown two ways only: a service's icon **fills with its colour**, and the **ring**, the icon's chat bubble, marks files being saved and update checks | The icon itself says what is loading. Everything else stays quiet |
 
 ## Motion
@@ -57,6 +57,7 @@ Both skills were written for other products. Where they clash with oriole or wit
 - List the properties you transition. Never `transition: all`.
 - Nothing grows from `scale(0)`. Menus start at 95 %.
 - Never use `ease-in`. It starts slowly, at the moment people are watching.
+- The Do not disturb dial is the one control that is turned, so its knob follows the pointer at once, with no easing.
 - Press feedback: tiles scale to 0.97, theme cards to 0.98, buttons to 0.97. Caption buttons only change colour, as Windows' do.
 - Hover styles apply only under `@media (hover: hover) and (pointer: fine)`, so a tapped tile doesn't stay lit on a touch screen. Tailwind's `hover:` variant already does this.
 - Under reduced motion nothing scales, slides or spins. Opacity changes stay, including the crossfade.
@@ -105,15 +106,78 @@ Both skills were written for other products. Where they clash with oriole or wit
 
 Under reduced motion there are only fades and colour changes: no shake, slide, ring or lift, and the glow is still. In a Windows contrast theme the glow is gone, and dots and keys use system colours.
 
+## Accounts
+
+Discord, WhatsApp, Classroom, Slack, Gmail and Outlook can have up to four accounts. Each is a tile of its own with a profile of its own. Someone with one account of everything sees nothing new.
+
+**The chip**
+
+- `src/lib/components/shell/AccountChip.svelte` is a number in a 14 px circle on the lower right of the service's icon, cut out of the logo in the colour behind it. It is muted, and `--primary` on the open tile: it tells accounts apart, and an unread badge must stay louder.
+- It shows only while the service has more than one account, then on all of them. It counts positions, so there are no gaps after one is removed.
+- It is on the rail, in the notification history and in Settings. Elsewhere the account's name says it: "Gmail 2", or the name people gave it.
+- An account has no colour or logo of its own.
+
+**The right-click menu**
+
+- Right-clicking one of those tiles opens a native Windows menu: add another account, and once there is more than one, rename, Outlook's account type and, on the extra ones, remove. It is native because an HTML menu would lie behind the service page. It opens toward the content, like the tooltip. Other services have no menu, and a right click on them does nothing.
+- It only starts things. Naming and removing happen in Settings, where there is room to type and to say what will be deleted.
+
+**Settings → Accounts**
+
+- One group per service with a row per account: the icon and chip, the name field, Outlook's account type, and Remove on the extra ones. Add account sits under the rows, and says so when four is the most.
+- Removing asks in place, says that the account is signed out and its data deleted, and puts the keyboard on Cancel.
+- Coming from the menu, Settings scrolls to the row and puts the keyboard in its name or on its question.
+
 ## Do not disturb
 
-`src/lib/components/shell/DndIcon.svelte` draws the rail button. Its menu is a native Windows menu, because an HTML one would be hidden behind the service page.
+`src/lib/components/shell/DndIcon.svelte` draws the rail button. A click opens the dial. A right click opens the quick menu, which is a native Windows menu for the same reason as the accounts'.
 
 - Off is a bell in the muted colour. On is a moon in `--primary` on a 10 % tint, with three small stars at 40 %.
 - **Turning on:** the bell swings once and fades (360 ms) as the moon rises 4 px and turns upright (420 ms). The stars appear 60 ms apart, and one ring leaves the tile (500 ms). **Turning off:** the moon sets (240 ms) and the bell settles back.
 - A timed one has a 2 px arc around it that drains clockwise, updated once a second through SVG attributes. With no end there is no arc. In the last minute the arc and the moon breathe between 100 % and 60 %.
 - None of it plays when the rail first appears, only when it changes.
 - Under reduced motion the two icons crossfade and nothing breathes. The arc still drains, because it is information. In a contrast theme the moon and the arc use `Highlight`.
+
+### The dial
+
+`src/lib/components/dnd/` draws it: `DndDial.svelte` is the dial, `DndControls.svelte` adds its buttons, and `DndCard.svelte` is the card. The scale is in `src/lib/dndDial.ts`.
+
+**The scale**
+
+- One turn is everything from 5 minutes to 12 hours, and it isn't even. The first hour takes 40 % of the ring in steps of 5 minutes, up to 4 hours the next 35 % in steps of 15, and up to 12 hours the last 25 % in steps of 30. Short times are the common ones, and they get the room.
+- The knob never passes 12 o'clock. At either end it gives 4 px and springs back when it is let go.
+- Off, it starts at the last length someone chose. On, it shows the time left and drains. Turning it then takes over, and Update sets the new length. Without an end the ring is full and the centre says On. A time beyond 12 hours, as until tomorrow morning can be, fills the ring too, and the centre says the real time.
+
+**Covering the page**
+
+- Like the update popup, it can't float over a service page. Rust hides the page, the card comes, and the page returns only once the card has gone.
+- It opens **on top of** Settings, Downloads and the notification history, which stay as they were under it. It doesn't open over the update popup, and the update popup waits until it has gone.
+- The card takes the corner of the content area nearest to the bell, 16 px from the edges, on every side of the rail. The scrim is `--background` at 55 %, over the content area only. A click beside the card closes it, because nothing is lost.
+- The card is 320 px of `--card` with a `--border` edge and no shadow, as the update popup is. Only the knob has a small one, because it is the part to take hold of. In a low window the dial and its buttons lie side by side, so it fits 520 × 440.
+- Settings shows the same dial at 176 px, with no card.
+- Locking takes it away at once.
+
+**Motion**
+
+| Moment | What moves |
+| --- | --- |
+| Opening | The scrim fades in over 200 ms as the card rises 8 px from 97 % over 260 ms. The track draws itself in 420 ms, then the arc sweeps to its length in 520 ms with the knob on it. The ticks follow round the clock, 12 ms apart |
+| Dragging | The knob grows to 115 % and jumps from step to step, with no delay. A labelled tick brightens for 220 ms as it is passed |
+| A press on the ring | The knob comes to the pointer in 180 ms |
+| A quick length | Knob, arc and number sweep there together in 360 ms, `--ease-in-out` |
+| A choice | The arc brightens, and the card steps back to 98 % in 200 ms. The rail's moon rises as it goes |
+| Closing without one | The card sinks 4 px and fades in 180 ms |
+
+Under reduced motion the card and scrim crossfade in 120 ms, and the dial is simply there. In a contrast theme the track is `GrayText`, the arc and the knob's ring are `Highlight` and the labels are `CanvasText`.
+
+### The countdown
+
+`DndCountdown.svelte` is a 26 px pill in the title bar while Do not disturb is on: the moon in a 1.5 px ring, and the time left. Without an end it says On and has no ring. It opens the dial.
+
+- From left to right the title bar's end is the countdown, update, history, the 1 px line, then the window buttons.
+- It opens from the window buttons' side in 240 ms and closes in 200 ms. After that it holds still. The digits change every second **without any animation**, because it is always in view. In the last minute they turn `--foreground`.
+- It ticks with the wall clock, together with the rail's arc and the dial, and counts from the end time instead of counting down a number. While the window is minimised or in the tray it stops, and it is right again as soon as it is seen.
+- Like the caption, it dims while oriole is in the background. It isn't there while oriole is locked.
 
 ## The find bar
 
@@ -209,8 +273,8 @@ Under reduced motion everything only fades. In a contrast theme the card is `Can
 
 **The title bar's button**
 
-- The order from left to right is update, history, the 1 px line, then the window buttons. It is there only while an update is waiting, isn't skipped, and oriole is unlocked.
-- It opens from 0 to 46 px wide once, its icon rises 4 px and its dot pops. After that it holds still: no pulse, no loop, nothing that asks again. Only the title bar is HTML all the way across, so this is the one width that may animate.
+- The order from left to right is the Do not disturb countdown, update, history, the 1 px line, then the window buttons. It is there only while an update is waiting, isn't skipped, and oriole is unlocked.
+- It opens from 0 to 46 px wide once, its icon rises 4 px and its dot pops. After that it holds still: no pulse, no loop, nothing that asks again. Only the title bar is HTML all the way across, so this and the countdown are the only widths that may animate.
 
 ## The support link
 

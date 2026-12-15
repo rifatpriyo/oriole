@@ -13,7 +13,7 @@ use tauri::{
     App, AppHandle, Manager, State, Window, WindowEvent,
 };
 
-use crate::{dnd, lock, notifications, services::Service, settings, taskbar, updates, webviews};
+use crate::{dnd, lock, notifications, services::{in_order, ServiceAccount}, settings, taskbar, updates, webviews};
 
 const TRAY_ID: &str = "oriole";
 const SETTINGS_FILE: &str = "window-settings.json";
@@ -23,7 +23,7 @@ const SETTINGS_FILE: &str = "window-settings.json";
 #[serde(default, rename_all = "camelCase")]
 struct WindowSettings {
     close_to_tray: bool,
-    preload_chats: HashSet<Service>,
+    preload_chats: HashSet<ServiceAccount>,
     taskbar_dot: bool,
 }
 
@@ -38,11 +38,10 @@ impl Default for WindowSettings {
 }
 
 impl WindowSettings {
-    fn startup_chats(&self) -> Vec<Service> {
-        Service::ALL
+    fn startup_chats(&self) -> Vec<ServiceAccount> {
+        in_order(self.preload_chats.iter().copied())
             .into_iter()
-            .filter(|service| service.supports_preferences())
-            .filter(|service| self.preload_chats.contains(service))
+            .filter(|account| account.service.supports_preferences())
             .collect()
     }
 }
@@ -58,7 +57,7 @@ pub struct Desktop {
 pub struct TraySettings {
     close_to_tray: bool,
     tray_available: bool,
-    preload_chats: Vec<Service>,
+    preload_chats: Vec<ServiceAccount>,
     taskbar_dot: bool,
 }
 
@@ -283,10 +282,10 @@ pub fn set_close_to_tray(
 pub fn set_preload_chat(
     app: AppHandle,
     state: State<'_, Desktop>,
-    service_id: Service,
+    service_id: ServiceAccount,
     enabled: bool,
 ) -> Result<(), String> {
-    if !service_id.supports_preferences() {
+    if !service_id.service.supports_preferences() {
         return Err("Choose a service that supports preloading.".into());
     }
     crate::addons::require(&app, service_id)?;
@@ -301,6 +300,22 @@ pub fn set_preload_chat(
     settings::write(&path, &updated).map_err(|_| "Could not save the startup chat setting.")?;
     *preferences = updated;
     Ok(())
+}
+
+/// The account was removed for good.
+pub fn forget(app: &AppHandle, service: ServiceAccount) {
+    let state = app.state::<Desktop>();
+    let mut preferences = state.preferences.lock().expect("window settings");
+    let mut updated = preferences.clone();
+    if !updated.preload_chats.remove(&service) {
+        return;
+    }
+    let saved = settings::path(app, SETTINGS_FILE)
+        .and_then(|path| settings::write(&path, &updated).map_err(|error| error.to_string()));
+    if let Err(error) = saved {
+        eprintln!("Could not save the startup chat setting. {error}");
+    }
+    *preferences = updated;
 }
 
 pub fn preload_startup_chats(app: &AppHandle) {
@@ -407,6 +422,7 @@ pub fn exit(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::services::Service;
 
     #[test]
     fn the_tray_tooltip_counts_unread_services_and_mentions_do_not_disturb() {
@@ -457,7 +473,7 @@ mod tests {
         let selected: WindowSettings =
             serde_json::from_str(r#"{"closeToTray":true,"preloadChats":["slack","classroom"]}"#)
                 .unwrap();
-        assert_eq!(selected.startup_chats(), [Service::Slack]);
+        assert_eq!(selected.startup_chats(), [Service::Slack.first()]);
         assert!(selected.close_to_tray);
     }
 
@@ -482,9 +498,13 @@ mod tests {
     #[test]
     fn a_new_service_can_preload_independently() {
         for (json, service) in [
-            (r#"{"preloadChats":["messenger"]}"#, Service::Messenger),
-            (r#"{"preloadChats":["gmail"]}"#, Service::Gmail),
-            (r#"{"preloadChats":["outlook"]}"#, Service::Outlook),
+            (r#"{"preloadChats":["messenger"]}"#, Service::Messenger.first()),
+            (r#"{"preloadChats":["gmail"]}"#, Service::Gmail.first()),
+            (r#"{"preloadChats":["outlook"]}"#, Service::Outlook.first()),
+            (
+                r#"{"preloadChats":["gmail-2"]}"#,
+                ServiceAccount::new(Service::Gmail, 2).unwrap(),
+            ),
         ] {
             let settings: WindowSettings = serde_json::from_str(json).unwrap();
             assert_eq!(settings.startup_chats(), [service]);

@@ -13,7 +13,7 @@ use tauri::{webview::DownloadEvent, AppHandle, Emitter, EventTarget, Manager, St
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
-use crate::services::Service;
+use crate::services::ServiceAccount;
 use crate::trace::link_trace;
 
 const EVENT: &str = "downloads-changed";
@@ -68,7 +68,7 @@ pub enum DownloadState {
 #[serde(rename_all = "camelCase")]
 pub struct Download {
     id: String,
-    service_id: Service,
+    service_id: ServiceAccount,
     file_name: String,
     path: PathBuf,
     url: String,
@@ -130,7 +130,7 @@ pub fn popup_busy(app: &AppHandle, label: &str) -> bool {
 }
 
 /// Whether a file from this service is still being saved.
-pub fn saving(app: &AppHandle, service: Service) -> bool {
+pub fn saving(app: &AppHandle, service: ServiceAccount) -> bool {
     app.state::<Downloads>()
         .lock()
         .entries
@@ -207,7 +207,7 @@ impl History {
 
     /// Finds the entry a completion belongs to. A failed download has no path,
     /// so fall back to the oldest active download of the same URL.
-    fn finishing(&self, service: Service, url: &str, path: Option<&Path>) -> Option<usize> {
+    fn finishing(&self, service: ServiceAccount, url: &str, path: Option<&Path>) -> Option<usize> {
         let saving = |entry: &&Download| entry.state == DownloadState::Saving;
         path.and_then(|path| {
             self.entries
@@ -260,7 +260,7 @@ pub fn setup(app: &AppHandle) {
 /// The download hook shared by service webviews and their popup windows.
 pub fn handler(
     app: AppHandle,
-    service: Service,
+    service: ServiceAccount,
 ) -> impl Fn(Webview, DownloadEvent<'_>) -> bool + Send + Sync + 'static {
     move |webview, event| match event {
         DownloadEvent::Requested { url, destination } => {
@@ -294,10 +294,7 @@ pub fn handler(
                     true
                 }
                 Err(error) => {
-                    eprintln!(
-                        "Could not start a {} download. {error}",
-                        service.spec().name
-                    );
+                    eprintln!("Could not start a {service} download. {error}");
                     if blank
                         && app.state::<Downloads>().popup_stopped(webview.label()) == Some(true)
                     {
@@ -394,7 +391,7 @@ fn settle(app: &AppHandle, path: &Path, success: bool) {
 
 fn requested(
     app: &AppHandle,
-    service: Service,
+    service: ServiceAccount,
     url: &Url,
     destination: &mut PathBuf,
 ) -> Result<(), String> {
@@ -434,7 +431,7 @@ fn requested(
     Ok(())
 }
 
-fn finished(app: &AppHandle, service: Service, url: &Url, path: Option<PathBuf>, success: bool) {
+fn finished(app: &AppHandle, service: ServiceAccount, url: &Url, path: Option<PathBuf>, success: bool) {
     let downloads = app.state::<Downloads>();
     let snapshot = {
         let mut history = downloads.lock();
@@ -737,6 +734,7 @@ fn opens_in_folder(path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::services::Service;
 
     #[test]
     fn sanitizes_reserved_characters_devices_and_trailing_dots() {
@@ -826,7 +824,7 @@ mod tests {
     fn completion_matches_by_path_then_by_url() {
         let entry = |id: &str, path: &str, url: &str| Download {
             id: id.into(),
-            service_id: Service::Gmail,
+            service_id: Service::Gmail.first(),
             file_name: display_name(Path::new(path)),
             path: path.into(),
             url: url.into(),
@@ -843,15 +841,15 @@ mod tests {
             file: None,
         };
         let second = history.finishing(
-            Service::Gmail,
+            Service::Gmail.first(),
             "https://x/1",
             Some(Path::new("C:/D/file (1).pdf")),
         );
         assert_eq!(second, Some(1));
         assert_eq!(
-            history.finishing(Service::Gmail, "https://x/1", None),
+            history.finishing(Service::Gmail.first(), "https://x/1", None),
             Some(0)
         );
-        assert_eq!(history.finishing(Service::Slack, "https://x/2", None), None);
+        assert_eq!(history.finishing(Service::Slack.first(), "https://x/2", None), None);
     }
 }

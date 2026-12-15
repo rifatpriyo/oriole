@@ -1,9 +1,12 @@
 // The service catalog: ids, names, URLs and data paths.
 // Copyright (c) 2026 Muntahi Safwan. See LICENSE-CLOISTER.
 
-use std::path::{Path, PathBuf};
+use std::{
+    fmt,
+    path::{Path, PathBuf},
+};
 
-use serde::{Deserialize, Serialize};
+use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
 use url::Url;
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
@@ -50,7 +53,7 @@ impl OutlookAccount {
 }
 
 pub struct ServiceSpec {
-    id: &'static str,
+    pub id: &'static str,
     pub name: &'static str,
     pub label: &'static str,
     pub url: &'static str,
@@ -135,6 +138,27 @@ impl Service {
         }
     }
 
+    /// Whether people can sign in to more than one account of it.
+    pub fn supports_accounts(self) -> bool {
+        matches!(
+            self,
+            Self::Discord
+                | Self::WhatsApp
+                | Self::Classroom
+                | Self::Slack
+                | Self::Gmail
+                | Self::Outlook
+        )
+    }
+
+    /// The account every service has from the start.
+    pub const fn first(self) -> ServiceAccount {
+        ServiceAccount {
+            service: self,
+            slot: 1,
+        }
+    }
+
     pub fn supports_preferences(self) -> bool {
         self != Self::Classroom
     }
@@ -197,14 +221,111 @@ impl Service {
     }
 }
 
-impl ServiceSpec {
-    /// The name of the service's folder under `profiles`.
-    pub fn profile_folder(&self) -> String {
-        crate::profile::folder_name(self.id)
+/// The original account plus three more. Each one is a whole browser profile
+/// with its own processes.
+pub const MAX_ACCOUNTS: u8 = 4;
+
+/// One signed-in account of a service. What a service is, such as its address
+/// and its links, belongs to `service`. What one account has, such as its page,
+/// its sign-in and its unread count, is kept by `ServiceAccount`.
+///
+/// Slot 1 is written as the plain service id ("gmail") and the others with
+/// their slot ("gmail-2"), so files from before there were accounts still read.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub struct ServiceAccount {
+    pub service: Service,
+    /// 1 is the original. The number never changes: it names the profile folder.
+    pub slot: u8,
+}
+
+impl ServiceAccount {
+    /// None if the service can't have this account.
+    pub fn new(service: Service, slot: u8) -> Option<Self> {
+        (slot == 1 || (service.supports_accounts() && (2..=MAX_ACCOUNTS).contains(&slot)))
+            .then_some(Self { service, slot })
     }
 
-    pub fn profile_path(&self) -> PathBuf {
+    pub fn is_first(self) -> bool {
+        self.slot == 1
+    }
+
+    pub fn spec(self) -> ServiceSpec {
+        self.service.spec()
+    }
+
+    /// The name of its webview. Popups add to it (see webviews.rs).
+    pub fn label(self) -> String {
+        let label = self.spec().label;
+        if self.is_first() {
+            label.to_owned()
+        } else {
+            format!("{label}-{}", self.slot)
+        }
+    }
+
+    /// The name of its folder under `profiles`.
+    pub fn profile_folder(self) -> String {
+        crate::profile::folder_name(&self.to_string())
+    }
+
+    pub fn profile_path(self) -> PathBuf {
         Path::new("profiles").join(self.profile_folder())
+    }
+
+}
+
+/// Puts accounts in a steady order, for lists kept in a set. The sidebar has
+/// its own order, which also knows when each account was added (see addons.rs).
+pub fn in_order(accounts: impl IntoIterator<Item = ServiceAccount>) -> Vec<ServiceAccount> {
+    let mut accounts: Vec<_> = accounts.into_iter().collect();
+    accounts.sort_by_key(|account| {
+        let service = Service::ALL.iter().position(|id| *id == account.service);
+        (service, account.slot)
+    });
+    accounts
+}
+
+impl From<Service> for ServiceAccount {
+    fn from(service: Service) -> Self {
+        service.first()
+    }
+}
+
+impl fmt::Display for ServiceAccount {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.spec().id)?;
+        if self.is_first() {
+            Ok(())
+        } else {
+            write!(f, "-{}", self.slot)
+        }
+    }
+}
+
+impl std::str::FromStr for ServiceAccount {
+    type Err = String;
+
+    fn from_str(id: &str) -> Result<Self, Self::Err> {
+        // The numbered ids are tried in full, so "gmail-02" isn't one of them.
+        Service::ALL
+            .into_iter()
+            .flat_map(|service| (1..=MAX_ACCOUNTS).filter_map(move |slot| Self::new(service, slot)))
+            .find(|account| account.to_string() == id)
+            .ok_or_else(|| format!("{id} is not a service."))
+    }
+}
+
+impl Serialize for ServiceAccount {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for ServiceAccount {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        String::deserialize(deserializer)?
+            .parse()
+            .map_err(de::Error::custom)
     }
 }
 
@@ -216,7 +337,7 @@ mod tests {
     fn newer_services_have_stable_ids_and_separate_profiles() {
         let mut profiles = std::collections::HashSet::new();
         for service in Service::ALL {
-            assert!(profiles.insert(service.spec().profile_path()));
+            assert!(profiles.insert(service.first().profile_path()));
         }
         for (key, service, name, label, url) in [
             (
@@ -262,7 +383,10 @@ mod tests {
             let spec = service.spec();
             assert_eq!((spec.name, spec.label, spec.url), (name, label, url));
             #[cfg(windows)]
-            assert_eq!(spec.profile_path(), Path::new("profiles").join(label));
+            assert_eq!(
+                service.first().profile_path(),
+                Path::new("profiles").join(label)
+            );
         }
     }
 
@@ -295,12 +419,12 @@ mod tests {
         assert_eq!(spec.url, "https://classroom.google.com/");
         assert_eq!(spec.label, "svc-classroom");
         assert_eq!(
-            spec.profile_path(),
+            id.first().profile_path(),
             Path::new("profiles").join(crate::profile::folder_name("classroom"))
         );
         assert!(!id.supports_preferences());
         for chat in [Service::Telegram, Service::Discord, Service::WhatsApp] {
-            assert_ne!(spec.profile_path(), chat.spec().profile_path());
+            assert_ne!(id.first().profile_path(), chat.first().profile_path());
         }
     }
 
@@ -310,7 +434,10 @@ mod tests {
         assert_eq!(telegram.label, "svc-telegram");
         assert_eq!(telegram.url, "https://web.telegram.org/a/");
         #[cfg(windows)]
-        assert_eq!(telegram.profile_path(), Path::new("profiles/svc-telegram"));
+        assert_eq!(
+            Service::Telegram.first().profile_path(),
+            Path::new("profiles/svc-telegram")
+        );
     }
 
     #[test]
@@ -319,10 +446,13 @@ mod tests {
         assert_eq!(discord.label, "svc-discord");
         assert_eq!(discord.url, "https://discord.com/app");
         #[cfg(windows)]
-        assert_eq!(discord.profile_path(), Path::new("profiles/svc-discord"));
+        assert_eq!(
+            Service::Discord.first().profile_path(),
+            Path::new("profiles/svc-discord")
+        );
         assert_ne!(
-            discord.profile_path(),
-            Service::Telegram.spec().profile_path()
+            Service::Discord.first().profile_path(),
+            Service::Telegram.first().profile_path()
         );
     }
 
@@ -331,15 +461,85 @@ mod tests {
         let whatsapp = Service::WhatsApp.spec();
         assert_eq!(whatsapp.url, "https://web.whatsapp.com/");
         assert_eq!(whatsapp.label, "svc-whatsapp");
-        let profile = whatsapp.profile_path();
+        let profile = Service::WhatsApp.first().profile_path();
         #[cfg(windows)]
         assert_eq!(profile, Path::new("profiles/svc-whatsapp"));
         #[cfg(not(windows))]
         assert_eq!(profile, Path::new("profiles/whatsapp"));
         for service in [Service::Telegram, Service::Discord] {
-            let existing = service.spec();
-            assert_ne!(whatsapp.label, existing.label);
-            assert_ne!(profile, existing.profile_path());
+            assert_ne!(whatsapp.label, service.spec().label);
+            assert_ne!(profile, service.first().profile_path());
         }
+    }
+
+    #[test]
+    fn account_ids_round_trip_and_others_are_refused() {
+        let parse = |id: &str| serde_json::from_value::<ServiceAccount>(id.into());
+        for (id, service, slot) in [
+            ("gmail", Service::Gmail, 1),
+            ("gmail-2", Service::Gmail, 2),
+            ("whatsapp-3", Service::WhatsApp, 3),
+            ("outlook-4", Service::Outlook, 4),
+            ("slack-2", Service::Slack, 2),
+            ("classroom-2", Service::Classroom, 2),
+            ("teams", Service::Teams, 1),
+        ] {
+            let account = parse(id).unwrap();
+            assert_eq!(account, ServiceAccount { service, slot });
+            assert_eq!(serde_json::to_value(account).unwrap(), id);
+        }
+        for id in [
+            "gmail-1", "gmail-0", "gmail-5", "teams-2", "gmail-02", "gmail-x", "gmail-", "Gmail",
+            "gmail-2 ", "",
+        ] {
+            assert!(parse(id).is_err(), "{id:?}");
+        }
+        assert_eq!(ServiceAccount::new(Service::Teams, 2), None);
+        assert_eq!(ServiceAccount::new(Service::Gmail, MAX_ACCOUNTS + 1), None);
+    }
+
+    #[test]
+    fn the_first_account_keeps_the_label_and_folder_it_always_had() {
+        use std::collections::HashSet;
+        let (mut labels, mut folders) = (HashSet::new(), HashSet::new());
+        for service in Service::ALL {
+            let first = service.first();
+            assert_eq!(first.label(), format!("svc-{}", service.spec().id));
+            assert_eq!(first.label(), service.spec().label);
+            assert_eq!(
+                first.profile_folder(),
+                crate::profile::folder_name(service.spec().id)
+            );
+            for slot in 1..=MAX_ACCOUNTS {
+                if let Some(account) = ServiceAccount::new(service, slot) {
+                    assert!(labels.insert(account.label()));
+                    assert!(folders.insert(account.profile_path()));
+                }
+            }
+        }
+        // Nine services, and three more accounts for each of the six that can.
+        assert_eq!((labels.len(), folders.len()), (27, 27));
+        let second = ServiceAccount::new(Service::Gmail, 2).unwrap();
+        assert_eq!(second.label(), "svc-gmail-2");
+        #[cfg(windows)]
+        assert_eq!(second.profile_path(), Path::new("profiles/svc-gmail-2"));
+    }
+
+    #[test]
+    fn accounts_are_keys_in_settings_files_old_and_new() {
+        use std::collections::HashMap;
+        // As 0.5.5 wrote it.
+        let old: HashMap<ServiceAccount, bool> =
+            serde_json::from_str(r#"{"telegram":true,"gmail":false}"#).unwrap();
+        assert_eq!(
+            old,
+            HashMap::from([
+                (Service::Telegram.first(), true),
+                (Service::Gmail.first(), false)
+            ])
+        );
+        let second = ServiceAccount::new(Service::Gmail, 2).unwrap();
+        let saved = serde_json::to_string(&HashMap::from([(second, true)])).unwrap();
+        assert_eq!(saved, r#"{"gmail-2":true}"#);
     }
 }

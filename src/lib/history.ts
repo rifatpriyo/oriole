@@ -1,6 +1,6 @@
 // What the notification history says about its entries, apart from its state (history.svelte.ts).
 import { dayOf, type DayGroup } from './components/downloads/downloadInfo';
-import type { ServiceId } from './shell';
+import { baseService, type ServiceId } from './shell';
 
 export type HistoryEntry = {
   id: number;
@@ -48,7 +48,8 @@ export function buttonLabel(unseen: number): string {
 
 /** What an entry without a preview says. */
 export function genericBody(service: ServiceId): string {
-  return service === 'gmail' || service === 'outlook' ? 'New email' : 'New message';
+  const base = baseService(service);
+  return base === 'gmail' || base === 'outlook' ? 'New email' : 'New message';
 }
 
 /** The tooltip of the small mark after the time, for the reasons worth telling. */

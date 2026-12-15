@@ -21,6 +21,7 @@ use tauri::{AppHandle, Emitter, EventTarget, Manager, State};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
 
 use crate::{
+    activation::Popup,
     clock::{self, Timer},
     desktop, dnd, focus, lock, notifications, settings,
     trace::link_trace,
@@ -658,7 +659,7 @@ pub fn open_update_popup(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub async fn update_popup_shown(app: AppHandle) -> Result<(), String> {
     require_found(&app)?;
-    webviews::set_update_open(&app, true).await?;
+    webviews::set_popup_open(&app, Popup::Update, true).await?;
     publish(&app);
     Ok(())
 }
@@ -681,7 +682,7 @@ pub async fn update_popup_closed(app: AppHandle, choice: PopupChoice) -> Result<
         PopupChoice::Skip => saved.skip(),
         PopupChoice::Later | PopupChoice::Dismiss => saved.put_off(now),
     });
-    webviews::set_update_open(&app, false).await?;
+    webviews::set_popup_open(&app, Popup::Update, false).await?;
     publish(&app);
     Ok(())
 }

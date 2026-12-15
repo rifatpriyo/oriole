@@ -4,6 +4,7 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 | Version | Date | Highlights |
 | --- | --- | --- |
+| [v0.6.0](#v060) | 2026-12-15 | More than one account per service, and a Do not disturb dial |
 | [v0.5.5](#v055) | 2026-12-14 | Outlook is in the sidebar from the start |
 | [v0.5.4](#v054) | 2026-12-14 | Weekly update checks with a what's-new popup, and a way to report a problem |
 | [v0.5.3](#v053) | 2026-12-14 | Find in page with Ctrl+F, and a history of your last 50 notifications |
@@ -19,6 +20,26 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 | [v0.2.1](#v021) | 2026-12-06 | External links open in the default browser |
 | [v0.2.0](#v020) | 2026-12-06 | New shell and Settings panel · Messenger and Gmail |
 | [v0.1.0](#v010) | 2026-12-06 | The first eight-service build |
+
+---
+
+## v0.6.0
+
+**2026-12-15** · More than one account per service, and a Do not disturb dial.
+
+### Added
+
+- Sign in to more than one Discord, WhatsApp, Classroom, Slack, Gmail or Outlook account, up to four of each. Right-click a service in the sidebar, or go to Settings → Accounts
+- Every account has its own tile, badge, alerts and sign-in. A small number on the icon tells them apart
+- Give each account a name, and choose personal or work for each Outlook account
+- Drag a dial to choose how long Do not disturb lasts. It is behind the bell in the sidebar, and in Settings
+- The time left in Do not disturb shows at the top right. Select it to open the dial
+
+### Improved
+
+- Do not disturb can be set to any time from 5 minutes to 12 hours, and changed while it's on
+- Right-click the Do not disturb button for the quick menu
+- Outlook's choice between personal and work or school moved to Settings → Accounts
 
 ---
 

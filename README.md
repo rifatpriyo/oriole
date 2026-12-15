@@ -7,7 +7,7 @@
 <p><strong>Your messaging, mail and classroom services in one calm Windows app.</strong></p>
 
 <p>
-  <a href="CHANGELOG.md#v055"><img alt="Version 0.5.5" src="https://img.shields.io/badge/version-0.5.5-e4dcd0?style=flat-square&labelColor=2b2622"></a>
+  <a href="CHANGELOG.md#v060"><img alt="Version 0.6.0" src="https://img.shields.io/badge/version-0.6.0-e4dcd0?style=flat-square&labelColor=2b2622"></a>
   <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078d4?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square">
   <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-ff3e00?style=flat-square">
@@ -30,7 +30,7 @@
 <p>
   <a href="https://rifatpriyo.github.io/oriole/"><strong>Website</strong></a> ·
   <a href="#-install"><strong>Install</strong></a> ·
-  <a href="#-whats-new-in-v055">What's new</a> ·
+  <a href="#-whats-new-in-v060">What's new</a> ·
   <a href="#-themes">Themes</a> ·
   <a href="#-using-oriole">Using oriole</a> ·
   <a href="#-build-on-windows">Build</a> ·
@@ -57,7 +57,7 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
     </td>
     <td width="33%" valign="top">
       <h3>🔐 Separate sign-ins</h3>
-      Every service has its own persistent profile, so a school Google account and a personal one never mix.
+      More than one account for Discord, WhatsApp, Classroom, Slack, Gmail and Outlook, each with its own sign-in. A school account and a personal one never mix.
     </td>
     <td width="33%" valign="top">
       <h3>📥 Downloads in place</h3>
@@ -85,7 +85,7 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
     </td>
     <td width="33%" valign="top">
       <h3>🌙 Do not disturb</h3>
-      Hold back alerts and service sounds for a while, or until you turn it off. One alert at the end says what you missed.
+      Do not disturb with a dial, and the time left in the title bar. One alert at the end says what you missed.
     </td>
     <td width="33%" valign="top">
       <h3>💤 Sleep to save memory</h3>
@@ -110,23 +110,26 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
 
 ## 📦 Install
 
-1. Download **oriole_0.5.5_x64-setup.exe** from the [latest release](https://github.com/rifatpriyo/oriole/releases/latest). You don't need the `.sig` and `latest.json` files.
+1. Download **oriole_0.6.0_x64-setup.exe** from the [latest release](https://github.com/rifatpriyo/oriole/releases/latest). You don't need the `.sig` and `latest.json` files.
 2. Run it. The installer has no code-signing certificate, so Windows may warn you. If it does, choose **More info**, then **Run anyway**. Each release lists the installer's SHA-256 if you want to compare it first.
 3. Open oriole and create a 4-digit PIN.
 
 **Already have oriole?** Versions 0.5.0 to 0.5.3 don't check for updates on their own. Open **Settings → About → Check for updates** once, and from 0.5.4 on oriole does it for you. For anything older, download the installer above. It keeps your sign-ins and settings.
 
-## ✨ What's new in v0.5.5
+## ✨ What's new in v0.6.0
 
-**Outlook is there from the start.**
+**More than one account, and a dial for Do not disturb.**
 
 | | |
 | --- | --- |
-| 📬 **Nothing to add** | Outlook is in the sidebar, next to Gmail, and on the start screen. Open it and sign in. |
-| 🏫 **Personal, or work and school** | Outlook opens for a personal account. Choose **Work or school** under **Settings → Services → Outlook account** if yours is one. |
-| ➖ **Don't use it?** | Remove it under **Settings → Services** and it stays away. If you removed it in an earlier version, it comes back once. |
+| 👥 **More than one account** | Right-click Discord, WhatsApp, Classroom, Slack, Gmail or Outlook in the sidebar and choose **Add another account**. Each one has its own tile, badge, alerts and sign-in, up to four per service. |
+| 🏷️ **Names that make sense** | Name an account under **Settings → Accounts**, such as Work or School. Its alerts and history use that name. |
+| 🌙 **Do not disturb with a dial** | Click the bell and drag to any time from 5 minutes to 12 hours. You can change it while it's on. |
+| ⏳ **The time left, always in view** | While Do not disturb is on, the top right corner counts down. |
 
-See the [changelog](CHANGELOG.md#v055) for the details.
+Only have one account of each? Nothing changes, and you stay signed in everywhere.
+
+See the [changelog](CHANGELOG.md#v060) for the details.
 
 ## 🎨 Themes
 
@@ -184,15 +187,16 @@ Pick a theme under **Settings → Appearance**. It applies instantly, recolours 
 | **See what you missed** | The clock button at the top right lists the last 50 notifications, including those that came while alerts were off or Do not disturb was on. Select one to open its service. They are never saved to disk, and quitting oriole clears them. Closing the window to the tray doesn't. |
 | **Lock it with a PIN** | You create a 4-digit PIN the first time oriole opens, and enter it each time after that. Under **Settings → Privacy and security** you can change it, lock at once, or lock after 1, 5, 15 or 60 minutes away. Five wrong PINs start a short wait. |
 | **If you forget the PIN** | Choose **Forgot PIN?** on the lock screen. Resetting it signs you out of every service. Your settings and downloaded files stay. |
-| **Take a break** | The bell above Downloads turns on **Do not disturb** for 30 minutes, 1, 2 or 8 hours, until tomorrow morning, or until you turn it off. Badges still count. |
+| **Take a break** | The bell above Downloads opens the **Do not disturb** dial. Drag it to any time from 5 minutes to 12 hours, or choose until tomorrow morning or until you turn it off. Right-click the bell for a quick menu. Badges still count, and the time left shows at the top right. |
 | **Save memory** | **Settings → Sleep to save memory** lets chosen services sleep when unused. They give no new badges or alerts until you open them again, so leave it off for chats you need to hear from. |
-| **Use a work or school Outlook** | **Settings → Services → Outlook account → Work or school**. Microsoft keeps personal and work mail on separate pages. |
+| **Use more than one account** | Right-click Discord, WhatsApp, Classroom, Slack, Gmail or Outlook in the sidebar, or open **Settings → Accounts**. You can have four of each. Each one uses memory of its own while it is loaded. Removing an account signs it out and deletes its data from this PC. |
+| **Use a work or school Outlook** | Choose **Work or school** under **Settings → Accounts**. With more than one Outlook account, right-clicking its tile offers the same choice. Microsoft keeps personal and work mail on separate pages. |
 | **Add Messenger, or remove Outlook** | Add Messenger with **Settings → Services → Add a service**. Either one can be removed in the same place. Removing one keeps its sign-in unless you also choose to delete its data. |
 | **Make it yours** | Choose Match Windows, oriole, Paper, Lamplight, Graphite or Midnight in **Settings → Appearance**, and place the sidebar on the left, top, right or bottom. |
 
 ## 🛡️ Privacy and safety
 
-- **Your sessions stay on your PC.** Each service has its own WebView2 profile in your local app data folder. oriole has no server and sends nothing about you anywhere. The weekly update check requests only `latest.json` from github.com, and sends nothing about you beyond what any download sends. You can turn it off.
+- **Your sessions stay on your PC.** Each account has its own WebView2 profile in your local app data folder. oriole has no server and sends nothing about you anywhere. The weekly update check requests only `latest.json` from github.com, and sends nothing about you beyond what any download sends. You can turn it off.
 - **You see a report before it goes.** **Report a problem** fills in what you typed, your oriole, Windows and WebView2 versions, your theme and your sidebar position. It never adds your services, accounts, messages or file names, and nothing is sent until you submit the issue or send the email yourself.
 - **The PIN is a privacy lock, not encryption.** It keeps people who use your PC from reading messages in oriole. It does not protect the files in your Windows account. oriole stores only a salted hash of the PIN.
 - **Links leave only when you click them.** An external link you click opens in your default browser with the full URL. A page cannot open your browser on its own, and a popup it opens without a click is blocked unless it belongs to the service, such as a sign-in window.
@@ -221,7 +225,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 pnpm tauri build --no-sign
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.5.5_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
+The installer is written to `src-tauri/target/release/bundle/nsis/oriole_0.6.0_x64-setup.exe`. Install that build to use the Windows startup switch. `--no-sign` skips the update signature, which only a published release needs.
 
 ### Publishing a release
 
@@ -285,10 +289,12 @@ For an installed build, quit oriole and change `lastSuccessMs` in `%APPDATA%\app
 | `src-tauri/src/webviews.rs` | Creating, showing and placing service views, and their popups |
 | `src-tauri/src/links.rs`, `src-tauri/src/links/windows.rs` | Which links stay in a service, open a file window or go to the browser |
 | `src-tauri/src/downloads.rs` | Download naming, history, completion and the Downloads commands |
-| `src-tauri/src/services.rs` | The services, their order, URLs and profiles |
-| `src-tauri/src/addons.rs` | The services you can add and remove, Outlook and Messenger |
+| `src-tauri/src/services.rs` | The services and their accounts, their order, URLs and profiles |
+| `src-tauri/src/addons.rs` | The services you can add and remove, and the extra accounts with their names |
+| `src-tauri/src/account_menu.rs`, `src/lib/components/settings/Accounts.svelte` | Adding, naming and removing accounts, from the sidebar and in Settings |
 | `src-tauri/src/lock.rs`, `src-tauri/src/reset.rs` | The PIN lock, and signing out of everything when a PIN is forgotten |
 | `src-tauri/src/dnd.rs`, `src-tauri/src/clock.rs` | Do not disturb, and deadlines that survive sleep |
+| `src/lib/dndDial.ts`, `src/lib/components/dnd/` | The Do not disturb dial, its scale, and the title bar's countdown |
 | `src-tauri/src/find.rs`, `src/lib/find.svelte.ts` | Find in page, with WebView2's own find |
 | `src-tauri/src/history.rs`, `src/lib/components/history/` | The notification history, kept in memory only |
 | `src-tauri/src/sleep.rs`, `src-tauri/src/audio.rs` | Putting unused services to sleep, and noticing calls that must not be cut |
@@ -361,7 +367,7 @@ Google may block sign-in in embedded browsers, and some schools disable it. Gmai
 
 <br>
 
-Windows startup registration only works in the installed build. Build and install `oriole_0.5.5_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
+Windows startup registration only works in the installed build. Build and install `oriole_0.6.0_x64-setup.exe` as shown in [Build on Windows](#-build-on-windows).
 
 </details>
 

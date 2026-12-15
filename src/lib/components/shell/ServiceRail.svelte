@@ -11,12 +11,13 @@
   import { railPosition } from '$lib/rail.svelte';
   import type { Service, ServiceId } from '$lib/shell';
   import { tooltipDelay } from '$lib/tooltipDelay';
+  import AccountChip from './AccountChip.svelte';
   import DndIcon from './DndIcon.svelte';
   import ServiceIconFill from './ServiceIconFill.svelte';
 
   let {
     services, added = null, active, opening, filling, unread, settingsOpen, downloadsOpen, activeDownloads,
-    select, filled, toggleSettings, toggleDownloads,
+    select, filled, openDnd, toggleSettings, toggleDownloads,
   }: {
     services: Service[];
     /** A service that was just added, whose tile appears with a small animation. */
@@ -31,6 +32,8 @@
     activeDownloads: number;
     select: (service: Service) => void;
     filled: (service: ServiceId) => void;
+    /** Opens the Do not disturb dial. */
+    openDnd: () => void;
     toggleSettings: () => void;
     toggleDownloads: () => void;
   } = $props();
@@ -55,6 +58,7 @@
 
   let gear: HTMLButtonElement;
   let downloads: HTMLButtonElement;
+  let quiet: HTMLButtonElement;
   type TooltipAnchor = { button: HTMLButtonElement; text: string };
   let hovered: TooltipAnchor | undefined;
   let focused: TooltipAnchor | undefined;
@@ -72,6 +76,10 @@
 
   export function focusDownloads() {
     downloads.focus();
+  }
+
+  export function focusDnd() {
+    quiet.focus({ preventScroll: true });
   }
 
   // The tooltip and the menu always open toward the content, whichever side the rail is on.
@@ -147,13 +155,22 @@
     hide(true);
   }
 
-  // A native menu, for the same reason as the tooltip.
-  function openDndMenu(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+  type MenuEvent = MouseEvent & { currentTarget: HTMLButtonElement };
+
+  // Native menus, for the same reason as the tooltip. The context menu key and
+  // Shift+F10 arrive here as a right click too.
+  function openMenu(event: MenuEvent, command: string, args: Record<string, unknown> = {}) {
     event.preventDefault();
     dismissTooltip();
     const { left, top, right, bottom } = event.currentTarget.getBoundingClientRect();
     const anchor = { left, top, right, bottom, placement: PLACEMENT[railPosition.current] };
-    void invoke('show_dnd_menu', { anchor }).catch(console.error);
+    void invoke(command, { ...args, anchor }).catch(console.error);
+  }
+
+  function openServiceMenu(event: MenuEvent, service: Service) {
+    // Elsewhere a right click does nothing. The browser's own menu must not open.
+    if (service.supportsAccounts) openMenu(event, 'show_service_menu', { account: service.id });
+    else event.preventDefault();
   }
 
   /** An ordinary mouse wheel scrolls a horizontal rail sideways. */
@@ -195,6 +212,7 @@
         onfocus={(event) => focus(event, service.name)}
         onblur={() => { focused = undefined; updateTooltip(); }}
         onclick={() => { dismissTooltip(); select(service); }}
+        oncontextmenu={(event) => openServiceMenu(event, service)}
       >
         <ServiceIconFill
           service={service.id}
@@ -203,6 +221,7 @@
           loading={opening === service.id}
           onfilled={() => filled(service.id)}
         />
+        {#if service.account.count > 1}<AccountChip position={service.account.position} />{/if}
         {#if badge}
           {@const text = badgeText(badge)}
           <span class="badge" class:dot={!text} aria-hidden="true" in:fade={{ duration: 160 }}>{text}</span>
@@ -217,14 +236,15 @@
     class="tile glyph dnd"
     type="button"
     aria-pressed={dnd.current.on}
-    aria-haspopup="menu"
+    aria-haspopup="dialog"
     aria-label={dndLabel}
+    bind:this={quiet}
     onpointerenter={(event) => hover(event, dndLabel)}
     onpointerleave={() => { hovered = undefined; updateTooltip(); }}
     onfocus={(event) => focus(event, dndLabel)}
     onblur={() => { focused = undefined; updateTooltip(); }}
-    onclick={openDndMenu}
-    oncontextmenu={openDndMenu}
+    onclick={() => { dismissTooltip(); openDnd(); }}
+    oncontextmenu={(event) => openMenu(event, 'show_dnd_menu')}
   >
     <DndIcon />
   </button>
@@ -417,6 +437,10 @@
     height: 10px;
     padding: 0;
   }
+
+  /* On the corner of the icon, which is centred in the tile. The badge is at the top. */
+  .tile :global(.account-chip) { right: 6px; bottom: 6px; }
+  .tile[aria-current='true'] :global(.account-chip) { color: var(--primary); }
 
   @media (prefers-reduced-motion: reduce) {
     .tile { transition: background-color var(--duration-fast) linear, border-color var(--duration-fast) linear; }

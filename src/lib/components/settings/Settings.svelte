@@ -7,16 +7,17 @@
   import { Label } from '$lib/components/ui/label';
   import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group';
   import { Switch } from '$lib/components/ui/switch';
-  import { dndUntil, type DndLength } from '$lib/dnd';
+  import { dndUntil } from '$lib/dnd';
   import { dnd } from '$lib/dnd.svelte';
   import { SaveQueue } from '$lib/saveQueue';
   import { lastCheckedLabel } from '$lib/updateLabels';
   import { updates } from '$lib/updates.svelte';
   import { serviceIcon, type Addon, type ConfigurableServiceId, type Service } from '$lib/shell';
+  import DndControls from '$lib/components/dnd/DndControls.svelte';
   import OrioleMark from '$lib/components/brand/OrioleMark.svelte';
+  import Accounts from './Accounts.svelte';
   import ChangePin from './ChangePin.svelte';
   import MoreServices from './MoreServices.svelte';
-  import OutlookAccount from './OutlookAccount.svelte';
   import RailPositionPicker from './RailPositionPicker.svelte';
   import RemoveService from './RemoveService.svelte';
   import ReportProblem from './ReportProblem.svelte';
@@ -49,7 +50,11 @@
   let configurable = $derived(
     services.filter((service): service is Extract<Service, { supportsPreferences: true }> => service.supportsPreferences),
   );
-  let unconfigurable = $derived(services.filter((service) => !service.supportsPreferences).map((service) => service.name));
+  // The service itself, however many accounts it has and whatever they are called.
+  let unconfigurable = $derived(
+    services.filter(({ supportsPreferences, account }) => !supportsPreferences && account.slot === 1)
+      .map(({ account }) => account.defaultName),
+  );
 
   // Counted again each time Settings opens, because days may have passed.
   let lastChecked = $derived(open ? lastCheckedLabel(updates.lastChecked, Date.now()) : '');
@@ -64,7 +69,6 @@
 
   function loadAlerts() {
     alertLoadFailed = false;
-    loadingAlerts = true;
     void invoke<AlertSettings>('desktop_alerts').then((settings) => {
       alerts = settings;
       loadingAlerts = false;
@@ -146,23 +150,7 @@
     void invoke('lock_now').catch(() => (lockError = true));
   }
 
-  const DND_LENGTHS: { minutes: DndLength; label: string }[] = [
-    { minutes: 30, label: 'For 30 minutes' },
-    { minutes: 60, label: 'For 1 hour' },
-    { minutes: 120, label: 'For 2 hours' },
-    { minutes: 480, label: 'For 8 hours' },
-    { minutes: 'morning', label: 'Until tomorrow morning' },
-    { minutes: null, label: 'Until I turn it off' },
-  ];
-  let dndError = $state<{ message: string; retry: () => void } | null>(null);
   let muteError = $state('');
-
-  function changeDnd(change: () => Promise<void>) {
-    dndError = null;
-    void change().catch((cause) => {
-      dndError = { message: String(cause), retry: () => changeDnd(change) };
-    });
-  }
 
   const muteQueue = new SaveQueue<'mute', boolean>({
     save: (_, enabled) => invoke('set_dnd_mute_services', { enabled }),
@@ -236,6 +224,21 @@
         preloadError = 'Could not save the load at sign-in setting.';
       }
     },
+  });
+
+  // An account that was removed took its choices along, and a new one may get its
+  // id. So the switches are read again whenever the list of accounts changes.
+  let ids = $derived(services.map(({ id }) => id).join());
+  let loadedFor = untrack(() => ids);
+  $effect(() => {
+    if (ids === loadedFor) return;
+    loadedFor = ids;
+    void Promise.all([alertQueue.idle(), windowQueue.idle()]).then(() => {
+      alertQueue.forget();
+      windowQueue.forget();
+      loadAlerts();
+      loadTray();
+    });
   });
 
   // Rust answers a failed change with the registration as it really is, so
@@ -483,15 +486,7 @@
         <div class="group">
           <div class="row choices-row">
             <p class="label" role="status">{dnd.current.on ? `On ${dndUntil(dnd.current)}` : 'Off'}</p>
-            <div class="buttons" role="group" aria-label={dnd.current.on ? 'Do not disturb' : 'Turn on Do not disturb'}>
-              {#if dnd.current.on}
-                <Button variant="secondary" size="sm" onclick={() => changeDnd(() => dnd.turnOff())}>Turn off</Button>
-              {:else}
-                {#each DND_LENGTHS as { minutes, label } (label)}
-                  <Button variant="secondary" size="sm" onclick={() => changeDnd(() => dnd.turnOn(minutes))}>{label}</Button>
-                {/each}
-              {/if}
-            </div>
+            <DndControls size={176} visible={open} />
           </div>
           <div class="row">
             <div class="text">
@@ -502,9 +497,6 @@
               bind:checked={() => dnd.current.muteServices, (value) => setMuteServices(value)} />
           </div>
         </div>
-        {#if dndError}
-          {@render retry(dndError.message, dndError.retry)}
-        {/if}
         {#if muteError}
           <p class="message error" role="alert">{muteError}</p>
         {/if}
@@ -529,7 +521,7 @@
                 {service.name}
                 {#if addons.some((addon) => addon.id === id) && confirming !== id}
                   <span class="remove">
-                    <Button variant="ghost" size="xs" aria-label={`Remove ${service.name}`} disabled={removing}
+                    <Button variant="ghost" size="xs" aria-label={`Remove ${service.account.defaultName}`} disabled={removing}
                       onclick={() => { confirming = id; removeError = null; }}>Remove</Button>
                   </span>
                 {/if}
@@ -547,7 +539,7 @@
                   disabled={loadingAlerts} />
               </span>
               {#if confirming === id}
-                <RemoveService name={service.name} busy={removing}
+                <RemoveService name={service.account.defaultName} accounts={service.account.count} busy={removing}
                   remove={(signOut) => removeService(id, signOut)} cancel={() => (confirming = null)} />
               {/if}
             </div>
@@ -589,11 +581,10 @@
         {#if unconfigurable.length}
           <p class="message">{unconfigurable.join(' and ')} has no options yet.</p>
         {/if}
-        {#if services.some(({ id }) => id === 'outlook')}
-          <OutlookAccount />
-        {/if}
         <MoreServices {addons} bind:this={moreServices} />
       </section>
+
+      <Accounts {services} />
 
       <SleepSettings {services} />
 
@@ -696,7 +687,6 @@
   .text { min-width: 0; }
   .text :global(label), .label { font-size: var(--text-body); font-weight: 500; }
   .row > .label { margin: 0; }
-  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
   /* A question with its answers listed under it. */
   .choices-row { flex-direction: column; align-items: stretch; gap: 10px; }
   .choices-row :global(.choices) {

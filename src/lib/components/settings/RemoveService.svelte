@@ -2,8 +2,10 @@
   // Asks before taking an add-on out of the sidebar, inside its own row.
   import { Button } from '$lib/components/ui/button';
 
-  let { name, busy, remove, cancel }: {
+  let { name, accounts, busy, remove, cancel }: {
     name: string;
+    /** How many accounts go with it. */
+    accounts: number;
     busy: boolean;
     remove: (signOut: boolean) => void;
     cancel: () => void;
@@ -26,10 +28,10 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div class="confirm" role="group" aria-label={`Remove ${name}`} tabindex="-1" bind:this={panel} onkeydown={keydown}>
-  <p>Remove {name} from your sidebar?</p>
+  <p>Remove {name}{accounts > 1 ? ` and its ${accounts} accounts` : ''} from your sidebar?</p>
   <label>
     <input type="checkbox" bind:checked={signOut} disabled={busy} />
-    Also sign out and delete its data
+    Also sign out{accounts > 1 ? ' of every account' : ''} and delete its data
   </label>
   <div class="actions">
     <Button variant="destructive" size="sm" disabled={busy} onclick={() => remove(signOut)}>Remove</Button>

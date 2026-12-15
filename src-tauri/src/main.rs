@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod account_menu;
 mod activation;
 mod addons;
 mod appearance;
@@ -142,6 +143,9 @@ fn main() {
             dnd::dnd_state,
             dnd::set_dnd,
             dnd::dnd_off,
+            dnd::dnd_extend,
+            dnd::set_dnd_dial_open,
+            clock::clock_labels,
             dnd::set_dnd_mute_services,
             dnd::show_dnd_menu,
             sleep::sleep_settings,
@@ -149,8 +153,11 @@ fn main() {
             sleep::set_service_sleep,
             addons::add_service,
             addons::remove_service,
-            addons::outlook_account,
-            addons::set_outlook_account,
+            addons::add_account,
+            addons::remove_account,
+            addons::rename_account,
+            addons::set_account_outlook,
+            account_menu::show_service_menu,
             chrome::set_rail_tooltip,
             unread::sync_unread,
             notifications::desktop_alerts,

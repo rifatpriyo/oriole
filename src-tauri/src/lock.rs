@@ -20,7 +20,7 @@ use tauri::{AppHandle, Emitter, EventTarget, Manager, State};
 use crate::{
     clock::{self, Timer},
     desktop, reset,
-    services::Service,
+    services::ServiceAccount,
     settings, updates, webviews,
 };
 
@@ -137,7 +137,7 @@ pub struct Attempt {
     /// Wrong PINs left before a wait.
     attempts_left: Option<u32>,
     /// The service to open once the lock screen has cleared.
-    resume: Option<Service>,
+    resume: Option<ServiceAccount>,
 }
 
 impl Attempt {
@@ -169,7 +169,7 @@ struct Inner {
     pin: SavedPin,
     settings: LockSettings,
     /// Shown again after unlocking: what was open, or what an alert asked for.
-    resume: Option<Service>,
+    resume: Option<ServiceAccount>,
     /// Until when a new PIN may be chosen without asking for the old one again.
     may_change_until: Option<u64>,
     /// When another app came to the front.
@@ -307,7 +307,7 @@ pub fn engage_soon(app: &AppHandle) {
 
 /// Unlocks, and returns the service to show again. The shell opens it once
 /// its animation is done.
-fn release(app: &AppHandle) -> Option<Service> {
+fn release(app: &AppHandle) -> Option<ServiceAccount> {
     let lock = app.state::<Lock>();
     let resume = lock
         .data()
@@ -323,7 +323,7 @@ fn release(app: &AppHandle) -> Option<Service> {
 
 /// Remembers a service an alert asked for, if oriole is locked. Returns false
 /// when it isn't, so the caller can open the service now.
-pub fn hold_for_unlock(app: &AppHandle, service: Service) -> bool {
+pub fn hold_for_unlock(app: &AppHandle, service: ServiceAccount) -> bool {
     if !is_locked(app) {
         return false;
     }
@@ -433,7 +433,7 @@ pub async fn set_pin(
     app: AppHandle,
     lock: State<'_, Lock>,
     pin: String,
-) -> Result<Option<Service>, String> {
+) -> Result<Option<ServiceAccount>, String> {
     if !valid_pin(&pin) {
         return Err("A PIN is 4 digits.".into());
     }

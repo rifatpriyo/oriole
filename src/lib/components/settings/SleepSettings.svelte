@@ -1,7 +1,7 @@
 <script lang="ts">
   // Which unused services sleep, and after how long. Rust does the waiting.
   import { invoke } from '@tauri-apps/api/core';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { Button } from '$lib/components/ui/button';
   import { Label } from '$lib/components/ui/label';
   import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group';
@@ -52,6 +52,18 @@
       else show(key, saved === true);
       error = 'Could not save the sleep setting.';
     },
+  });
+
+  // An account that was removed took its choice along, and a new one may get its id.
+  let ids = $derived(services.map(({ id }) => id).join());
+  let loadedFor = untrack(() => ids);
+  $effect(() => {
+    if (ids === loadedFor) return;
+    loadedFor = ids;
+    void queue.idle().then(() => {
+      queue.forget();
+      load();
+    });
   });
 
   function setAfter(value: string) {
