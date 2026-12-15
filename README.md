@@ -333,6 +333,42 @@ For an installed build, quit oriole and change `lastSuccessMs` in `%APPDATA%\app
 
 </details>
 
+## 🍎 Build on macOS
+
+The Mac version is a preview. It's the same app on Apple's WebKit, for macOS 14 or later, on both Apple silicon and Intel.
+
+**You need** the Xcode Command Line Tools (`xcode-select --install`), Node.js, pnpm and Rust ([rustup](https://rustup.rs)) with both Mac targets:
+
+```bash
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+pnpm install --frozen-lockfile
+pnpm tauri dev
+```
+
+Notifications need a packaged app, so they're off in `pnpm tauri dev`. To try them, build with `pnpm tauri build --debug --bundles app` and open the app from its folder.
+
+Run the checks, then package one app for both kinds of Mac:
+
+```bash
+pnpm check
+pnpm test
+cargo test --manifest-path src-tauri/Cargo.toml
+pnpm tauri build --target universal-apple-darwin
+```
+
+The app and the disk image are written to `src-tauri/target/universal-apple-darwin/release/bundle/`, in `macos` and `dmg`. If the disk image step fails, run the build again with `CI=true` in front, which skips the layout of its window.
+
+Mac settings are in `src-tauri/tauri.macos.conf.json`, which Tauri adds to `tauri.conf.json` on a Mac only. The build is signed ad hoc, without an Apple certificate. macOS blocks it the first time it's opened, until you allow it under **System Settings → Privacy & Security → Open Anyway**.
+
+For updates, pack the app the way the updater expects it, then sign the archive with the same key as the Windows installer:
+
+```bash
+COPYFILE_DISABLE=1 tar -czf oriole.app.tar.gz -C src-tauri/target/universal-apple-darwin/release/bundle/macos oriole.app
+pnpm tauri signer sign -f <path to oriole.key> -p <password> oriole.app.tar.gz
+```
+
+Add the archive to the release, and `darwin-aarch64` and `darwin-x86_64` entries to `latest.json`. Both have the archive's address and the contents of `oriole.app.tar.gz.sig`. `scripts/release-manifest.ps1` writes only the Windows entry. Without Mac entries, oriole on a Mac says it's up to date.
+
 ## 🩺 Troubleshooting
 
 <details>
