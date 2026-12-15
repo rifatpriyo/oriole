@@ -66,7 +66,11 @@ pub fn tomorrow_morning() -> Option<u64> {
     {
         windows::tomorrow_at(8)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        macos::tomorrow_at(8)
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     None
 }
 
@@ -83,9 +87,17 @@ pub fn short_time(time: u64) -> String {
     if let Some(text) = windows::short_time(time) {
         return text;
     }
-    let minutes = time / 60_000 % (24 * 60);
-    format!("{:02}:{:02}", minutes / 60, minutes % 60)
+    #[cfg(target_os = "macos")]
+    return macos::short_time(time);
+    #[cfg(not(target_os = "macos"))]
+    {
+        let minutes = time / 60_000 % (24 * 60);
+        format!("{:02}:{:02}", minutes / 60, minutes % 60)
+    }
 }
+
+#[cfg(target_os = "macos")]
+mod macos;
 
 #[cfg(windows)]
 mod windows {
@@ -187,7 +199,7 @@ mod tests {
         assert!(fired.recv_timeout(Duration::from_millis(150)).is_err());
     }
 
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     #[test]
     fn tomorrow_morning_is_within_the_next_day_and_a_half() {
         let ahead = tomorrow_morning().unwrap() - now();

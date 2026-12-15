@@ -342,6 +342,8 @@ mod tests {
         assert!(!new.exists());
     }
 
+    // The path is a Windows one.
+    #[cfg(windows)]
     #[test]
     fn the_old_folder_sits_next_to_the_new_one() {
         let new = Path::new(r"C:\Users\someone\AppData\Local\app.oriole");

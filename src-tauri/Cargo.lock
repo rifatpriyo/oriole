@@ -2628,6 +2628,8 @@ name = "oriole"
 version = "0.6.1"
 dependencies = [
  "argon2",
+ "objc2",
+ "objc2-foundation",
  "serde",
  "serde_json",
  "tauri",
