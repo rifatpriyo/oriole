@@ -23,6 +23,20 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 ---
 
+## Unreleased
+
+### Added
+
+- Search oriole from the title bar: jump to a service or account, or turn on Do not disturb, change the theme and more
+- Lock oriole with Ctrl+Shift+L, also from inside a chat
+- Report a bug from the new button at the top right
+
+### Improved
+
+- A new icon for notification history
+
+---
+
 ## v0.6.0
 
 **2026-12-15** · More than one account per service, and a Do not disturb dial.
