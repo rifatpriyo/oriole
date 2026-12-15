@@ -72,3 +72,16 @@ export const MAX_ACCOUNTS = 4;
 
 /** What was chosen in the menu on a service's tile (account_menu.rs). */
 export type ServiceMenuChoice = { account: ServiceId; action: 'add' | 'rename' | 'remove' | OutlookAccount };
+
+/** The sections of Settings, by the first part of their heading's id. */
+export const SETTINGS_SECTIONS = [
+  { id: 'appearance', name: 'Appearance' },
+  { id: 'windows', name: 'Windows startup and tray' },
+  { id: 'privacy', name: 'Privacy and security' },
+  { id: 'dnd', name: 'Do not disturb' },
+  { id: 'services', name: 'Services' },
+  { id: 'accounts', name: 'Accounts' },
+  { id: 'sleep', name: 'Sleep to save memory' },
+  { id: 'about', name: 'About' },
+] as const;
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['id'];

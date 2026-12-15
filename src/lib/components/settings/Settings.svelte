@@ -2,6 +2,7 @@
   import { getVersion } from '@tauri-apps/api/app';
   import { invoke } from '@tauri-apps/api/core';
   import { onMount, tick, untrack } from 'svelte';
+  import { landing } from '$lib/accounts.svelte';
   import { APP_NAME, TAGLINE } from '$lib/brand';
   import { Button } from '$lib/components/ui/button';
   import { Label } from '$lib/components/ui/label';
@@ -185,6 +186,20 @@
 
   $effect(() => {
     heading?.focus({ preventScroll: true });
+  });
+
+  // The palette asked for one section. It comes to the top, with the keyboard on its heading.
+  $effect(() => {
+    const { section } = landing;
+    if (!open || !section) return;
+    landing.section = null;
+    void tick().then(() => {
+      const title = document.getElementById(`${section}-heading`);
+      if (!title) return;
+      title.closest('section')?.scrollIntoView();
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+    });
   });
 
   // Switches change on the click, and every click counts. Each settings file
@@ -639,7 +654,8 @@
     line-height: 1.2;
     text-wrap: balance;
   }
-  h1:focus { outline: none; }
+  h1:focus, .pane :global(h2:focus) { outline: none; }
+  .pane :global(section) { scroll-margin-top: 24px; }
   section + section, section.about-section { margin-top: 32px; }
   header { margin-bottom: 10px; }
   h2 {

@@ -4,6 +4,7 @@
   // cover it. A click beside the card closes it, on the rail too.
   import { onMount } from 'svelte';
   import type { TransitionConfig } from 'svelte/transition';
+  import { dial } from '$lib/cards.svelte';
   import { dndUntil } from '$lib/dnd';
   import { dnd } from '$lib/dnd.svelte';
   import { lock } from '$lib/lock.svelte';
@@ -40,7 +41,7 @@
   $effect(() => {
     void dnd.current;
     requestAnimationFrame(() => {
-      if (dnd.dialOpen && document.activeElement === document.body) controls?.focus();
+      if (dial.open && document.activeElement === document.body) controls?.focus();
     });
   });
 
