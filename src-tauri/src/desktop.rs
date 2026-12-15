@@ -98,6 +98,15 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         true,
         None::<&str>,
     )?;
+    #[cfg(target_os = "macos")]
+    let lock_item = MenuItem::with_id(
+        app,
+        "lock",
+        format!("Lock {name}"),
+        lock::can_lock(app),
+        Some("Cmd+Shift+L"),
+    )?;
+    #[cfg(not(target_os = "macos"))]
     let lock_item = MenuItem::with_id(
         app,
         "lock",
@@ -123,12 +132,17 @@ pub fn refresh_tray(app: &AppHandle) {
             crate::trace::link_trace!("tray menu failed: {error}");
         }
         set_tray_tooltip(app, taskbar::unread(app));
+        #[cfg(target_os = "macos")]
+        crate::menu_bar::refresh(app);
     });
 }
 
 fn create_tray(app: &App) -> tauri::Result<()> {
     let menu = tray_menu(app.handle())?;
-    TrayIconBuilder::with_id(TRAY_ID)
+    let builder = TrayIconBuilder::with_id(TRAY_ID);
+    #[cfg(target_os = "macos")]
+    let builder = builder.icon_as_template(true);
+    builder
         .icon(tray_icon(app.handle())?)
         .tooltip(tray_tooltip(
             crate::brand::name(app),
@@ -136,7 +150,9 @@ fn create_tray(app: &App) -> tauri::Result<()> {
             dnd::is_on(app.handle()),
         ))
         .menu(&menu)
-        .show_menu_on_left_click(false)
+        // Any click on a menu bar icon opens its menu on a Mac, with Open
+        // oriole at the top. A click that did something else would surprise.
+        .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(|app, event| match event.id().as_ref() {
             "show-window" => {
                 restore(app);
@@ -151,6 +167,9 @@ fn create_tray(app: &App) -> tauri::Result<()> {
             id => dnd::menu_event(app, id),
         })
         .on_tray_icon_event(|tray, event| {
+            if cfg!(target_os = "macos") {
+                return;
+            }
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
@@ -167,6 +186,7 @@ fn create_tray(app: &App) -> tauri::Result<()> {
 /// The tray draws at the small icon size (16 px at 100 %, 24 at 150 %), where
 /// the icon file has a tuned layer. Shrinking the large window icon would
 /// lose it, so load the small layer from the exe directly.
+#[cfg(not(target_os = "macos"))]
 fn tray_icon(app: &AppHandle) -> tauri::Result<tauri::image::Image<'static>> {
     #[cfg(windows)]
     {
@@ -184,6 +204,13 @@ fn tray_icon(app: &AppHandle) -> tauri::Result<tauri::image::Image<'static>> {
         .ok_or(tauri::Error::InvalidIcon(std::io::Error::other(
             "The app icon is unavailable.",
         )))
+}
+
+/// The mark in one colour, which macOS draws to suit the menu bar. Made by
+/// scripts/mac-icons.swift.
+#[cfg(target_os = "macos")]
+fn tray_icon(_app: &AppHandle) -> tauri::Result<tauri::image::Image<'static>> {
+    Ok(tauri::include_image!("icons/macos/menu-bar.png"))
 }
 
 /// "oriole", or "oriole · 3 unread · Do not disturb" for three services with
@@ -213,6 +240,13 @@ pub fn set_tray_dot(app: &AppHandle, show: bool) {
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;
     };
+    // One colour leaves no orange for the dot, so it has an icon of its own.
+    #[cfg(target_os = "macos")]
+    let changed = tray_icon(app).and_then(|icon| {
+        let unread = tauri::include_image!("icons/macos/menu-bar-unread.png");
+        tray.set_icon_with_as_template(Some(if show { unread } else { icon }), true)
+    });
+    #[cfg(not(target_os = "macos"))]
     let changed = tray_icon(app).and_then(|icon| {
         tray.set_icon(Some(if show {
             taskbar::with_dot(&icon)
@@ -387,6 +421,11 @@ pub fn window_event(window: &Window, event: &WindowEvent) {
             }
             crate::focus::sync_all(app);
         }
+        #[cfg(target_os = "macos")]
+        WindowEvent::Resized(_) => {
+            crate::chrome::dismiss_tooltip(window);
+            crate::chrome::follow_fullscreen(window);
+        }
         WindowEvent::Moved(_)
         | WindowEvent::Resized(_)
         | WindowEvent::ScaleFactorChanged { .. } => crate::chrome::dismiss_tooltip(window),
@@ -403,7 +442,7 @@ fn begin_shutdown(app: &AppHandle) -> bool {
     true
 }
 
-fn quit(app: &AppHandle) {
+pub fn quit(app: &AppHandle) {
     if !begin_shutdown(app) {
         return;
     }

@@ -6,6 +6,7 @@
   import { APP_NAME } from '$lib/brand';
   import { Button } from '$lib/components/ui/button';
   import { easeOut } from '$lib/motion';
+  import { words } from '$lib/platform';
   import { LONGEST_SUMMARY, Report, type ReportKind } from '$lib/report.svelte';
 
   const report = new Report();
@@ -36,7 +37,7 @@
   </div>
   {#if report.error}<p class="error" role="alert">{report.error}</p>{/if}
   <p class="caption">
-    GitHub needs an account. Email works without one. Both include your {APP_NAME}, Windows and WebView2 versions,
+    GitHub needs an account. Email works without one. Both include your {APP_NAME}, {words.systemVersions},
     your theme and sidebar position, and nothing else.
   </p>
   <div class="copy">

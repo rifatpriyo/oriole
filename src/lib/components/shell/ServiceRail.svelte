@@ -8,6 +8,7 @@
   import { dndUntil } from '$lib/dnd';
   import { dnd } from '$lib/dnd.svelte';
   import { easeOut, reducedMotion } from '$lib/motion';
+  import { isMac } from '$lib/platform';
   import { railPosition } from '$lib/rail.svelte';
   import type { Service, ServiceId } from '$lib/shell';
   import { tooltipDelay } from '$lib/tooltipDelay';
@@ -167,6 +168,9 @@
     void invoke(command, { ...args, anchor }).catch(console.error);
   }
 
+  /** Control-click is a Mac's other right click. The menu has opened, so the click does nothing more. */
+  const opensMenu = (event: MouseEvent) => isMac && event.ctrlKey && event.detail > 0;
+
   function openServiceMenu(event: MenuEvent, service: Service) {
     // Elsewhere a right click does nothing. The browser's own menu must not open.
     if (service.supportsAccounts) openMenu(event, 'show_service_menu', { account: service.id });
@@ -211,7 +215,7 @@
         onpointerleave={() => { hovered = undefined; updateTooltip(); }}
         onfocus={(event) => focus(event, service.name)}
         onblur={() => { focused = undefined; updateTooltip(); }}
-        onclick={() => { dismissTooltip(); select(service); }}
+        onclick={(event) => { if (opensMenu(event)) return; dismissTooltip(); select(service); }}
         oncontextmenu={(event) => openServiceMenu(event, service)}
       >
         <ServiceIconFill
@@ -243,7 +247,7 @@
     onpointerleave={() => { hovered = undefined; updateTooltip(); }}
     onfocus={(event) => focus(event, dndLabel)}
     onblur={() => { focused = undefined; updateTooltip(); }}
-    onclick={() => { dismissTooltip(); openDnd(); }}
+    onclick={(event) => { if (opensMenu(event)) return; dismissTooltip(); openDnd(); }}
     oncontextmenu={(event) => openMenu(event, 'show_dnd_menu')}
   >
     <DndIcon />

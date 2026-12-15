@@ -1,3 +1,5 @@
+import { words } from './platform';
+
 /** The services themselves. Anything about a kind of service, such as its icon, goes by this. */
 export type BaseServiceId = 'telegram' | 'discord' | 'whatsapp' | 'classroom' | 'slack' | 'teams' | 'messenger' | 'gmail' | 'outlook';
 /** Services that can have several accounts. */
@@ -76,7 +78,7 @@ export type ServiceMenuChoice = { account: ServiceId; action: 'add' | 'rename' |
 /** The sections of Settings, by the first part of their heading's id. */
 export const SETTINGS_SECTIONS = [
   { id: 'appearance', name: 'Appearance' },
-  { id: 'windows', name: 'Windows startup and tray' },
+  { id: 'windows', name: words.startup },
   { id: 'privacy', name: 'Privacy and security' },
   { id: 'dnd', name: 'Do not disturb' },
   { id: 'services', name: 'Services' },

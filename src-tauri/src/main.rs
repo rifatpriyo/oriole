@@ -17,6 +17,8 @@ mod focus;
 mod history;
 mod links;
 mod lock;
+#[cfg(target_os = "macos")]
+mod menu_bar;
 mod migrate;
 mod notifications;
 mod outside;
@@ -93,7 +95,10 @@ fn main() {
                 .find(|window| window.label == "shell")
                 .cloned()
                 .ok_or("The shell window is missing from tauri.conf.json.")?;
-            tauri::WebviewWindowBuilder::from_config(app.handle(), &shell)?.build()?;
+            let shell = tauri::WebviewWindowBuilder::from_config(app.handle(), &shell)?;
+            #[cfg(target_os = "macos")]
+            let shell = shell.initialization_script(chrome::platform_script());
+            shell.build()?;
             // Colour the caption before the window is first shown.
             let theme = appearance::load(app.handle());
             appearance::apply(app.handle(), theme);
@@ -106,6 +111,8 @@ fn main() {
             #[cfg(debug_assertions)]
             history::fill_for_testing(app.handle());
             let tray_available = desktop::setup(app);
+            #[cfg(target_os = "macos")]
+            menu_bar::setup(app.handle())?;
             startup::ready(app.handle(), tray_available);
             if minimized && tray_available && !reset {
                 desktop::preload_startup_chats(app.handle());
@@ -199,6 +206,11 @@ fn main() {
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 desktop::exit(app);
+            }
+            // The Dock icon was clicked, or the app was opened again.
+            #[cfg(target_os = "macos")]
+            if matches!(event, tauri::RunEvent::Reopen { .. }) {
+                desktop::restore(app);
             }
         });
 }

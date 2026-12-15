@@ -71,7 +71,15 @@ fn set_overlay(app: &AppHandle, show: bool) {
             crate::trace::link_trace!("taskbar dot show={show} failed: {error}");
         }
     }
-    #[cfg(not(windows))]
+    // The Dock has a badge of its own. A dot says the same as on Windows:
+    // something is unread, not how much.
+    #[cfg(target_os = "macos")]
+    if let Some(window) = app.get_window("shell") {
+        if let Err(error) = window.set_badge_label(show.then(|| "•".into())) {
+            crate::trace::link_trace!("dock badge show={show} failed: {error}");
+        }
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = (app, show);
 }
 

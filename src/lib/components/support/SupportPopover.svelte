@@ -212,6 +212,8 @@
     z-index: 1;
     overflow: hidden;
   }
+  /* A Mac has no window buttons there: half the button, and the bar's 6 px. */
+  :global(html[data-platform='macos']) .layer { --button: 29px; }
   .scrim {
     position: absolute;
     inset: 0;

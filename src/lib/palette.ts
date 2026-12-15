@@ -2,6 +2,7 @@
 // drawing (CommandPalette.svelte). Choosing an item runs its action in
 // App.svelte, through the same functions that the buttons and menus call.
 import { dndUntil, type DndLength, type DndState } from './dnd';
+import { words } from './platform';
 import { FIND_KEYS, LOCK_KEYS } from './shortcuts';
 import {
   baseService, MAX_ACCOUNTS, SETTINGS_SECTIONS,
@@ -115,7 +116,7 @@ export function paletteItems(state: PaletteState): PaletteItem[] {
   }
   if (state.current && state.searchable) {
     action({
-      id: 'find', label: 'Find in page', keywords: ['search page', 'ctrl f'], keys: FIND_KEYS, icon: 'search',
+      id: 'find', label: 'Find in page', keywords: ['search page', words.findKeyword], keys: FIND_KEYS, icon: 'search',
       run: { kind: 'find' },
     });
   }

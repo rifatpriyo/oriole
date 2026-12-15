@@ -2,13 +2,14 @@
 // file applies it to the shell.
 import { invoke } from '@tauri-apps/api/core';
 import { APP_NAME } from './brand';
+import { words } from './platform';
 
 export const THEMES = ['oriole', 'paper', 'lamplight', 'graphite', 'midnight'] as const;
 export type ThemeId = (typeof THEMES)[number];
 export type ThemeChoice = ThemeId | 'system';
 
 export const THEME_OPTIONS: { id: ThemeChoice; name: string; description: string }[] = [
-  { id: 'system', name: 'Match Windows', description: 'Follows Windows: oriole when dark, Paper when light' },
+  { id: 'system', name: words.matchSystem, description: words.matchSystemHelp },
   { id: 'oriole', name: 'oriole', description: 'Warm charcoal and soft ivory, like the app icon' },
   { id: 'paper', name: 'Paper', description: 'Warm ivory, terracotta accent' },
   { id: 'lamplight', name: 'Lamplight', description: 'Warm graphite, amber controls, soft ivory text' },

@@ -90,6 +90,9 @@ pub fn ready(app: &AppHandle, tray_available: bool) {
     }
 }
 
+#[cfg(target_os = "macos")]
+mod macos;
+
 trait Registration {
     fn registered(&self) -> Option<bool>;
     fn set_registered(&self, enabled: bool) -> bool;
@@ -140,13 +143,22 @@ pub struct RegistrationState {
     error: Option<&'static str>,
 }
 
+#[cfg(not(target_os = "macos"))]
+const CHANGE_FAILED: &str = "Could not change startup registration. Open oriole normally from Start and check Windows Settings > Apps > Startup.";
+#[cfg(target_os = "macos")]
+const CHANGE_FAILED: &str = "Could not change whether oriole opens at login. Check that it is on in System Settings > General > Login Items.";
+#[cfg(not(target_os = "macos"))]
+const READ_FAILED: &str = "Could not read startup registration. Reopen Settings to retry.";
+#[cfg(target_os = "macos")]
+const READ_FAILED: &str = "Could not read whether oriole opens at login. Reopen Settings to retry.";
+
 fn read_or_change(registration: &impl Registration, requested: Option<bool>) -> RegistrationState {
     let write_ok = requested.is_none_or(|enabled| registration.set_registered(enabled));
     let enabled = registration.registered();
     let error = if !write_ok || (enabled.is_some() && requested.is_some() && enabled != requested) {
-        Some("Could not change startup registration. Open oriole normally from Start and check Windows Settings > Apps > Startup.")
+        Some(CHANGE_FAILED)
     } else if enabled.is_none() {
-        Some("Could not read startup registration. Reopen Settings to retry.")
+        Some(READ_FAILED)
     } else {
         None
     };
@@ -163,6 +175,9 @@ fn registration_state(_app: &AppHandle, _requested: Option<bool>) -> Registratio
         };
         return read_or_change(&registration, _requested);
     }
+    #[cfg(target_os = "macos")]
+    return macos::registration_state(_app, _requested);
+    #[cfg(not(target_os = "macos"))]
     RegistrationState {
         enabled: None,
         error: Some("Install oriole with the Windows installer to change startup registration."),
@@ -170,7 +185,16 @@ fn registration_state(_app: &AppHandle, _requested: Option<bool>) -> Registratio
 }
 
 /// Windows Settings > Apps > Startup. Fixed here: the shell never passes a URL.
+#[cfg(not(target_os = "macos"))]
 const STARTUP_SETTINGS_URI: &str = "ms-settings:startupapps";
+/// System Settings > General > Login Items.
+#[cfg(target_os = "macos")]
+const STARTUP_SETTINGS_URI: &str =
+    "x-apple.systempreferences:com.apple.LoginItems-Settings.extension";
+#[cfg(not(target_os = "macos"))]
+const SETTINGS_APP: &str = "Windows Settings";
+#[cfg(target_os = "macos")]
+const SETTINGS_APP: &str = "System Settings";
 
 /// Opens Startup apps in Windows Settings, where people can check what Windows allows.
 #[tauri::command]
@@ -178,7 +202,7 @@ pub fn open_startup_settings(app: AppHandle) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
     app.opener()
         .open_url(STARTUP_SETTINGS_URI, None::<&str>)
-        .map_err(|error| format!("Could not open Windows Settings. {error}"))
+        .map_err(|error| format!("Could not open {SETTINGS_APP}. {error}"))
 }
 
 #[tauri::command]
@@ -284,7 +308,7 @@ mod tests {
         assert_eq!(backend.writes.get(), 1);
         assert_eq!(backend.reads.get(), 1);
         assert_eq!(state.enabled, Some(true));
-        assert!(state.error.unwrap().contains("Settings > Apps > Startup"));
+        assert_eq!(state.error, Some(CHANGE_FAILED));
         let unavailable = FakeRegistration {
             fail_read: true,
             ..Default::default()

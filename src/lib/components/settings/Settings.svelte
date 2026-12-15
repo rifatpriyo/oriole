@@ -11,6 +11,7 @@
   import { dndUntil } from '$lib/dnd';
   import { dnd } from '$lib/dnd.svelte';
   import { SaveQueue } from '$lib/saveQueue';
+  import { words } from '$lib/platform';
   import { LOCK_KEYS } from '$lib/shortcuts';
   import { lastCheckedLabel } from '$lib/updateLabels';
   import { updates } from '$lib/updates.svelte';
@@ -376,7 +377,7 @@
       <section aria-labelledby="appearance-heading">
         <header>
           <h2 id="appearance-heading">Appearance</h2>
-          <p>Colours for the rail, panes and window caption. Service pages keep their own look.</p>
+          <p>Colours for the rail, panes and {words.titleBar}. Service pages keep their own look.</p>
         </header>
         <div class="group appearance">
           <ThemePicker labelledby="appearance-heading" />
@@ -386,18 +387,18 @@
 
       <section aria-labelledby="windows-heading">
         <header>
-          <h2 id="windows-heading">Windows startup and tray</h2>
-          <p>Choose what happens when you close the window or sign in to Windows.</p>
+          <h2 id="windows-heading">{words.startup}</h2>
+          <p>{words.startupHelp}</p>
         </header>
         <div class="group">
           <div class="row">
             <div class="text">
-              <Label for="close-to-tray">Close to system tray</Label>
+              <Label for="close-to-tray">{words.closeToTray}</Label>
               <p id="close-to-tray-help">
                 {#if tray && !tray.trayAvailable}
-                  System tray unavailable
+                  {words.trayUnavailable}
                 {:else}
-                  {APP_NAME} keeps running in the tray when you close the window.
+                  {words.closeToTrayHelp}
                 {/if}
               </p>
             </div>
@@ -407,8 +408,8 @@
           </div>
           <div class="row">
             <div class="text">
-              <Label for="start-in-tray">Start in the tray when I sign in to Windows</Label>
-              <p id="start-in-tray-help">Opens quietly at sign-in and loads the services you choose below.</p>
+              <Label for="start-in-tray">{words.startInTray}</Label>
+              <p id="start-in-tray-help">{words.startInTrayHelp}</p>
             </div>
             <Switch id="start-in-tray" aria-describedby="start-in-tray-help"
               bind:checked={() => startup?.enabled === true, (value) => setStartupRegistration(value)}
@@ -416,8 +417,8 @@
           </div>
           <div class="row">
             <div class="text">
-              <Label for="taskbar-dot">Show an unread dot on the taskbar icon</Label>
-              <p id="taskbar-dot-help">A small dot appears on {APP_NAME}'s taskbar icon when any service has something new.</p>
+              <Label for="taskbar-dot">{words.unreadDot}</Label>
+              <p id="taskbar-dot-help">{words.unreadDotHelp}</p>
             </div>
             <Switch id="taskbar-dot" aria-describedby="taskbar-dot-help"
               bind:checked={() => tray?.taskbarDot === true, (value) => setTaskbarDot(value)}
@@ -432,8 +433,8 @@
         {/if}
         {#if startupChangeFailed}
           <div class="message-row">
-            <p class="message error" role="alert">Could not change startup registration.</p>
-            <Button variant="ghost" size="sm" onclick={openStartupSettings}>Open Startup apps</Button>
+            <p class="message error" role="alert">{words.startupChangeFailed}</p>
+            <Button variant="ghost" size="sm" onclick={openStartupSettings}>{words.openStartupSettings}</Button>
           </div>
         {:else if startup?.error}
           <p class="message error" role="alert">{startup.error}</p>
@@ -443,7 +444,7 @@
       <section aria-labelledby="privacy-heading">
         <header>
           <h2 id="privacy-heading">Privacy and security</h2>
-          <p>Asks for your PIN when {APP_NAME} opens, so people using this PC can't read your messages.</p>
+          <p>{words.pinHelp}</p>
         </header>
         <div class="group">
           <div class="row">
@@ -462,14 +463,13 @@
               <span class="label keyed">Lock now <Keycaps keys={LOCK_KEYS} /></span>
               <p>Hides every service until you enter your PIN.</p>
             </div>
-            <Button variant="secondary" size="sm" aria-keyshortcuts="Control+Shift+L" onclick={lockNow}>Lock now</Button>
+            <Button variant="secondary" size="sm" aria-keyshortcuts={words.lockAria} onclick={lockNow}>Lock now</Button>
           </div>
           <div class="row choices-row">
             <div class="text">
               <span class="label" id="auto-lock-label">Lock automatically</span>
               <p id="auto-lock-help">
-                Away means another app is in front, or {APP_NAME} is minimised or in the tray. If you choose a time,
-                {APP_NAME} also locks when you lock Windows.
+                {words.autoLockHelp}
               </p>
             </div>
             <RadioGroup class="choices" aria-labelledby="auto-lock-label" aria-describedby="auto-lock-help"
@@ -522,12 +522,12 @@
       <section aria-labelledby="services-heading" class="services">
         <header>
           <h2 id="services-heading">Services</h2>
-          <p>Selected services load when {APP_NAME} starts at Windows sign-in.</p>
+          <p>{words.servicesHelp}</p>
         </header>
         <div class="group">
           <div class="service-row columns" aria-hidden="true">
             <span>Service</span>
-            <span>Load at sign-in</span>
+            <span>{words.loadAtStartup}</span>
             <span>Desktop alerts</span>
           </div>
           {#each configurable as service (service.id)}
@@ -544,8 +544,8 @@
                 {/if}
               </span>
               <span class="service-option">
-                <span class="option-label" aria-hidden="true">Load at sign-in</span>
-                <Switch aria-label={`${service.name}, Load at sign-in`}
+                <span class="option-label" aria-hidden="true">{words.loadAtStartup}</span>
+                <Switch aria-label={`${service.name}, ${words.loadAtStartup}`}
                   bind:checked={() => tray?.preloadChats.includes(id) ?? false, (value) => setPreloadChat(id, value)}
                   disabled={!tray} />
               </span>
@@ -579,9 +579,7 @@
             <div class="text">
               <Label for="alert-previews">Show sender and message in alerts</Label>
               <p id="alert-previews-help">
-                Alerts show who wrote and the start of their message. Windows keeps them in its notification
-                centre, and anyone who can see your screen can read them. When off, alerts only say
-                “New message”.
+                {words.previewsHelp}
               </p>
             </div>
             <Switch id="alert-previews" aria-describedby="alert-previews-help"

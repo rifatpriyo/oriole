@@ -39,6 +39,8 @@
   import { updates, type PopupChoice } from '$lib/updates.svelte';
 
   type ShellState = { selection: Selection; services: Service[]; addons: Addon[] };
+  /** What a menu at the top of the screen asks for, on a Mac (menu_bar.rs). */
+  type MenuCommand = 'settings' | 'search' | 'find' | 'next' | 'previous';
   type UnreadUpdate = { serviceId: ServiceId; count: string | null };
 
   let content: ContentArea | undefined = $state();
@@ -215,6 +217,9 @@
       // Esc was pressed while the keyboard was still in a service's page.
       track(await shell.listen('card-close', () => {
         if (!disposed) palette.open ? palette.hide() : support.hide();
+      }));
+      track(await shell.listen<MenuCommand>('menu-command', ({ payload }) => {
+        if (!disposed && lock.phase === 'open') menuCommand(payload);
       }));
       if (!disposed) downloads = await invoke<Download[]>('list_downloads');
       if (!disposed) await invoke('sync_unread');
@@ -709,6 +714,24 @@
       }
       case 'quit':
         return invoke('quit_app').catch(report);
+    }
+  }
+
+  /** What the menu bar on a Mac asks for, the way its button or key does it. */
+  function menuCommand(command: MenuCommand) {
+    if (command === 'search') {
+      pressSearch();
+      openPalette(false);
+    } else if (command === 'settings') {
+      if (updates.popup || overlayOpen('settings')) return;
+      leaveCard();
+      void showOverlay('settings', true);
+    } else if (card || updates.popup) {
+      return;
+    } else if (command === 'find') {
+      find.show();
+    } else if (find.open && visible) {
+      find.go(command === 'next');
     }
   }
 
