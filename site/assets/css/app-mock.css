@@ -182,9 +182,11 @@
 /* ------------------------------------------------------------- title bar */
 .aw-title {
   grid-area: title;
-  display: flex;
+  position: relative;
+  display: grid;
+  /* The sides share what is left, so the search bar stays in the centre. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
   align-items: stretch;
-  justify-content: space-between;
   border-bottom: 1px solid var(--border);
   background: var(--rail);
 }
@@ -214,7 +216,33 @@
   background: var(--selected-border);
 }
 .aw-pane { color: var(--muted-foreground); font-size: 0.8125em; }
-.aw-controls { display: flex; }
+/* The search bar. It opens oriole's palette (demos/search.js). */
+.aw-search {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  gap: 0.5em;
+  width: clamp(15em, 34cqi, 27.5em);
+  height: 1.75em;
+  padding: 0 0.625em;
+  border: 1px solid var(--border);
+  border-radius: 0.625em;
+  background: var(--background);
+  color: var(--muted-foreground);
+}
+.app-window .aw-search { padding-inline: 0.625em; border: 1px solid var(--border); background: var(--background); }
+.aw-search svg { flex: none; width: 0.875em; height: 0.875em; }
+.aw-search span { overflow: hidden; font-size: 0.8125em; text-overflow: ellipsis; white-space: nowrap; }
+.aw-controls { display: flex; grid-column: 3; justify-self: end; }
+/* A Mac's window has its buttons at the left, drawn by macOS. */
+.aw-lights { position: absolute; top: 0; bottom: 0; left: 0.875em; display: none; align-items: center; gap: 0.5em; }
+.aw-lights i { width: 0.75em; height: 0.75em; border-radius: 50%; background: #ff5f57; }
+.aw-lights i:nth-child(2) { background: #febc2e; }
+.aw-lights i:nth-child(3) { background: #28c840; }
+.is-mac .aw-lights { display: flex; }
+.is-mac .app-window .aw-brand { padding-left: 5.25em; }
+.is-mac :is(.aw-caption--window, .aw-controls-line) { display: none; }
+.is-mac .aw-controls { padding-right: 0.375em; }
 .aw-caption {
   display: grid;
   place-items: center;
@@ -222,7 +250,7 @@
   transition: background-color var(--fast) ease, color var(--fast) ease;
 }
 .aw-caption svg { width: 0.75em; height: 0.75em; }
-.aw-caption--history svg { width: 1em; height: 1em; }
+.aw-caption--tool svg { width: 1em; height: 1em; }
 .aw-controls-line {
   align-self: center;
   width: 1px;

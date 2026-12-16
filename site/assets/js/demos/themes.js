@@ -34,7 +34,7 @@ export function setUpThemes() {
     function describe() {
       const [now, name, other] = systemDark.matches ? ['dark', 'oriole', 'light'] : ['light', 'Paper', 'dark'];
       line.textContent = choice === 'system'
-        ? `Your system is in ${now} mode, so you see ${name}. Switch Windows to ${other} mode and watch it change.`
+        ? `Your system is in ${now} mode, so you see ${name}. Switch it to ${other} mode and watch it change.`
         : firstLine;
     }
 

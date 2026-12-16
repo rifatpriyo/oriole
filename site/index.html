@@ -14,14 +14,14 @@
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/site.css">
   <!-- shared:head:end -->
-  <title>oriole · your chats, mail and classes in one calm Windows app</title>
-  <meta name="description" content="oriole keeps WhatsApp, Discord, Slack, Microsoft Teams, Gmail, Outlook, Telegram and Google Classroom side by side in one small, quiet Windows app.">
+  <title>oriole · your chats, mail and classes in one calm app for Windows and Mac</title>
+  <meta name="description" content="oriole keeps WhatsApp, Discord, Slack, Microsoft Teams, Gmail, Outlook, Telegram and Google Classroom side by side in one small, quiet app for Windows and Mac.">
   <link rel="canonical" href="https://rifatpriyo.github.io/oriole/">
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://rifatpriyo.github.io/oriole/">
-  <meta property="og:title" content="oriole · your chats, mail and classes in one calm Windows app">
-  <meta property="og:description" content="WhatsApp, Discord, Slack, Microsoft Teams, Gmail, Outlook, Telegram and Google Classroom, side by side in one small, quiet Windows app.">
+  <meta property="og:title" content="oriole · your chats, mail and classes in one calm app for Windows and Mac">
+  <meta property="og:description" content="WhatsApp, Discord, Slack, Microsoft Teams, Gmail, Outlook, Telegram and Google Classroom, side by side in one small, quiet app for Windows and Mac.">
   <!-- shared:image:start -->
   <meta property="og:site_name" content="oriole">
   <meta property="og:image" content="https://rifatpriyo.github.io/oriole/og.png">
@@ -30,8 +30,8 @@
   <meta property="og:image:alt" content="oriole. Everything that pings you, in one calm place. Beside it, oriole's window with a chat open.">
   <meta name="twitter:card" content="summary_large_image">
   <!-- shared:image:end -->
-  <meta name="twitter:title" content="oriole · your chats, mail and classes in one calm Windows app">
-  <meta name="twitter:description" content="WhatsApp, Discord, Slack, Microsoft Teams, Gmail, Outlook, Telegram and Google Classroom, side by side in one small, quiet Windows app.">
+  <meta name="twitter:title" content="oriole · your chats, mail and classes in one calm app for Windows and Mac">
+  <meta name="twitter:description" content="WhatsApp, Discord, Slack, Microsoft Teams, Gmail, Outlook, Telegram and Google Classroom, side by side in one small, quiet app for Windows and Mac.">
   <meta name="twitter:image" content="https://rifatpriyo.github.io/oriole/og.png">
 
   <link rel="stylesheet" href="assets/css/features.css">
@@ -47,9 +47,9 @@
     "@type": "SoftwareApplication",
     "name": "oriole",
     "url": "https://rifatpriyo.github.io/oriole/",
-    "description": "WhatsApp, Discord, Slack, Microsoft Teams, Gmail, Outlook, Telegram and Google Classroom, side by side in one small, quiet Windows app.",
+    "description": "WhatsApp, Discord, Slack, Microsoft Teams, Gmail, Outlook, Telegram and Google Classroom, side by side in one small, quiet app for Windows and Mac.",
     "applicationCategory": "CommunicationApplication",
-    "operatingSystem": "Windows",
+    "operatingSystem": "Windows 10, Windows 11, macOS 14",
     "softwareVersion": "0.6.1",
     "downloadUrl": "https://github.com/rifatpriyo/oriole/releases/latest",
     "screenshot": "https://rifatpriyo.github.io/oriole/og.png",
@@ -87,7 +87,7 @@
         <!-- Each release: change the words after the dot. The version is live. -->
         <a class="news-pill" href="changelog.html"><span>v<span data-version>0.6.1</span> · Now on Mac, plus title bar search</span></a>
         <h1 id="hero-title">Everything that pings you, <span>in one calm place.</span></h1>
-        <p class="lede">oriole puts WhatsApp, Discord, Slack, Microsoft Teams, Gmail, Outlook, Telegram and Google Classroom side by side in one small Windows app. Each keeps its own sign-in, and pages stay open while you switch.</p>
+        <p class="lede">oriole puts WhatsApp, Discord, Slack, Microsoft Teams, Gmail, Outlook, Telegram and Google Classroom side by side in one small app for Windows and Mac. Each keeps its own sign-in, and pages stay open while you switch.</p>
         <div class="hero-actions">
           <div class="hero-buttons">
             <a class="button" href="https://github.com/rifatpriyo/oriole/releases/latest" data-download>Download for Windows</a>
@@ -114,13 +114,16 @@
               <img class="perch" src="assets/brand/oriole-mark.svg" alt="" width="19" height="28" data-perch>
               <div class="app-window" data-app-window data-theme="oriole" data-rail="left">
                 <div class="aw-title" aria-hidden="true">
+                  <span class="aw-lights"><i></i><i></i><i></i></span>
                   <div class="aw-brand"><svg class="aw-mark"><use href="assets/icons.svg#mark"/></svg><span class="aw-name">oriole</span><span class="aw-divider" hidden></span><span class="aw-pane" hidden></span></div>
+                  <span class="aw-search"><svg><use href="assets/icons.svg#search"/></svg><span>Search or jump to a service or action</span></span>
                   <div class="aw-controls">
-                    <span class="aw-caption aw-caption--history"><svg><use href="assets/icons.svg#history"/></svg></span>
+                    <span class="aw-caption aw-caption--tool"><svg><use href="assets/icons.svg#messages-square"/></svg></span>
+                    <span class="aw-caption aw-caption--tool"><svg><use href="assets/icons.svg#coffee"/></svg></span>
                     <span class="aw-controls-line"></span>
-                    <span class="aw-caption"><svg><use href="assets/icons.svg#minimise"/></svg></span>
-                    <span class="aw-caption"><svg><use href="assets/icons.svg#maximise"/></svg></span>
-                    <span class="aw-caption aw-caption--close"><svg><use href="assets/icons.svg#close"/></svg></span>
+                    <span class="aw-caption aw-caption--window"><svg><use href="assets/icons.svg#minimise"/></svg></span>
+                    <span class="aw-caption aw-caption--window"><svg><use href="assets/icons.svg#maximise"/></svg></span>
+                    <span class="aw-caption aw-caption--window aw-caption--close"><svg><use href="assets/icons.svg#close"/></svg></span>
                   </div>
                 </div>
                 <div class="aw-rail">
@@ -169,7 +172,7 @@
       <div class="page services">
         <div data-reveal>
           <h2 id="services-title">The real websites, side by side.</h2>
-          <p>oriole shows each service's own website in Microsoft Edge WebView2, the browser engine built into Windows. You sign in on their page, as you would in a browser. No API keys, no middleman.</p>
+          <p>oriole shows each service's own website in the browser engine already in your system: WebView2 on Windows, WebKit on a Mac. You sign in on their page, as you would in a browser. No API keys, no middleman.</p>
           <p class="quiet">Classroom and Gmail can use different Google accounts. A school account and a personal one never mix.</p>
         </div>
         <div class="service-row" data-service-row>
@@ -200,15 +203,15 @@
           <div data-reveal>
             <p class="kicker mono">08:30 · Morning</p>
             <h3 id="morning-title">It's already there when you sit down.</h3>
-            <p class="chapter-body">oriole can start in the tray when you sign in to Windows, and load only the services you choose. The chats you need first are ready, and the rest wait until you open them.</p>
+            <p class="chapter-body">oriole can start quietly when you sign in to Windows or log in to your Mac, and load only the services you choose. The chats you need first are ready, and the rest wait until you open them.</p>
             <ul class="facts">
-              <li><svg aria-hidden="true"><use href="assets/icons.svg#log-in"/></svg>Starts in the tray when you sign in</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#log-in"/></svg>Starts in the tray or menu bar</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#list-checks"/></svg>Loads only the services you pick</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#app-window"/></svg>Close the window, keep it running</li>
             </ul>
           </div>
           <figure class="bubble chapter-figure" data-reveal>
-            <p class="shown-in mono">Shown in Paper</p>
+            <p class="shown-in mono">Shown in Paper, on Windows</p>
             <p class="visually-hidden">oriole's startup settings above the corner of a Windows taskbar at 08:30. Close to system tray is on. oriole's tray icon has an amber dot, because something is unread.</p>
             <div data-demo="startup" inert>
               <div class="app-piece settings-piece" data-theme="paper">
@@ -314,9 +317,9 @@
           <div data-reveal>
             <p class="kicker mono">10:40 · Work</p>
             <h3 id="work-title">Find it before you scroll for it.</h3>
-            <p class="chapter-body">Press Ctrl+F and oriole's find bar opens above any chat or inbox. Every match on the page is highlighted, and a count shows which one you're on. It finds only what the page has loaded, so scroll up first for an old message.</p>
+            <p class="chapter-body">Press <span class="keys" data-keys-win="Ctrl F" data-keys-mac="⌘ F"><kbd>Ctrl</kbd><kbd>F</kbd></span> and oriole's find bar opens above any chat or inbox. Every match on the page is highlighted, and a count shows which one you're on. It finds only what the page has loaded, so scroll up first for an old message.</p>
             <ul class="facts">
-              <li><svg aria-hidden="true"><use href="assets/icons.svg#search"/></svg>Ctrl+F in any chat or inbox</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#search"/></svg><span><span class="keys" data-keys-win="Ctrl F" data-keys-mac="⌘ F"><kbd>Ctrl</kbd><kbd>F</kbd></span> in any chat or inbox</span></li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#corner-down-left"/></svg>Enter and Shift+Enter step through</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#case-sensitive"/></svg>Match case and Whole word</li>
             </ul>
@@ -373,10 +376,10 @@
           <div data-reveal>
             <p class="kicker mono">12:10 · Lunch</p>
             <h3 id="lunch-title">Attachments land where you expect.</h3>
-            <p class="chapter-body">Files save to your Windows Downloads folder and appear in oriole's Downloads pane, newest first. Programs never run from oriole. They only open in their folder, so a disguised file can't start by surprise.</p>
+            <p class="chapter-body">Files save to your Downloads folder and appear in oriole's Downloads pane, newest first. Programs never run from oriole. They only open in their folder, so a disguised file can't start by surprise.</p>
             <ul class="facts">
               <li><svg aria-hidden="true"><use href="assets/icons.svg#folder-down"/></svg>Saved to your Downloads folder</li>
-              <li><svg aria-hidden="true"><use href="assets/icons.svg#list"/></svg>Open, Show in folder, Remove from list</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#list"/></svg>Open, or show in the folder or Finder</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#shield"/></svg>Programs never run from here</li>
             </ul>
           </div>
@@ -533,9 +536,9 @@
           <div data-reveal>
             <p class="kicker mono">16:30 · Catching up</p>
             <h3 id="catching-up-title">Missed something? It's still here.</h3>
-            <p class="chapter-body">The clock button at the top right keeps your last 50 notifications, including the ones Do not disturb held back and the ones from services whose alerts are off. Select one to open its service. They live in memory only, and are gone when you quit oriole.</p>
+            <p class="chapter-body">The chat bubbles at the top right keep your last 50 notifications, including the ones Do not disturb held back and the ones from services whose alerts are off. Select one to open its service. They live in memory only, and are gone when you quit oriole.</p>
             <ul class="facts">
-              <li><svg aria-hidden="true"><use href="assets/icons.svg#history"/></svg>Your last 50 notifications</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#messages-square"/></svg>Your last 50 notifications</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#eraser"/></svg>Kept in memory, cleared when you quit</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#moon"/></svg>Includes what Do not disturb held back</li>
             </ul>
@@ -547,11 +550,12 @@
               <div class="app-piece history-piece" data-theme="midnight">
                 <div class="aw-title">
                   <div class="aw-controls">
-                    <button class="aw-caption aw-caption--history" type="button" aria-label="Notification history" aria-expanded="true" data-history><span class="history-clock"><svg aria-hidden="true"><use href="assets/icons.svg#history"/></svg><span class="history-badge" aria-hidden="true" hidden>5</span></span></button>
+                    <button class="aw-caption aw-caption--tool" type="button" aria-label="Notification history" aria-expanded="true" data-history><span class="history-clock"><svg aria-hidden="true"><use href="assets/icons.svg#messages-square"/></svg><span class="history-badge" aria-hidden="true" hidden>5</span></span></button>
+                    <span class="aw-caption aw-caption--tool" aria-hidden="true"><svg><use href="assets/icons.svg#coffee"/></svg></span>
                     <span class="aw-controls-line" aria-hidden="true"></span>
-                    <span class="aw-caption" aria-hidden="true"><svg aria-hidden="true"><use href="assets/icons.svg#minimise"/></svg></span>
-                    <span class="aw-caption" aria-hidden="true"><svg aria-hidden="true"><use href="assets/icons.svg#maximise"/></svg></span>
-                    <span class="aw-caption aw-caption--close" aria-hidden="true"><svg aria-hidden="true"><use href="assets/icons.svg#close"/></svg></span>
+                    <span class="aw-caption aw-caption--window" aria-hidden="true"><svg aria-hidden="true"><use href="assets/icons.svg#minimise"/></svg></span>
+                    <span class="aw-caption aw-caption--window" aria-hidden="true"><svg aria-hidden="true"><use href="assets/icons.svg#maximise"/></svg></span>
+                    <span class="aw-caption aw-caption--window aw-caption--close" aria-hidden="true"><svg aria-hidden="true"><use href="assets/icons.svg#close"/></svg></span>
                   </div>
                 </div>
                 <div class="history-page" aria-hidden="true">
@@ -620,7 +624,7 @@
                       </li>
                     </ul>
                     <div class="history-empty" data-empty hidden>
-                      <span><svg aria-hidden="true"><use href="assets/icons.svg#history"/></svg></span>
+                      <span><svg aria-hidden="true"><use href="assets/icons.svg#messages-square"/></svg></span>
                       <p class="ap-label">No notifications yet</p>
                       <p>New messages from your services show up here while oriole is running.</p>
                     </div>
@@ -640,9 +644,9 @@
           <div data-reveal>
             <p class="kicker mono">17:45 · Stepping away</p>
             <h3 id="stepping-away-title">Step away. oriole locks behind you.</h3>
-            <p class="chapter-body">A 4-digit PIN keeps people who use your PC out of your chats. oriole locks when it starts, after 1, 5, 15 or 60 minutes away if you like, or whenever you choose. The service pages are then hidden, not just covered. It's a privacy lock for the window, not encryption for your files.</p>
+            <p class="chapter-body">A 4-digit PIN keeps people who use your computer out of your chats. oriole locks when it starts, after 1, 5, 15 or 60 minutes away if you like, or when you press <span class="keys" data-keys-win="Ctrl Shift L" data-keys-mac="⇧ ⌘ L"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>L</kbd></span>, even from inside a chat. The service pages are then hidden, not just covered. It's a privacy lock for the window, not encryption for your files.</p>
             <ul class="facts">
-              <li><svg aria-hidden="true"><use href="assets/icons.svg#lock-keyhole"/></svg>A 4-digit PIN when oriole opens</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#lock-keyhole"/></svg><span><span class="keys" data-keys-win="Ctrl Shift L" data-keys-mac="⇧ ⌘ L"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>L</kbd></span> locks it at once</span></li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#clock"/></svg>Locks after you've been away</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#hourglass"/></svg>Five wrong tries and it makes you wait</li>
             </ul>
@@ -715,7 +719,7 @@
           <div data-reveal>
             <p class="kicker mono">20:00 · Evening</p>
             <h3 id="evening-title">Alerts that say just enough.</h3>
-            <p class="chapter-body">Turn on desktop alerts for the services you want to hear from. Each comes with the service's logo and sound, and says only “New message” unless you choose to show more. Click one and oriole opens that service. An amber dot on the taskbar says something is new. It never blinks.</p>
+            <p class="chapter-body">Turn on desktop alerts for the services you want to hear from. Each comes with the service's logo and sound, and says only “New message” unless you choose to show more. Click one and oriole opens that service. A dot on the taskbar, or on the Dock icon on a Mac, says something is new. It never blinks.</p>
             <ul class="facts">
               <li><svg aria-hidden="true"><use href="assets/icons.svg#bell"/></svg>Opt in, one service at a time</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#message-square"/></svg>"New message" unless you choose more</li>
@@ -775,12 +779,12 @@
           </li>
           <li class="thing">
             <span class="thing-icon"><span class="amber-dot" aria-hidden="true"></span></span>
-            <h3>An unread dot on the taskbar</h3>
-            <p>Amber, on light and dark taskbars. It never blinks or flashes.</p>
+            <h3>An unread dot where you look</h3>
+            <p>On the taskbar, or on the Dock icon on a Mac. It never blinks or flashes.</p>
           </li>
           <li class="thing">
             <span class="thing-icon"><svg aria-hidden="true"><use href="assets/icons.svg#x"/></svg></span>
-            <h3>Close to the tray</h3>
+            <h3>Close to the tray or menu bar</h3>
             <p>Turn it on, and closing the window keeps your chats running.</p>
           </li>
           <li class="thing thing--wide">
@@ -870,10 +874,10 @@
               <p class="ap-help">Colours for the rail, panes and window caption. Service pages keep their own look.</p>
               <div class="ap-group">
                 <div class="theme-cards" role="radiogroup" aria-labelledby="appearance-label" data-themes>
-                  <button class="theme-card" type="button" role="radio" aria-checked="false" aria-label="Match Windows. Follows Windows: oriole when dark, Paper when light" data-value="system">
+                  <button class="theme-card" type="button" role="radio" aria-checked="false" aria-label="Match Windows. Follows Windows: oriole when dark, Paper when light" data-mac-label="Match macOS. Follows macOS: oriole when dark, Paper when light" data-value="system">
                   <span class="theme-frame" aria-hidden="true"><span class="preview-split"><span class="preview" data-theme="paper"><span class="preview-rail"><i></i><i></i><i></i></span><span class="preview-panel"><i></i><i></i><b></b></span></span><span class="preview" data-theme="oriole"><span class="preview-rail"><i></i><i></i><i></i></span><span class="preview-panel"><i></i><i></i><b></b></span></span></span><span class="theme-check"><svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg></span></span>
-                  <span class="theme-name">Match Windows</span>
-                  <span class="theme-about">Follows Windows: oriole when dark, Paper when light</span>
+                  <span class="theme-name" data-mac="Match macOS">Match Windows</span>
+                  <span class="theme-about" data-mac="Follows macOS: oriole when dark, Paper when light">Follows Windows: oriole when dark, Paper when light</span>
                 </button>
                   <button class="theme-card" type="button" role="radio" aria-checked="true" aria-label="oriole. Warm charcoal and soft ivory, like the app icon" data-value="oriole">
                   <span class="theme-frame" aria-hidden="true"><span class="preview" data-theme="oriole"><span class="preview-rail"><i></i><i></i><i></i></span><span class="preview-panel"><i></i><i></i><b></b></span></span><span class="theme-check"><svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg></span></span>
@@ -911,7 +915,7 @@
               </div>
             </div>
           </div>
-          <p class="themes-line needs-js" aria-live="polite" data-system-line>Choose Match Windows to follow your own system.</p>
+          <p class="themes-line needs-js" aria-live="polite" data-system-line data-mac="Choose Match macOS to follow your own system.">Choose Match Windows to follow your own system.</p>
           <p class="themes-note">In oriole and Paper, even the small help text meets a 7:1 contrast ratio, and oriole's tests check it.</p>
         </div>
         <div class="themes-stage">
@@ -919,13 +923,16 @@
             <img class="perch" src="assets/brand/oriole-mark.svg" alt="" width="19" height="28" data-perch>
             <div class="app-window" data-app-window data-theme="oriole" data-rail="left">
               <div class="aw-title" aria-hidden="true">
+                <span class="aw-lights"><i></i><i></i><i></i></span>
                 <div class="aw-brand"><svg class="aw-mark"><use href="assets/icons.svg#mark"/></svg><span class="aw-name">oriole</span><span class="aw-divider"></span><span class="aw-pane">Discord</span></div>
+                <span class="aw-search"><svg><use href="assets/icons.svg#search"/></svg><span>Search or jump to a service or action</span></span>
                 <div class="aw-controls">
-                  <span class="aw-caption aw-caption--history"><svg><use href="assets/icons.svg#history"/></svg></span>
+                  <span class="aw-caption aw-caption--tool"><svg><use href="assets/icons.svg#messages-square"/></svg></span>
+                  <span class="aw-caption aw-caption--tool"><svg><use href="assets/icons.svg#coffee"/></svg></span>
                   <span class="aw-controls-line"></span>
-                  <span class="aw-caption"><svg><use href="assets/icons.svg#minimise"/></svg></span>
-                  <span class="aw-caption"><svg><use href="assets/icons.svg#maximise"/></svg></span>
-                  <span class="aw-caption aw-caption--close"><svg><use href="assets/icons.svg#close"/></svg></span>
+                  <span class="aw-caption aw-caption--window"><svg><use href="assets/icons.svg#minimise"/></svg></span>
+                  <span class="aw-caption aw-caption--window"><svg><use href="assets/icons.svg#maximise"/></svg></span>
+                  <span class="aw-caption aw-caption--window aw-caption--close"><svg><use href="assets/icons.svg#close"/></svg></span>
                 </div>
               </div>
               <div class="aw-rail">
@@ -1186,9 +1193,9 @@
           <div data-reveal>
             <h3>In oriole</h3>
             <ul class="facts">
-              <li><svg aria-hidden="true"><use href="assets/icons.svg#hard-drive"/></svg>Sign-ins stay on your PC, each service in its own profile folder.</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#hard-drive"/></svg>Sign-ins stay on your computer, each account in a profile of its own.</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#bell"/></svg>Alerts say “New message” unless you ask for more.</li>
-              <li><svg aria-hidden="true"><use href="assets/icons.svg#history"/></svg>Notification history lives in memory and is gone when you quit.</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#messages-square"/></svg>Notification history lives in memory and is gone when you quit.</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#lock-keyhole"/></svg>The PIN keeps people out of the window. It isn't encryption, and only a salted hash of it is stored.</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#app-window"/></svg>Downloaded programs never run from oriole.</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#bug"/></svg>Report a problem shows you everything before anything is sent, and never includes your services, accounts, messages or file names.</li>
