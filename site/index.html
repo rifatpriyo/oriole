@@ -108,16 +108,17 @@
       </div>
 
       <div class="page">
-        <figure class="hero-figure">
-          <div class="hero-stage">
+        <figure class="hero-figure" data-search-demo>
+          <div class="hero-stage" id="hero-window">
             <div class="app-frame">
               <img class="perch" src="assets/brand/oriole-mark.svg" alt="" width="19" height="28" data-perch>
               <div class="app-window" data-app-window data-theme="oriole" data-rail="left">
-                <div class="aw-title" aria-hidden="true">
-                  <span class="aw-lights"><i></i><i></i><i></i></span>
-                  <div class="aw-brand"><svg class="aw-mark"><use href="assets/icons.svg#mark"/></svg><span class="aw-name">oriole</span><span class="aw-divider" hidden></span><span class="aw-pane" hidden></span></div>
-                  <span class="aw-search"><svg><use href="assets/icons.svg#search"/></svg><span>Search or jump to a service or action</span></span>
-                  <div class="aw-controls">
+                <div class="aw-title">
+                  <span class="aw-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <div class="aw-brand" aria-hidden="true"><svg class="aw-mark"><use href="assets/icons.svg#mark"/></svg><span class="aw-name">oriole</span><span class="aw-divider" hidden></span><span class="aw-pane" hidden></span></div>
+                  <button class="aw-search" type="button" aria-label="Search oriole" aria-haspopup="dialog" aria-expanded="false"><svg aria-hidden="true"><use href="assets/icons.svg#search"/></svg><span aria-hidden="true">Search or jump to a service or action</span></button>
+                  <div class="aw-controls" aria-hidden="true">
+                    <span class="aw-count" hidden><span class="count-moon"><svg class="count-ring" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10"/><circle cx="11" cy="11" r="10" pathLength="100" transform="rotate(-90 11 11)"/></svg><svg><use href="assets/icons.svg#moon"/></svg></span><span data-digits></span></span>
                     <span class="aw-caption aw-caption--tool"><svg><use href="assets/icons.svg#messages-square"/></svg></span>
                     <span class="aw-caption aw-caption--tool"><svg><use href="assets/icons.svg#coffee"/></svg></span>
                     <span class="aw-controls-line"></span>
@@ -138,7 +139,7 @@
                     <button class="aw-tile" type="button" data-service="telegram" data-name="Telegram" aria-label="Telegram"><span class="fill-icon"><img src="assets/services/telegram.svg" alt="" draggable="false"></span></button>
                   </div>
                   <div class="aw-rail-end" aria-hidden="true">
-                    <span class="aw-tile"><svg><use href="assets/icons.svg#bell"/></svg></span>
+                    <span class="aw-tile" data-bell><svg><use href="assets/icons.svg#bell"/></svg></span>
                     <span class="aw-tile"><svg><use href="assets/icons.svg#download"/></svg></span>
                     <span class="aw-tile"><svg><use href="assets/icons.svg#settings"/></svg></span>
                   </div>
@@ -163,7 +164,7 @@
               </div>
             </div>
           </div>
-          <figcaption class="quiet">The real layout, drawn in HTML. <span class="needs-js">Click a service.</span></figcaption>
+          <figcaption class="quiet"><span role="status" data-said>The real layout, drawn in HTML.</span> <span class="tries needs-js" data-tries>Click a service, or search for <button type="button" data-try="dark">dark</button><button type="button" data-try="mute">mute</button><button type="button" data-try="lock">lock</button><button type="button" data-try="Slack">Slack</button></span></figcaption>
         </figure>
       </div>
     </section>
@@ -266,48 +267,48 @@
         <article class="chapter" aria-labelledby="classes-title" data-time="09:15">
           <div data-reveal>
             <p class="kicker mono">09:15 · Classes</p>
-            <h3 id="classes-title">School and personal accounts never mix.</h3>
-            <p class="chapter-body">Every service keeps its own sign-in, in its own profile on your PC. Google Classroom can use a school account and Outlook a work one, while Gmail stays personal. Pages stay loaded while you switch, so a half-written message is still there when you come back.</p>
+            <h3 id="classes-title">Two Gmails, side by side.</h3>
+            <p class="chapter-body">Discord, WhatsApp, Classroom, Slack, Gmail and Outlook take up to four accounts each, so school, work and home stay apart. Name them as you like, and set each Outlook to personal, or to work or school. Pages stay loaded while you switch, so a half-written message waits for you.</p>
             <ul class="facts">
-              <li><svg aria-hidden="true"><use href="assets/icons.svg#key-round"/></svg>Each service has its own sign-in</li>
-              <li><svg aria-hidden="true"><use href="assets/icons.svg#globe"/></svg>Sign in on the provider's own page</li>
-              <li><svg aria-hidden="true"><use href="assets/icons.svg#layers"/></svg>Pages stay open while you switch</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#layers"/></svg>Up to four accounts per service</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#key-round"/></svg>Own sign-in, badge and alerts for each</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#plus"/></svg>Right-click a service to add one</li>
             </ul>
           </div>
           <figure class="bubble chapter-figure" data-reveal>
             <p class="shown-in mono">Shown in oriole</p>
-            <p class="visually-hidden">Google Classroom and Gmail side by side in oriole. Classroom is signed in as ayesha@school.example and Gmail as ayesha.k@example.com, each in its own profile.</p>
-            <div data-demo="profiles" inert>
-              <div class="demo-choice" role="radiogroup" aria-label="Open service">
-                <button type="button" role="radio" aria-checked="true" data-value="classroom">Classroom</button>
-                <button type="button" role="radio" aria-checked="false" data-value="gmail">Gmail</button>
-              </div>
-              <div class="app-piece profiles" data-theme="oriole">
-                <div class="profile is-selected" data-profile="classroom">
-                  <div class="profile-page">
-                    <p class="profile-name"><img src="assets/services/classroom.svg" alt="" draggable="false">Google Classroom</p>
-                    <p class="profile-account">ayesha@school.example</p>
-                    <p class="profile-item"><b>Lab report 3 due Friday 23:59</b><span>Physics</span></p>
-                    <p class="profile-item"><b>New material: Week 7 slides</b><span>Design history</span></p>
-                    <p class="profile-item"><b>Room change on Tuesday</b><span>Design history</span></p>
+            <p class="visually-hidden">oriole's rail with two WhatsApp accounts, two Gmail accounts and Outlook. The two of each have a small number on their icon and their own unread badge. The first Gmail account is open, signed in as ayesha.k@example.com.</p>
+            <div data-demo="accounts" inert>
+              <div class="app-piece accounts-piece" data-theme="oriole">
+                <div class="aw-rail">
+                  <div class="aw-services" role="tablist" aria-label="Accounts" aria-orientation="vertical">
+                    <button class="aw-tile" type="button" role="tab" id="account-whatsapp-1" aria-controls="account-page" aria-haspopup="menu" aria-selected="false" tabindex="-1" data-account="whatsapp-1" data-service="whatsapp" data-brand="WhatsApp" aria-label="WhatsApp, 3 unread"><span class="fill-icon"><img src="assets/services/whatsapp.svg" alt="" draggable="false"><span class="aw-chip" aria-hidden="true">1</span></span><span class="aw-badge" aria-hidden="true">3</span></button>
+                    <button class="aw-tile" type="button" role="tab" id="account-whatsapp-2" aria-controls="account-page" aria-haspopup="menu" aria-selected="false" tabindex="-1" data-account="whatsapp-2" data-service="whatsapp" data-brand="WhatsApp" aria-label="Shop phone, 1 unread"><span class="fill-icon"><img src="assets/services/whatsapp.svg" alt="" draggable="false"><span class="aw-chip" aria-hidden="true">2</span></span><span class="aw-badge" aria-hidden="true">1</span></button>
+                    <button class="aw-tile" type="button" role="tab" id="account-gmail-1" aria-controls="account-page" aria-haspopup="menu" aria-selected="true" tabindex="0" data-account="gmail-1" data-service="gmail" data-brand="Gmail" aria-label="Gmail"><span class="fill-icon"><img src="assets/services/gmail.svg" alt="" draggable="false"><span class="aw-chip" aria-hidden="true">1</span></span></button>
+                    <button class="aw-tile" type="button" role="tab" id="account-gmail-2" aria-controls="account-page" aria-haspopup="menu" aria-selected="false" tabindex="-1" data-account="gmail-2" data-service="gmail" data-brand="Gmail" aria-label="School mail, 2 unread"><span class="fill-icon"><img src="assets/services/gmail.svg" alt="" draggable="false"><span class="aw-chip" aria-hidden="true">2</span></span><span class="aw-badge" aria-hidden="true">2</span></button>
+                    <button class="aw-tile" type="button" role="tab" id="account-outlook-1" aria-controls="account-page" aria-haspopup="menu" aria-selected="false" tabindex="-1" data-account="outlook-1" data-service="outlook" data-brand="Outlook" aria-label="Outlook"><span class="fill-icon"><img src="assets/services/outlook.svg" alt="" draggable="false"><span class="aw-chip" aria-hidden="true" hidden>1</span></span></button>
                   </div>
-                  <p class="profile-note">Its own profile</p>
+                  <div class="aw-rail-end" aria-hidden="true"><span class="aw-tile"><svg><use href="assets/icons.svg#settings"/></svg></span></div>
                 </div>
-                <div class="profiles-line"></div>
-                <div class="profile" data-profile="gmail">
-                  <div class="profile-page">
-                    <p class="profile-name"><img src="assets/services/gmail.svg" alt="" draggable="false">Gmail</p>
-                    <p class="profile-account">ayesha.k@example.com</p>
-                    <p class="profile-item"><b>Tom</b><span>Garden photos</span></p>
-                    <p class="profile-item"><b>Lina</b><span>Train times for Saturday</span></p>
-                    <p class="profile-item"><b>City library</b><span>Your book is ready</span></p>
-                    <div class="profile-draft">
-                      <input type="text" maxlength="80" autocomplete="off" aria-label="Reply to Tom" placeholder="Write a reply" value="Hi Tom, ">
-                      <p role="status" data-kept></p>
+                <div class="account-page" id="account-page" role="tabpanel" aria-labelledby="account-gmail-1">
+                  <div>
+                    <p class="profile-name"><img src="assets/services/gmail.svg" alt="" draggable="false"><span data-name>Gmail</span></p>
+                    <p class="profile-account" data-who>ayesha.k@example.com</p>
+                    <div data-rows>
+                      <p class="profile-item"><b>Tom</b><span>Garden photos</span></p>
+                      <p class="profile-item"><b>Lina</b><span>Train times for Saturday</span></p>
+                      <p class="profile-item"><b>City library</b><span>Your book is ready</span></p>
                     </div>
                   </div>
-                  <p class="profile-note">Its own profile</p>
+                  <div class="profile-draft">
+                    <input type="text" maxlength="80" autocomplete="off" aria-label="Reply in Gmail" placeholder="Write a reply" value="Hi Tom, ">
+                    <p role="status" data-note></p>
+                  </div>
                 </div>
+              </div>
+              <div class="demo-foot needs-js">
+                <p>Right-click a service.</p>
+                <button class="demo-button" type="button" data-menu>Open its menu</button>
               </div>
             </div>
           </figure>
@@ -480,18 +481,29 @@
           <div data-reveal>
             <p class="kicker mono">14:00 · Focus</p>
             <h3 id="focus-title">Do not disturb, for exactly as long as you need.</h3>
-            <p class="chapter-body">The bell on the rail holds back alerts and service sounds for any time from 5 minutes to 12 hours, until tomorrow morning, or until you turn it off. Badges still count. When it ends, one alert says which services had something new.</p>
+            <p class="chapter-body">Click the bell and turn the dial, from 5 minutes to 12 hours. The title bar counts down, and you can change the time while it runs. Right-click the bell for a quick menu. Alerts and service sounds wait, badges still count, and one alert at the end says what was new.</p>
             <ul class="facts">
-              <li><svg aria-hidden="true"><use href="assets/icons.svg#timer"/></svg>From 5 minutes to until you turn it off</li>
+              <li><svg aria-hidden="true"><use href="assets/icons.svg#timer"/></svg>Or until morning, or until you turn it off</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#bell-dot"/></svg>Badges keep counting</li>
               <li><svg aria-hidden="true"><use href="assets/icons.svg#message-square-text"/></svg>One summary when it ends</li>
             </ul>
           </div>
           <figure class="bubble chapter-figure" data-reveal>
             <p class="shown-in mono">Shown in oriole</p>
-            <p class="visually-hidden">A part of oriole's rail with four services, two of them with unread counts, and the bell that turns on Do not disturb. Google Classroom is open beside it.</p>
+            <p class="visually-hidden">oriole's Do not disturb dial, set to 1 hour 30 minutes, until 15:30. Under it are quick lengths and the button that turns it on. The bell that opens it is on the rail beside it, under four services.</p>
             <div data-demo="dnd" inert>
               <div class="app-piece dnd-piece" data-theme="oriole">
+                <div class="aw-title">
+                  <div class="aw-controls">
+                    <button class="aw-count" type="button" aria-label="The time left. Open Do not disturb" aria-haspopup="dialog" hidden><span class="count-moon"><svg class="count-ring" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10"/><circle cx="11" cy="11" r="10" pathLength="100" transform="rotate(-90 11 11)"/></svg><svg><use href="assets/icons.svg#moon"/></svg></span><span data-digits></span></button>
+                    <span class="aw-caption aw-caption--tool" aria-hidden="true"><svg><use href="assets/icons.svg#messages-square"/></svg></span>
+                    <span class="aw-caption aw-caption--tool" aria-hidden="true"><svg><use href="assets/icons.svg#coffee"/></svg></span>
+                    <span class="aw-controls-line" aria-hidden="true"></span>
+                    <span class="aw-caption aw-caption--window" aria-hidden="true"><svg><use href="assets/icons.svg#minimise"/></svg></span>
+                    <span class="aw-caption aw-caption--window" aria-hidden="true"><svg><use href="assets/icons.svg#maximise"/></svg></span>
+                    <span class="aw-caption aw-caption--window aw-caption--close" aria-hidden="true"><svg><use href="assets/icons.svg#close"/></svg></span>
+                  </div>
+                </div>
                 <div class="aw-rail">
                   <div class="aw-services" aria-hidden="true">
                     <span class="aw-tile" data-tile="whatsapp" data-name="WhatsApp"><img src="assets/services/whatsapp.svg" alt="" draggable="false"><span class="aw-badge roll"><span>2</span></span></span>
@@ -500,7 +512,7 @@
                     <span class="aw-tile" data-tile="gmail" data-name="Gmail"><img src="assets/services/gmail.svg" alt="" draggable="false"><span class="aw-badge roll"><span>1</span></span></span>
                   </div>
                   <div class="aw-rail-end">
-                    <button class="aw-tile" type="button" aria-label="Do not disturb" aria-pressed="false" aria-haspopup="menu" aria-expanded="false" data-bell>
+                    <button class="aw-tile" type="button" aria-label="Do not disturb" aria-pressed="false" aria-haspopup="dialog" aria-expanded="true" data-bell>
                       <span class="dnd" aria-hidden="true">
                         <svg class="dnd-time" viewBox="0 0 44 44" data-off><circle class="dnd-track" cx="22" cy="22" r="21"/><circle class="dnd-arc" cx="22" cy="22" r="21" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 22 22)"/></svg>
                         <span class="dnd-ripple"></span>
@@ -518,6 +530,26 @@
                   <div class="sketch"><span></span><span></span><span></span><span></span></div>
                   <div class="sketch"><span></span><span></span><span></span></div>
                 </div>
+                <div class="dnd-card" role="dialog" aria-labelledby="dnd-card-title" aria-describedby="dnd-card-state">
+                  <div class="dnd-card-head"><p id="dnd-card-title">Do not disturb</p><p id="dnd-card-state" data-state>Off</p></div>
+                  <div class="dial" role="slider" tabindex="0" aria-label="How long" aria-valuemin="5" aria-valuemax="720" aria-valuenow="90" aria-valuetext="1 hour 30 minutes, until 15:30">
+                      <svg viewBox="-108 -108 216 216" width="216" height="216" focusable="false" aria-hidden="true">
+                        <defs><linearGradient id="dial-right" gradientUnits="userSpaceOnUse" x1="0" y1="-77" x2="0" y2="77"><stop class="dial-a" offset="0"/><stop class="dial-b" offset="1"/></linearGradient><linearGradient id="dial-left" gradientUnits="userSpaceOnUse" x1="0" y1="77" x2="0" y2="-77"><stop class="dial-b" offset="0"/><stop class="dial-c" offset="1"/></linearGradient></defs>
+                        <circle class="dial-track" r="77"/>
+                        <path class="dial-tick" d="M0 -86L0 -88.5M19.5 -83.8L20 -86.2M54.4 -66.6L56 -68.5M68.1 -52.5L70.1 -54M84.3 -17.1L86.7 -17.6M86 2.5L88.5 2.5M83.2 21.9L85.6 22.5M76.1 40.1L78.3 41.3M65 56.3L66.9 58M37 77.6L38.1 79.9M22.3 83.1L22.9 85.5M6.7 85.7L6.9 88.2M-24.4 82.5L-25.1 84.9M-39 76.6L-40.2 78.9M-52.4 68.2L-53.9 70.2M-63.9 57.5L-65.8 59.2M-73.3 44.9L-75.5 46.2M-80.3 30.8L-82.6 31.7M-84.6 15.7L-87 16.1M-85.6 -8.4L-88.1 -8.7M-84.3 -16.8L-86.8 -17.3M-82.3 -25L-84.7 -25.7M-79.5 -32.9L-81.8 -33.9M-75.8 -40.5L-78.1 -41.7M-71.5 -47.8L-73.6 -49.2M-66.5 -54.6L-68.4 -56.1M-54.6 -66.5L-56.1 -68.4M-47.8 -71.5L-49.2 -73.6M-40.5 -75.8L-41.7 -78.1M-32.9 -79.5L-33.9 -81.8M-25 -82.3L-25.7 -84.7M-16.8 -84.3L-17.3 -86.8M-8.4 -85.6L-8.7 -88.1"/>
+                        <path class="dial-tick dial-tick--mark" d="M37.9 -77.2L40.2 -81.7M78.2 -35.7L82.8 -37.8M50.5 69.6L53.5 73.6M-9 85.5L-9.5 90.5M-86 0L-91 0M-60.8 -60.8L-64.3 -64.3M0 -86L0 -91"/>
+                        <g class="dial-marks"><text x="45.3" y="-92.1">15m</text><text x="96.1" y="-43.9">30m</text><text x="59.3" y="81.6">1h</text><text x="-10.3" y="98.1">2h</text><text x="-99.6" y="0">4h</text><text x="-71.6" y="-71.6">8h</text><text x="0" y="-98">12h</text></g>
+                        <g class="dial-arc"><path d="M0-77A77 77 0 0 1 0 77" pathLength="1" stroke="url(#dial-right)" stroke-dasharray="0.9167 2"/><path d="M0 77A77 77 0 0 1 0-77" pathLength="1" stroke="url(#dial-left)" stroke-dasharray="0 2" hidden/></g>
+                        <g class="dial-knob" transform="translate(19.93 74.38)"><circle class="dial-focus" r="17"/><circle class="dial-grip" r="12"/></g>
+                      </svg>
+                      <div class="dial-centre" aria-hidden="true"><p class="dial-length"><span><b>1</b> h</span><span><b>30</b> min</span></p><p class="dial-until">until 15:30</p></div>
+                    </div>
+                  <div class="dnd-options">
+                    <div class="dnd-chips" role="group" aria-label="Quick lengths" data-chips><button class="ap-button ap-button--soft" type="button">30 min</button><button class="ap-button ap-button--soft" type="button">1 h</button><button class="ap-button ap-button--soft" type="button">2 h</button><button class="ap-button ap-button--soft" type="button">8 h</button></div>
+                    <div class="dnd-ends"><button class="ap-button ap-button--ghost ap-button--small" type="button" data-morning>Until tomorrow morning</button><button class="ap-button ap-button--ghost ap-button--small" type="button" data-forever>Until I turn it off</button></div>
+                    <div class="dnd-actions"><button class="ap-button ap-button--main" type="button" data-main>Turn on for 1 h 30 min</button><button class="ap-button ap-button--soft" type="button" data-off-button hidden>Turn off</button></div>
+                  </div>
+                </div>
                 <div class="win-toast-place" role="status">
                   <div class="win-toast" hidden>
                     <div class="win-toast-head"><img src="assets/brand/oriole-app-icon-small.svg" alt="" width="16" height="16">oriole<button type="button" aria-label="Close the alert" data-close><svg aria-hidden="true"><use href="assets/icons.svg#x"/></svg></button></div>
@@ -526,7 +558,7 @@
                 </div>
               </div>
               <div class="demo-foot">
-                <p class="needs-js">Click the bell. Demo time runs 60× faster.</p>
+                <p class="needs-js">Turn the dial. Demo time runs 60× faster.</p>
               </div>
             </div>
           </figure>
@@ -833,9 +865,9 @@
             <p>An update installs only if its signature matches the key built into oriole.</p>
           </li>
           <li class="thing">
-            <span class="thing-icon"><svg aria-hidden="true"><use href="assets/icons.svg#bug"/></svg></span>
-            <h3>Report a problem</h3>
-            <p>A pre-filled GitHub issue or email. You see all of it before it's sent.</p>
+            <span class="thing-icon"><svg aria-hidden="true"><use href="assets/icons.svg#coffee"/></svg></span>
+            <h3>Found a bug? Try the cup.</h3>
+            <p>The cup at the top right fills in a GitHub issue or an email. You read it before you send it.</p>
           </li>
           <li class="thing">
             <span class="thing-icon"><svg aria-hidden="true"><use href="assets/icons.svg#plus"/></svg></span>
@@ -848,9 +880,9 @@
             <p>Removing Messenger or Outlook keeps its sign-in, unless you choose to delete its data too.</p>
           </li>
           <li class="thing">
-            <span class="thing-icon"><svg aria-hidden="true"><use href="assets/icons.svg#arrow-right-left"/></svg></span>
-            <h3>Moving from Messaging</h3>
-            <p>Sign-ins, settings, theme and downloads come with you.</p>
+            <span class="thing-icon"><svg aria-hidden="true"><use href="assets/icons.svg#search"/></svg></span>
+            <h3>Search from the title bar</h3>
+            <p>Jump to a service or account, or type “dark”, “mute” or “lock”. <a href="#hero-window">Try it above</a></p>
           </li>
           <li class="thing">
             <span class="thing-icon"><span class="droplet" data-droplet><svg aria-hidden="true"><use href="assets/icons.svg#droplet"/></svg><svg class="droplet-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7"/></svg></span></span>

@@ -256,3 +256,17 @@ export function openMenu(button, piece, entries, { look = '', side = false } = {
   });
   return close;
 }
+
+/** Runs `open` on a right click, a long press, the menu key or Shift+F10. */
+export function onContextMenu(element, open) {
+  element.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    // Windows sends this after the key below, too.
+    if (!element.closest('.app-piece').querySelector('.menu')) open(event.target);
+  });
+  element.addEventListener('keydown', (event) => {
+    if (event.key !== 'ContextMenu' && !(event.key === 'F10' && event.shiftKey)) return;
+    event.preventDefault();
+    open(event.target);
+  });
+}

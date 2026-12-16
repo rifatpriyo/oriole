@@ -451,6 +451,12 @@ html:not(.js) .needs-js { display: none; }
   font-size: 0.875rem;
   text-align: center;
 }
+/* Words to try in the window's search. */
+.tries button { margin-left: 6px; padding: 2px 10px; border: 1px solid var(--edge-strong); border-radius: 999px; background: var(--surface); color: var(--ink); line-height: 1.45; cursor: pointer; transition: background-color var(--fast) ease; }
+.tries button:focus-visible { border-radius: 999px; }
+@media (hover: hover) and (pointer: fine) {
+  .tries button:hover { background: var(--surface-2); }
+}
 .perch {
   position: absolute;
   z-index: 1;
