@@ -378,7 +378,7 @@ html:not(.js) .needs-js { display: none; }
   margin-bottom: 20px;
 }
 .text-link { color: var(--ink); font-weight: 600; }
-.hero-actions .quiet { margin-top: 4px; font-size: 0.9375rem; }
+.hero-actions .quiet { margin-bottom: 4px; font-size: 0.9375rem; }
 .other-system {
   display: flex;
   flex-wrap: wrap;
@@ -543,44 +543,52 @@ html:not(.js) .needs-js { display: none; }
 }
 
 /* -------------------------------------------------------------- download */
+/* A card for each system, side by side where there is room. On a Mac, the Mac's
+   comes first (platform.js). */
+.download-cards { display: grid; gap: 14px; margin-top: clamp(28px, 2.6vw, 36px); }
 .download-card {
-  margin-top: clamp(36px, 4vw, 52px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: clamp(18px, 1.7vw, 24px);
   border: 1px solid var(--edge);
   border-radius: var(--radius-card);
   background: var(--surface);
 }
-.download-main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 32px 48px;
-  padding: clamp(24px, 3vw, 36px) clamp(24px, 4vw, 48px);
+.download-app { display: flex; align-items: flex-start; gap: 16px; }
+/* The icon is as dark as the card, so it gets an edge. */
+.download-app img { flex: none; border-radius: 11px; box-shadow: 0 0 0 1px var(--edge-strong); }
+.download-app h3 { font-size: 1.5rem; }
+.download-app p { margin-top: 5px; font-size: 0.9375rem; line-height: 1.45; text-wrap: balance; }
+/* Ivory and not amber, which means unread. */
+.tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 9px;
+  border: 1px solid var(--ivory);
+  border-radius: 999px;
+  color: var(--ivory);
+  font: 600 0.75rem / 1.4 var(--font-text);
+  letter-spacing: 0;
+  vertical-align: 0.3em;
 }
-.download-app { display: flex; align-items: center; gap: 20px; }
-.download-app h3 { font-size: 1.625rem; }
-.download-app p { margin-top: 6px; }
-.download-app time { white-space: nowrap; }
-.download-get { display: grid; justify-items: center; gap: 12px; }
-.download-get .mono { overflow-wrap: anywhere; }
-.download-foot p { max-width: none; }
-.download-foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 48px;
-  padding: 20px clamp(24px, 4vw, 48px);
-  border-top: 1px solid var(--edge);
-  font-size: 0.9375rem;
-}
-@media (max-width: 639.98px) {
-  .download-app { align-items: flex-start; }
-  .download-get { width: 100%; }
-  .download-get .button { width: 100%; }
+.download-card .button { width: 100%; }
+.download-first { width: 100%; padding-top: 16px; border-top: 1px solid var(--edge); font-size: 0.9375rem; line-height: 1.5; }
+.download-first h4 { font: 600 0.9375rem / 1.4 var(--font-text); letter-spacing: 0; }
+.download-first ol { display: grid; gap: 4px; margin: 8px 0 0; padding-left: 1.4em; color: var(--ink-2); }
+.download-first strong { color: var(--ink); font-weight: 600; }
+code { font-family: var(--font-mono); font-size: 0.92em; }
+.download-foot { max-width: none; margin-top: 4px; color: var(--ink-2); font-size: 0.9375rem; text-align: center; }
+.download-foot time { white-space: nowrap; }
+@media (min-width: 800px) {
+  .download-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .download-foot { grid-column: 1 / -1; }
 }
 
 /* Questions that open. Native <details>, so they work without scripts. */
 .answers { margin-top: 24px; }
+.closing .answers { margin-top: 12px; }
 .answers details { border-bottom: 1px solid var(--edge); }
 .answers summary {
   display: flex;
@@ -627,7 +635,7 @@ html:not(.js) .needs-js { display: none; }
 .closing-flight { display: inline-block; margin-left: 0.14em; }
 /* It stands on the line, as the letters do. */
 .closing-flight img { width: auto; height: 0.86em; }
-.closing-top .button { margin-top: 28px; }
+.closing-top .button { margin-top: 26px; }
 
 /* ---------------------------------------------------------------- footer */
 .footer {

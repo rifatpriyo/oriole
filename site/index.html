@@ -85,7 +85,7 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="page hero-text">
         <!-- Each release: change the words after the dot. The version is live. -->
-        <a class="news-pill" href="changelog.html"><span>v<span data-version>0.6.1</span> · Search from the title bar, and a lock shortcut</span></a>
+        <a class="news-pill" href="changelog.html"><span>v<span data-version>0.6.1</span> · Now on Mac, plus title bar search</span></a>
         <h1 id="hero-title">Everything that pings you, <span>in one calm place.</span></h1>
         <p class="lede">oriole puts WhatsApp, Discord, Slack, Microsoft Teams, Gmail, Outlook, Telegram and Google Classroom side by side in one small Windows app. Each keeps its own sign-in, and pages stay open while you switch.</p>
         <div class="hero-actions">
@@ -93,10 +93,10 @@
             <a class="button" href="https://github.com/rifatpriyo/oriole/releases/latest" data-download>Download for Windows</a>
             <a class="text-link" href="#features">See what it does</a>
           </div>
-          <p class="mono">v<span data-version>0.6.1</span> · <span data-size>4.1 MB</span> · Windows, 64-bit · <span class="keep">built in Rust</span></p>
-          <p class="quiet">Free. No account, no ads, no tracking.</p>
+          <p class="quiet">Also for <a href="https://github.com/rifatpriyo/oriole/releases/download/v0.6.1/oriole_0.6.1_universal.dmg" data-download="mac" data-also>Mac</a>. No account, no ads, no tracking.</p>
+          <p class="mono">Free · <span class="keep">Windows 10 and 11</span> · <span class="keep">macOS 14 or later</span></p>
           <div class="other-system" data-other-system hidden>
-            <p>oriole runs on Windows. On another device? Send yourself the link.</p>
+            <p>oriole runs on Windows and Mac. Send yourself the link for later.</p>
             <button class="button button--quiet" type="button">Copy the link</button>
             <span role="status"></span>
           </div>
@@ -1105,7 +1105,7 @@
           <p>The gigabytes come back from services that sleep and the ones you don't open. The rest of this keeps oriole itself small.</p>
           <ul class="built-grid">
             <li><span class="thing-icon"><svg aria-hidden="true"><use href="assets/icons.svg#cpu"/></svg></span><h4>Built in Rust</h4><p>The window, the tray, alerts, downloads and the PIN lock are Rust, compiled to native Windows code. There's no Node.js and no garbage collector.</p></li>
-            <li><span class="thing-icon"><svg aria-hidden="true"><use href="assets/icons.svg#package"/></svg></span><h4>Tauri 2, not Electron</h4><p>oriole carries no browser of its own, so the installer is about <span data-size>4.1 MB</span>. Discord takes 1.08 GB on disk.<sup class="refs"><a href="#source-2" aria-label="Source 2">2</a></sup></p></li>
+            <li><span class="thing-icon"><svg aria-hidden="true"><use href="assets/icons.svg#package"/></svg></span><h4>Tauri 2, not Electron</h4><p>oriole carries no browser of its own, so the Windows installer is about <span data-size="windows">4.1 MB</span>. Discord takes 1.08 GB on disk.<sup class="refs"><a href="#source-2" aria-label="Source 2">2</a></sup></p></li>
             <li><span class="thing-icon"><svg aria-hidden="true"><use href="assets/icons.svg#globe"/></svg></span><h4>WebView2, from Windows</h4><p>The engine that shows each service is part of Windows, which keeps it up to date.</p></li>
             <li><span class="thing-icon"><svg aria-hidden="true"><use href="assets/icons.svg#feather"/></svg></span><h4>Svelte 5 for the interface</h4><p>The sidebar, Settings and panels compile to small, plain JavaScript.</p></li>
             <li><span class="thing-icon"><svg aria-hidden="true"><use href="assets/icons.svg#moon"/></svg></span><h4>Sleep, and only what you open</h4><p>Services you choose can sleep, so Windows can reuse their memory. Never during a call. One you haven't opened isn't running, unless you load it at sign-in.</p></li>
@@ -1254,40 +1254,54 @@
       <div class="page">
         <div class="closing-top">
           <h2 id="closing-title">Let the pings land somewhere <span class="closing-end">calm.<span class="closing-flight"><img src="assets/brand/oriole-mark.svg" alt="" width="38" height="56" data-closing-bird></span></span></h2>
-          <p class="lede">Ready when you are.</p>
           <a class="button" href="https://github.com/rifatpriyo/oriole/releases/latest" data-download>Download for Windows</a>
         </div>
-        <div class="download-card" data-reveal>
-          <div class="download-main">
+        <div class="download-cards" data-reveal>
+          <article class="download-card" data-card="windows" aria-labelledby="card-windows">
             <div class="download-app">
-              <img src="assets/brand/oriole-app-icon.svg" alt="" width="64" height="64">
+              <img src="assets/brand/oriole-app-icon.svg" alt="" width="44" height="44">
               <div>
-                <h3>oriole for Windows</h3>
-                <p class="quiet">Version <span data-version>0.6.1</span> · released <time datetime="2026-12-15" data-release-date>15 Dec 2026</time> · <span data-size>4.1 MB</span></p>
+                <h3 id="card-windows">oriole for Windows</h3>
+                <p class="quiet">Windows 10 and 11 · <span class="keep">64-bit</span> · <code>.exe</code> installer · <span data-size="windows">4.1 MB</span></p>
               </div>
             </div>
-            <div class="download-get">
-              <a class="button" href="https://github.com/rifatpriyo/oriole/releases/latest" data-download>Download the installer</a>
-              <p class="mono quiet" data-file>oriole_0.6.1_x64-setup.exe</p>
+            <a class="button" href="https://github.com/rifatpriyo/oriole/releases/latest" data-download="windows">Download for Windows</a>
+            <div class="download-first">
+              <h4>First time on Windows</h4>
+              <ol>
+                <li>Open the installer. It has no code-signing certificate yet, so Windows may say it protected your PC.</li>
+                <li>Choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+              </ol>
             </div>
-          </div>
-          <div class="download-foot">
-            <p class="quiet">Windows, 64-bit. Uses Microsoft Edge WebView2, which Windows 11 already has.</p>
-            <a href="https://github.com/rifatpriyo/oriole/releases">All releases and checksums</a>
-          </div>
+          </article>
+          <article class="download-card" data-card="mac" aria-labelledby="card-mac">
+            <div class="download-app">
+              <img src="assets/brand/oriole-app-icon.svg" alt="" width="44" height="44">
+              <div>
+                <h3 id="card-mac">oriole for Mac <span class="tag">Preview</span></h3>
+                <p class="quiet">macOS 14 or later · Apple silicon and Intel · <code>.dmg</code> · <span data-size="mac">11.9 MB</span></p>
+              </div>
+            </div>
+            <a class="button" href="https://github.com/rifatpriyo/oriole/releases/download/v0.6.1/oriole_0.6.1_universal.dmg" data-download="mac">Download for Mac</a>
+            <div class="download-first">
+              <h4>First time on a Mac</h4>
+              <ol>
+                <li>Open the <code>.dmg</code> and drag oriole to Applications.</li>
+                <li>Open oriole. macOS says it can't check it, because oriole isn't notarized yet.</li>
+                <li>Go to <strong>System Settings → Privacy &amp; Security</strong>, scroll down, and click <strong>Open Anyway</strong>. You only do this once.</li>
+              </ol>
+            </div>
+          </article>
+          <p class="download-foot">Version <span data-version>0.6.1</span> · released <time datetime="2026-12-15" data-release-date>15 Dec 2026</time>. oriole tells you about new versions by itself. The SHA-256 of each file is in <a href="https://github.com/rifatpriyo/oriole/releases/latest">the release notes on GitHub</a>.</p>
         </div>
         <div class="answers" data-reveal>
           <details>
-            <summary>Windows says it protected your PC<span class="plus" aria-hidden="true"></span></summary>
-            <p>oriole's installer has no code-signing certificate yet, so SmartScreen doesn't know it. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. Each release lists the installer's SHA-256 if you'd like to compare it first.</p>
+            <summary>Why does my Mac say it can't check oriole?<span class="plus" aria-hidden="true"></span></summary>
+            <p>Because oriole isn't notarized by Apple yet, so macOS blocks it the first time. The three steps above let it through. To compare your download first, its SHA-256 is in <a href="https://github.com/rifatpriyo/oriole/releases/latest">the release notes</a>.</p>
           </details>
           <details>
             <summary>Coming from Messaging?<span class="plus" aria-hidden="true"></span></summary>
             <p>Messaging is oriole's old name. Install oriole and it offers to remove Messaging. Your sign-ins, settings, theme and downloads come with you the first time oriole opens.</p>
-          </details>
-          <details>
-            <summary>Already on 0.5.0 to 0.5.3?<span class="plus" aria-hidden="true"></span></summary>
-            <p>Open <strong>Settings → About → Check for updates</strong> once. From 0.5.4 on, oriole checks by itself every week.</p>
           </details>
         </div>
       </div>

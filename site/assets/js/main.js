@@ -15,6 +15,7 @@ import { setUpThemes } from './demos/themes.js';
 import { setUpMemory } from './memory.js';
 import { setUpAppWindows } from './mock-window.js';
 import { setUpNav } from './nav.js';
+import { setUpPlatform } from './platform.js';
 import { setUpOtherSystem, setUpRelease } from './release.js';
 import { setUpReveal } from './reveal.js';
 import { setUpScrollCue } from './scroll-cue.js';
@@ -24,6 +25,7 @@ document.documentElement.classList.add('js');
 // The figures are only pictures until their scripts are here.
 for (const demo of document.querySelectorAll('[data-demo]')) demo.inert = false;
 
+setUpPlatform();
 setUpNav();
 setUpAppWindows();
 setUpReveal();
