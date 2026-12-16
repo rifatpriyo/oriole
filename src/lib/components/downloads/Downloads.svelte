@@ -16,6 +16,7 @@
   import * as Empty from '$lib/components/ui/empty';
   import * as Item from '$lib/components/ui/item';
   import ProgressRing from '$lib/components/brand/ProgressRing.svelte';
+  import { isMac, words } from '$lib/platform';
   import { baseService, serviceIcon, type Addon, type Download, type Service } from '$lib/shell';
   import { fileIcon, fullTime, groupByDay, relativeTime } from './downloadInfo';
   import FileName from './FileName.svelte';
@@ -129,7 +130,7 @@
                         {/if}
                         {#if item.opensInFolder}
                           <Badge variant="secondary" class="program">
-                            <ShieldIcon aria-hidden="true" /> Program · opens in folder
+                            <ShieldIcon aria-hidden="true" /> {words.opensInFolder}
                           </Badge>
                         {/if}
                       </Item.Description>
@@ -138,8 +139,8 @@
                       {#if item.state !== 'failed'}
                         {#if item.opensInFolder}
                           <Button size="sm" disabled={item.state !== 'done'}
-                            aria-label={`Show ${item.fileName} in folder`}
-                            onclick={() => run('reveal_download', { id: item.id })}>Show in folder</Button>
+                            aria-label={isMac ? `Show ${item.fileName} in Finder` : `Show ${item.fileName} in folder`}
+                            onclick={() => run('reveal_download', { id: item.id })}>{words.showInFolder}</Button>
                         {:else}
                           <Button size="sm" disabled={item.state !== 'done'}
                             aria-label={`Open ${item.fileName}`}
@@ -157,7 +158,7 @@
                         <DropdownMenu.Content align="end" class="w-auto min-w-48">
                           {#if !item.opensInFolder}
                             <DropdownMenu.Item disabled={item.state !== 'done'} onSelect={() => run('reveal_download', { id: item.id })}>
-                              <FolderOpenIcon aria-hidden="true" /> Show in folder
+                              <FolderOpenIcon aria-hidden="true" /> {words.showInFolder}
                             </DropdownMenu.Item>
                           {/if}
                           <DropdownMenu.Item disabled={item.state === 'saving'} onSelect={() => run('remove_download', { id: item.id })}>

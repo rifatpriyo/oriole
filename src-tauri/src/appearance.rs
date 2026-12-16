@@ -212,7 +212,16 @@ fn windows_dark_mode() -> bool {
         .map_or(true, |light| light == 0)
 }
 
-#[cfg(not(windows))]
+/// The same question on a Mac. The setting exists only while macOS is dark.
+#[cfg(target_os = "macos")]
+fn windows_dark_mode() -> bool {
+    use objc2_foundation::{ns_string, NSUserDefaults};
+    NSUserDefaults::standardUserDefaults()
+        .stringForKey(ns_string!("AppleInterfaceStyle"))
+        .is_some_and(|style| style.to_string().eq_ignore_ascii_case("dark"))
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn windows_dark_mode() -> bool {
     true
 }

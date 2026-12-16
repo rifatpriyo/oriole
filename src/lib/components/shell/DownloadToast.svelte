@@ -4,6 +4,7 @@
   import XIcon from '@lucide/svelte/icons/x';
   import { Button } from '$lib/components/ui/button';
   import FileName from '$lib/components/downloads/FileName.svelte';
+  import { words } from '$lib/platform';
   import type { Download } from '$lib/shell';
   import { windowActive } from '$lib/windowActive.svelte';
 
@@ -11,7 +12,7 @@
 
   let { item, act, dismiss }: { item: Download; act: (item: Download) => void; dismiss: () => void } = $props();
 
-  let actionLabel = $derived(item.state === 'failed' ? 'Show downloads' : item.opensInFolder ? 'Show in folder' : 'Open');
+  let actionLabel = $derived(item.state === 'failed' ? 'Show downloads' : item.opensInFolder ? words.showInFolder : 'Open');
 
   // A success leaves after 8 s. The countdown pauses while the strip is hovered
   // or has focus, and while Oriole is not the active window. A failure stays

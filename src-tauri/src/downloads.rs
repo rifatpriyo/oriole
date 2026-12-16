@@ -56,6 +56,42 @@ const EXECUTABLE_EXTENSIONS: &[&str] = &[
     "appinstaller",
 ];
 
+/// The same for a Mac, where some documents carry commands too.
+#[cfg(target_os = "macos")]
+const MAC_EXECUTABLE_EXTENSIONS: &[&str] = &[
+    "action",
+    "app",
+    "applescript",
+    "bash",
+    "command",
+    "configprofile",
+    "csh",
+    "fileloc",
+    "inetloc",
+    "jnlp",
+    "kext",
+    "ksh",
+    "mobileconfig",
+    "mpkg",
+    "osax",
+    "pkg",
+    "pl",
+    "plugin",
+    "prefpane",
+    "py",
+    "rb",
+    "saver",
+    "scpt",
+    "scptd",
+    "sh",
+    "shortcut",
+    "terminal",
+    "tool",
+    "webloc",
+    "workflow",
+    "zsh",
+];
+
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum DownloadState {
@@ -140,8 +176,17 @@ pub fn saving(app: &AppHandle, service: ServiceAccount) -> bool {
 
 /// A popup window that never showed a page: it opened only to fetch a file.
 fn blank_popup(webview: &Webview) -> bool {
-    webview.label().contains("-popup-")
-        && webview.url().is_ok_and(|url| url.as_str() == "about:blank")
+    // WebKit already gives the address of the file here.
+    #[cfg(target_os = "macos")]
+    {
+        crate::webviews::is_popup(webview.label())
+            && !crate::links::macos::shows_document(webview)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        webview.label().contains("-popup-")
+            && webview.url().is_ok_and(|url| url.as_str() == "about:blank")
+    }
 }
 
 fn hide_popup(app: &AppHandle, label: &str) {
@@ -242,7 +287,8 @@ pub fn setup(app: &AppHandle) {
     for entry in &mut entries {
         entry.opens_in_folder = opens_in_folder(&entry.path);
         if entry.state == DownloadState::Saving {
-            entry.state = if entry.path.is_file() {
+            // WebKit writes straight to the file, so what is there is only a part.
+            entry.state = if entry.path.is_file() && !cfg!(target_os = "macos") {
                 DownloadState::Done
             } else {
                 DownloadState::Failed
@@ -284,7 +330,9 @@ pub fn handler(
                         webview.label(),
                         destination.display()
                     );
-                    if blank {
+                    // WebKit reports every end itself, and the file is there
+                    // from the start.
+                    if blank && !cfg!(target_os = "macos") {
                         watch_for_file(
                             app.clone(),
                             webview.label().to_owned(),
@@ -403,6 +451,8 @@ fn requested(
         .or_else(|| name_from_url(url))
         .unwrap_or_default();
     let name = sanitize_file_name(&suggested);
+    #[cfg(target_os = "macos")]
+    let name = undo_wry_numbering(&directory, &name);
     let name = undo_webview_numbering(&directory, &name);
 
     let downloads = app.state::<Downloads>();
@@ -706,6 +756,23 @@ fn undo_webview_numbering(directory: &Path, name: &str) -> String {
     }
 }
 
+/// On a Mac it is Wry that numbers, and before the first dot: "a.b.pdf" becomes
+/// "a (1).b.pdf".
+#[cfg(target_os = "macos")]
+fn undo_wry_numbering(directory: &Path, name: &str) -> String {
+    name.split_once('.')
+        .and_then(|(stem, rest)| {
+            let (base, number) = stem.strip_suffix(')')?.rsplit_once(" (")?;
+            let original = format!("{base}.{rest}");
+            (!base.is_empty()
+                && !number.is_empty()
+                && number.chars().all(|ch| ch.is_ascii_digit())
+                && directory.join(&original).exists())
+            .then_some(original)
+        })
+        .unwrap_or_else(|| name.to_owned())
+}
+
 fn unique_path(directory: &Path, name: &str, taken: impl Fn(&Path) -> bool) -> PathBuf {
     let candidate = directory.join(name);
     if !taken(&candidate) {
@@ -728,7 +795,13 @@ fn unique_path(directory: &Path, name: &str, taken: impl Fn(&Path) -> bool) -> P
 fn opens_in_folder(path: &Path) -> bool {
     path.extension()
         .map(|extension| extension.to_string_lossy().to_ascii_lowercase())
-        .is_some_and(|extension| EXECUTABLE_EXTENSIONS.contains(&extension.as_str()))
+        .is_some_and(|extension| {
+            #[cfg(target_os = "macos")]
+            if MAC_EXECUTABLE_EXTENSIONS.contains(&extension.as_str()) {
+                return true;
+            }
+            EXECUTABLE_EXTENSIONS.contains(&extension.as_str())
+        })
 }
 
 #[cfg(test)]
@@ -789,6 +862,20 @@ mod tests {
             undo_webview_numbering(directory.path(), "file (x).pdf"),
             "file (x).pdf"
         );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_names_and_types_are_handled() {
+        let directory = tempfile::tempdir().unwrap();
+        fs::write(directory.path().join("a.b.pdf"), "").unwrap();
+        let undo = |name| undo_wry_numbering(directory.path(), name);
+        assert_eq!(undo("a (1).b.pdf"), "a.b.pdf");
+        assert_eq!(undo("other (1).pdf"), "other (1).pdf");
+        for name in ["setup.command", "Install.PKG", "site.webloc", "run.sh"] {
+            assert!(opens_in_folder(Path::new(name)), "{name}");
+        }
+        assert!(!opens_in_folder(Path::new("notes.pages")));
     }
 
     #[test]

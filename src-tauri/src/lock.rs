@@ -5,6 +5,9 @@
 // This is a privacy lock, not encryption. It keeps people who use this PC
 // from reading messages in oriole. It does not protect the profile folders.
 
+#[cfg(target_os = "macos")]
+mod macos;
+
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Mutex, MutexGuard,
@@ -363,7 +366,7 @@ pub fn follow_focus(app: &AppHandle, active: bool) {
 }
 
 /// Windows itself was locked. oriole follows if it locks while away at all.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 fn session_locked(app: &AppHandle) {
     if app.state::<Lock>().data().settings.auto_lock.is_some() {
         engage_soon(app);
@@ -418,7 +421,10 @@ pub fn watch(app: &AppHandle) {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub use self::macos::watch;
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn watch(_app: &AppHandle) {}
 
 // Checking a PIN takes long enough to notice, so these commands are async:

@@ -14,10 +14,13 @@ use tauri::{image::Image, AppHandle, Manager};
 use crate::desktop;
 
 /// A warm orange that stands out on light and dark taskbars.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 const UNREAD_DOT: [u8; 3] = [0xf5, 0xa5, 0x24];
 /// The icon's charcoal, which separates the dot from whatever is behind it.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 const DOT_OUTLINE: [u8; 3] = [0x1c, 0x19, 0x16];
 /// Windows scales the overlay to its small icon size, so this stays crisp up to 200 %.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 const OVERLAY_SIZE: u32 = 32;
 
 #[derive(Default)]
@@ -71,10 +74,19 @@ fn set_overlay(app: &AppHandle, show: bool) {
             crate::trace::link_trace!("taskbar dot show={show} failed: {error}");
         }
     }
-    #[cfg(not(windows))]
+    // The Dock has a badge of its own. A dot says the same as on Windows:
+    // something is unread, not how much.
+    #[cfg(target_os = "macos")]
+    if let Some(window) = app.get_window("shell") {
+        if let Err(error) = window.set_badge_label(show.then(|| "•".into())) {
+            crate::trace::link_trace!("dock badge show={show} failed: {error}");
+        }
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = (app, show);
 }
 
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn overlay_rgba() -> &'static [u8] {
     static RGBA: OnceLock<Vec<u8>> = OnceLock::new();
     RGBA.get_or_init(|| {
@@ -87,6 +99,7 @@ fn overlay_rgba() -> &'static [u8] {
 }
 
 /// The same dot in the bottom-right corner of another icon.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn with_dot(icon: &Image<'_>) -> Image<'static> {
     let (width, height) = (icon.width(), icon.height());
     let mut rgba = icon.rgba().to_vec();
@@ -103,6 +116,7 @@ pub fn with_dot(icon: &Image<'_>) -> Image<'static> {
 
 /// Draws an outlined circle over straight-alpha RGBA pixels. Each pixel's
 /// coverage comes from its distance to the centre, which smooths the edges.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn draw_dot(rgba: &mut [u8], width: u32, centre: (f32, f32), radius: f32, outline: f32) {
     for (index, pixel) in rgba.chunks_exact_mut(4).enumerate() {
         let x = (index as u32 % width) as f32 + 0.5;

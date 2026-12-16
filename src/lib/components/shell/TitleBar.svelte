@@ -3,7 +3,7 @@
   // search bar in the centre of the window, and the Do not disturb countdown, the
   // update, history and coffee buttons and the window buttons on the right. The
   // rest of the bar drags the window, and a double-click maximises it, as a native
-  // caption does.
+  // caption does. On a Mac the window buttons are macOS's own, at the left.
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { onMount } from 'svelte';
   import { APP_NAME } from '$lib/brand';
@@ -15,6 +15,7 @@
   import SupportButton from '$lib/components/support/SupportButton.svelte';
   import UpdateButton from '$lib/components/updates/UpdateButton.svelte';
   import { lock } from '$lib/lock.svelte';
+  import { isMac, titleBarDoubleClick } from '$lib/platform';
   import { searchBarFits } from '$lib/titleBar';
   import { updates } from '$lib/updates.svelte';
   import { windowActive } from '$lib/windowActive.svelte';
@@ -75,9 +76,23 @@
       unlisten?.();
     };
   });
+
+  /**
+   * Tauri zooms the window on a double-click. On a Mac people can choose that it
+   * minimises or does nothing instead, and then this answers first.
+   */
+  function doubleClick(event: MouseEvent) {
+    if (!isMac || event.button !== 0 || event.detail !== 2) return;
+    if (titleBarDoubleClick !== 'Minimize' && titleBarDoubleClick !== 'None') return;
+    if (event.target instanceof Element && event.target.closest('button')) return;
+    event.stopPropagation();
+    if (event.type === 'mouseup' && titleBarDoubleClick === 'Minimize') void appWindow.minimize();
+  }
 </script>
 
-<header class="titlebar" data-tauri-drag-region="deep" data-active={windowActive.current} bind:this={bar}>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<header class="titlebar" class:mac={isMac} data-tauri-drag-region="deep" data-active={windowActive.current} bind:this={bar}
+  onmousedown={doubleClick} onmouseup={doubleClick}>
   <div class="brand">
     <OrioleMark size={20} class="mark" />
     <span class="name" bind:this={name}>{APP_NAME}</span>
@@ -98,6 +113,7 @@
       <HistoryButton disabled={covered} />
       <SupportButton bind:this={coffee} disabled={resting} press={openSupport} />
     {/if}
+    {#if !isMac}
     <button type="button" aria-label="Minimise" title="Minimise" onclick={() => void appWindow.minimize()}>
       <span aria-hidden="true">&#xE921;</span>
     </button>
@@ -112,6 +128,7 @@
     <button type="button" class="close" aria-label="Close" title="Close" onclick={() => void appWindow.close()}>
       <span aria-hidden="true">&#xE8BB;</span>
     </button>
+    {/if}
   </div>
 </header>
 
@@ -148,6 +165,9 @@
   :global(html:not([data-rail='left'])) .brand {
     padding-inline-start: 14px;
   }
+  /* After the window buttons, which macOS draws over the bar. */
+  .titlebar.mac .brand { padding-inline-start: var(--window-buttons); }
+  .titlebar.mac .controls { padding-inline-end: 6px; }
   .brand :global(.mark) {
     color: var(--caption-mark);
     transition: color var(--duration-fast) ease;

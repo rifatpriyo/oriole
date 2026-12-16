@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "shell",
+        "create": false,
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": { "x": 14, "y": 22 },
+        "acceptFirstMouse": true,
+        "title": "oriole",
+        "width": 1100,
+        "height": 760,
+        "minWidth": 520,
+        "minHeight": 440,
+        "visible": false,
+        "focus": false
+      }
+    ]
+  },
+  "bundle": {
+    "createUpdaterArtifacts": false,
+    "targets": ["app", "dmg"],
+    "icon": ["icons/icon.icns", "icons/oriole.png"],
+    "category": "SocialNetworking",
+    "shortDescription": "Your messaging, mail and classroom services in one calm Mac app.",
+    "macOS": {
+      "minimumSystemVersion": "14.0",
+      "signingIdentity": "-",
+      "entitlements": "entitlements.macos.plist"
+    }
+  }
+}

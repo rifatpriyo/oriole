@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { keepSelection, labelParts, paletteItems, searchPalette, type PaletteItem, type PaletteState } from './palette';
+import { words } from './platform';
 import { SETTINGS_SECTIONS, type Service, type ServiceId } from './shell';
 
 function service(id: ServiceId, name: string, { slot = 1, count = 1, defaultName = name, accounts = true } = {}): Service {
@@ -143,7 +144,7 @@ describe('what is found only by typing', () => {
   it('names the sections that Settings has', () => {
     const read = (name: string) => readFileSync(fileURLToPath(new URL(`./components/settings/${name}.svelte`, import.meta.url)), 'utf8');
     const source = ['Settings', 'Accounts', 'SleepSettings'].map(read).join('\n');
-    const headings = [...source.matchAll(/<h2 id="(\w+)-heading">([^<]+)<\/h2>/g)].map(([, id, name]) => ({ id, name }));
+    const headings = [...source.matchAll(/<h2 id="(\w+)-heading">([^<]+)<\/h2>/g)].map(([, id, name]) => ({ id, name: name === '{words.startup}' ? words.startup : name }));
     const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
     expect(headings.sort(byId)).toEqual([...SETTINGS_SECTIONS].sort(byId));
     expect(labels(items, 'settings: acc')[0]).toBe('Settings: Accounts');

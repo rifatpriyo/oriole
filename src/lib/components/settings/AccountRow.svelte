@@ -5,6 +5,7 @@
   import { landing } from '$lib/accounts.svelte';
   import AccountChip from '$lib/components/shell/AccountChip.svelte';
   import { Button } from '$lib/components/ui/button';
+  import { words } from '$lib/platform';
   import { serviceIcon, type Service } from '$lib/shell';
   import OutlookAccount from './OutlookAccount.svelte';
 
@@ -120,7 +121,7 @@
       }}>
       <p id={`remove-${service.id}`}>
         <strong>Remove {service.name}?</strong>
-        You'll be signed out, and its data on this PC is deleted.
+        {words.removeAccount}
       </p>
       <div class="actions">
         <Button variant="destructive" size="sm" disabled={removing} onclick={remove}>Remove and sign out</Button>

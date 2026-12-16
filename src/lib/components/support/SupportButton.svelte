@@ -4,6 +4,7 @@
   // badge, no movement, and its card never opens by itself.
   import { support } from '$lib/cards.svelte';
   import { tooltip } from '$lib/nativeTooltip';
+  import { isMac } from '$lib/platform';
   import CoffeeCup from './CoffeeCup.svelte';
 
   let { disabled = false, press }: { disabled?: boolean; press: () => void } = $props();
@@ -28,7 +29,7 @@
 >
   <CoffeeCup size={16} />
 </button>
-<span class="divider" aria-hidden="true"></span>
+{#if !isMac}<span class="divider" aria-hidden="true"></span>{/if}
 
 <style>
   button {

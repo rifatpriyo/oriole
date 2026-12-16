@@ -86,7 +86,11 @@ fn choose(_window: &Window, _menu: &Menu<tauri::Wry>, _anchor: &Anchor) -> Optio
     {
         windows::choose(_window, _menu, _anchor)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        macos::choose(_window, _menu, _anchor)
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     None
 }
 
@@ -106,7 +110,9 @@ pub fn set_rail_tooltip(window: Window, tooltip: Option<Tooltip>) {
     }) {
         #[cfg(windows)]
         windows::show_tooltip(&window, tooltip);
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        macos::show_tooltip(&window, tooltip);
+        #[cfg(not(any(windows, target_os = "macos")))]
         let _ = tooltip;
     } else {
         dismiss_tooltip(&window);
@@ -116,12 +122,49 @@ pub fn set_rail_tooltip(window: Window, tooltip: Option<Tooltip>) {
 pub fn dismiss_tooltip(_window: &Window) {
     #[cfg(windows)]
     windows::dismiss_tooltip(_window);
+    #[cfg(target_os = "macos")]
+    macos::dismiss_tooltip();
+}
+
+/// Full screen takes the window buttons away, so the title bar gives their
+/// room back. The shell reads the mark in its CSS.
+#[cfg(target_os = "macos")]
+pub fn follow_fullscreen(window: &Window) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static FULLSCREEN: AtomicBool = AtomicBool::new(false);
+    let fullscreen = window.is_fullscreen().unwrap_or(false);
+    if FULLSCREEN.swap(fullscreen, Ordering::AcqRel) == fullscreen {
+        return;
+    }
+    if let Some(shell) = window.app_handle().get_webview("shell") {
+        let _ = shell.eval(format!(
+            "document.documentElement.toggleAttribute('data-fullscreen', {fullscreen})"
+        ));
+    }
+}
+
+/// What the shell has to know about the Mac before it draws anything: that it
+/// is one, and what a double-click on a title bar does there.
+#[cfg(target_os = "macos")]
+pub fn platform_script() -> String {
+    use objc2_foundation::{ns_string, NSUserDefaults};
+    let double_click = NSUserDefaults::standardUserDefaults()
+        .stringForKey(ns_string!("AppleActionOnDoubleClick"))
+        .map(|action| action.to_string())
+        .unwrap_or_default();
+    format!(
+        "window.__ORIOLE_MAC__ = {}",
+        serde_json::json!({ "doubleClick": double_click })
+    )
 }
 
 pub fn style_caption(_window: &Window, _palette: crate::appearance::Palette) {
     #[cfg(windows)]
     windows::style_caption(_window, _palette);
 }
+
+#[cfg(target_os = "macos")]
+mod macos;
 
 #[cfg(windows)]
 mod windows {

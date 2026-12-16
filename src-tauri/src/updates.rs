@@ -8,6 +8,9 @@
 // against the public key built into this app. Without that check, anyone who
 // could swap a release file would get their code run on this PC.
 
+#[cfg(target_os = "macos")]
+mod macos;
+
 use std::{
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -558,9 +561,11 @@ async fn request(app: &AppHandle, updates: &Updates) -> Result<UpdateInfo, Strin
         .on_before_exit(move || tidy_up(&exiting))
         .build()
         .map_err(|error| explain(&error, Step::Check))?;
-    let found = updater
-        .check()
-        .await
+    let found = updater.check().await;
+    // A release without a Mac version is no update for a Mac.
+    #[cfg(target_os = "macos")]
+    let found = macos::only_for_this_mac(found);
+    let found = found
         .map_err(|error| explain(&error, Step::Check))?;
     let info = UpdateInfo {
         available: found.is_some(),
@@ -578,9 +583,13 @@ async fn request(app: &AppHandle, updates: &Updates) -> Result<UpdateInfo, Strin
             .map(str::to_owned),
         // The updater learns the size only once it downloads, so
         // release-manifest.ps1 writes it into latest.json.
+        // That is the Windows installer's. A Mac version has its own, if any.
+        #[cfg(not(target_os = "macos"))]
         size_bytes: found
             .as_ref()
             .and_then(|update| update.raw_json.get("size")?.as_u64()),
+        #[cfg(target_os = "macos")]
+        size_bytes: found.as_ref().and_then(macos::size),
     };
     *updates.found.lock().expect("found update") = found;
     Ok(info)
@@ -605,6 +614,12 @@ pub async fn install_update(app: AppHandle, updates: State<'_, Updates>) -> Resu
         return Err("The update is already being installed.".into());
     }
     publish(&app);
+    #[cfg(target_os = "macos")]
+    let result = match macos::can_replace() {
+        Ok(()) => download_and_run(&app, update).await,
+        Err(message) => Err(message.into()),
+    };
+    #[cfg(not(target_os = "macos"))]
     let result = download_and_run(&app, update).await;
     updates.installing.store(false, Ordering::Release);
     publish(&app);
@@ -715,7 +730,12 @@ async fn download_and_run(app: &AppHandle, update: Update) -> Result<(), String>
     emit(app, "update-installing", ());
     let outcome = tauri::async_runtime::spawn_blocking(move || update.install(installer)).await;
     let message = match outcome {
-        Ok(Ok(())) => return Ok(()),
+        Ok(Ok(())) => {
+            // The new version is in place, and nothing else will start it.
+            #[cfg(target_os = "macos")]
+            macos::reopen(app);
+            return Ok(());
+        }
         Ok(Err(error)) => explain(&error, Step::Install),
         Err(error) => {
             link_trace!("update install stopped: {error}");

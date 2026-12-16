@@ -24,6 +24,14 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 ---
 
+## Unreleased
+
+### Added
+
+- oriole for macOS 14 and later, as a preview, for Apple silicon and Intel
+
+---
+
 ## v0.6.1
 
 **2026-12-15** · Search from the title bar, and Ctrl+Shift+L to lock.

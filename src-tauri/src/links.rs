@@ -2,8 +2,16 @@ use url::Url;
 
 use crate::services::Service;
 
+#[cfg(target_os = "macos")]
+pub mod macos;
 #[cfg(windows)]
 pub mod windows;
+
+/// What this system's browser engine adds to the rules below.
+#[cfg(target_os = "macos")]
+pub use self::macos as engine;
+#[cfg(windows)]
+pub use self::windows as engine;
 
 fn web_url(raw: &str) -> Option<Url> {
     if raw.contains('\\') || raw.chars().any(|ch| ch.is_control() || ch.is_whitespace()) {

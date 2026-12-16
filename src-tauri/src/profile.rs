@@ -1,6 +1,9 @@
 // Profile folder naming for each service's browser data.
 // Copyright (c) 2026 Muntahi Safwan. See LICENSE-CLOISTER.
 
+#[cfg(target_os = "macos")]
+pub mod macos;
+
 /// Name of a service's persistent browser data folder.
 pub fn folder_name(service_id: &str) -> String {
     if cfg!(target_os = "windows") {

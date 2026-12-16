@@ -1,6 +1,8 @@
 // Notification routing and generic previews for service notifications.
 // Copyright (c) 2026 Muntahi Safwan. See LICENSE-CLOISTER.
 
+#[cfg(target_os = "macos")]
+pub(crate) mod macos;
 #[cfg(windows)]
 mod windows;
 
@@ -86,6 +88,7 @@ fn write_icons(directory: &Path) -> std::io::Result<()> {
 }
 
 impl Icons {
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
     fn app(&self) -> Option<PathBuf> {
         self.0
             .as_ref()
@@ -117,6 +120,8 @@ pub fn setup(app: &App) {
         .map(|directory| directory.join("toast-icons"))
         .filter(|directory| write_icons(directory).is_ok());
     app.manage(Icons(icons));
+    #[cfg(target_os = "macos")]
+    macos::setup(app.handle());
     #[cfg(windows)]
     windows::register_identity(app.handle());
 }
@@ -166,7 +171,35 @@ pub fn set_desktop_alert(
     updated.insert(service_id, enabled);
     settings::write(&path, &updated).map_err(|_| "Could not save the desktop alert setting.")?;
     *preferences = updated;
+    #[cfg(target_os = "macos")]
+    {
+        drop(preferences);
+        macos::allow(&app, service_id, enabled);
+        if enabled {
+            macos::ask(&app);
+        }
+    }
     Ok(())
+}
+
+/// Whether the system keeps oriole's banners back whatever is chosen here.
+/// Only a Mac says so, and only its Settings ask.
+#[tauri::command]
+pub async fn desktop_alerts_blocked() -> bool {
+    #[cfg(target_os = "macos")]
+    return macos::blocked();
+    #[cfg(not(target_os = "macos"))]
+    false
+}
+
+/// Opens the system's page about oriole's banners.
+#[tauri::command]
+pub fn open_alert_settings(_app: AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    if macos::open_settings(&_app) {
+        return Ok(());
+    }
+    Err("Could not open the notification settings.".into())
 }
 
 /// The account was removed for good.
@@ -304,6 +337,7 @@ fn banner(name: &str, generic_body: &str, preview: Option<(&str, &str)>) -> Bann
     }
 }
 
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn xml_text(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
@@ -321,6 +355,7 @@ fn xml_text(text: &str) -> String {
     out
 }
 
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn toast_xml(service: Service, banner: &Banner, icon: Option<&Path>, silent: bool) -> String {
     let image = icon
         .and_then(|path| Url::from_file_path(path).ok())
@@ -356,6 +391,7 @@ fn toast_xml(service: Service, banner: &Banner, icon: Option<&Path>, silent: boo
 }
 
 /// A banner from oriole itself. It never names people or messages.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn summary_xml(title: &str, body: &str) -> String {
     format!(
         r#"<toast><visual><binding template="ToastGeneric"><text hint-maxLines="1">{}</text><text>{}</text></binding></visual></toast>"#,
@@ -399,11 +435,14 @@ fn show_own(app: &AppHandle, kind: Own, title: String, body: String, clicked: fn
                 error.code().0 as u32
             );
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        macos::show_own(kind, &title, &body, clicked);
+        #[cfg(not(any(windows, target_os = "macos")))]
         let _ = (kind, title, body, clicked);
     });
 }
 
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn click_callback(account: ServiceAccount, select: impl Fn(ServiceAccount)) -> impl Fn() {
     let clicked = AtomicBool::new(false);
     move || {
@@ -423,7 +462,9 @@ fn open_service(app: &AppHandle, account: ServiceAccount) {
 pub fn attach(webview: &Webview, account: ServiceAccount) {
     #[cfg(windows)]
     windows::attach(webview, account);
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    macos::attach(webview, account);
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = (webview, account);
 }
 
@@ -432,11 +473,15 @@ pub fn attach(webview: &Webview, account: ServiceAccount) {
 pub fn detach(account: ServiceAccount) {
     #[cfg(windows)]
     windows::detach(account);
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    macos::detach(account);
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = account;
 }
 
 pub fn detach_all() {
+    #[cfg(target_os = "macos")]
+    macos::detach_all();
     #[cfg(windows)]
     windows::detach_all();
 }

@@ -18,6 +18,7 @@ use crate::trace::link_trace;
 /// The identifier Messaging used, and so the name of its data folders.
 pub const LEGACY_IDENTIFIER: &str = "app.desktop-messaging";
 /// Messaging's name in the Run key and in Windows' startup approvals.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub const LEGACY_PRODUCT_NAME: &str = "Messaging";
 /// Messaging's banner icon, left in the toast icon folder.
 const LEGACY_TOAST_ICON: &str = "messaging.png";
@@ -127,6 +128,7 @@ fn clean_up(app: &App) {
 }
 
 /// Startup at sign-in, as Messaging and Oriole register it.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub trait StartupEntries {
     /// Whether Messaging is set to start at sign-in (registered and not
     /// turned off in Task Manager).
@@ -137,6 +139,7 @@ pub trait StartupEntries {
     fn enable_current(&self) -> io::Result<()>;
 }
 
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum Handover {
     /// Nothing of Messaging's is registered.
@@ -151,6 +154,7 @@ pub enum Handover {
 
 /// Moves "start at sign-in" from Messaging to Oriole. Oriole registers
 /// itself before Messaging's entries go, so a failure never loses the choice.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn hand_over_startup(entries: &impl StartupEntries, installed: bool) -> io::Result<Handover> {
     if !entries.legacy_present() {
         return Ok(Handover::Nothing);
@@ -172,6 +176,7 @@ pub fn hand_over_startup(entries: &impl StartupEntries, installed: bool) -> io::
 
 /// Windows' Task Manager marks a startup entry off by setting any of the
 /// last eight bytes of its approval value; the autostart plugin reads it the same way.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn approval_allows(value: Option<&[u8]>) -> bool {
     value.is_none_or(|bytes| bytes.len() < 8 || bytes[bytes.len() - 8..].iter().all(|b| *b == 0))
 }
@@ -342,6 +347,8 @@ mod tests {
         assert!(!new.exists());
     }
 
+    // The path is a Windows one.
+    #[cfg(windows)]
     #[test]
     fn the_old_folder_sits_next_to_the_new_one() {
         let new = Path::new(r"C:\Users\someone\AppData\Local\app.oriole");

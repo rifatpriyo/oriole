@@ -1,4 +1,5 @@
 // What the find bar says and which keys it answers, apart from its state (find.svelte.ts).
+import { isMac } from './platform';
 import type { ServiceId } from './shell';
 
 export type FindResult = {
@@ -19,6 +20,8 @@ type Key = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'shiftKey' | 'altKey
 export function findKey(event: Key, inField = false): FindAction | null {
   if (event.altKey || event.metaKey) return null;
   if (event.ctrlKey) {
+    // The menu bar answers ⌘F, and Ctrl belongs to the text field there.
+    if (isMac) return null;
     // A layout without Latin letters still has its F key in the same place.
     const f = event.key.toLowerCase() === 'f' || (event.key > '\u007f' && event.code === 'KeyF');
     return f && !event.shiftKey ? 'open' : null;
