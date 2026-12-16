@@ -637,6 +637,7 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
 .answers [open] .plus::after { transform: none; }
 .answers [open] > p { animation: fade var(--theme) var(--ease-out); }
 .answers details > p { padding-bottom: 24px; color: var(--ink-2); }
+.answers details > p:has(+ p) { padding-bottom: 12px; }
 .answers strong { color: var(--ink); font-weight: 600; }
 
 /* ---------------------------------------------- questions and the closing */

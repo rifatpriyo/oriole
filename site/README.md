@@ -24,12 +24,27 @@ Run the tests with `node --test "tests/site/*.mjs"`. They live outside `site/` s
 
 ## Each release
 
+Every release needs both installers: the Windows `.exe` and the Mac `.dmg`. Without a `.dmg`, the page's Mac buttons lead to the releases page instead of a download.
+
 Two things in `index.html` to change by hand:
 
 - The words after the version in the small pill above the headline.
 - `softwareVersion` in the `application/ld+json` block, which search engines read.
 
-Nothing else has to change. The version, date, size, file name and download links on the page come from the latest GitHub release, and the changelog page comes from `CHANGELOG.md`. The same values are also written in `index.html` for visitors without JavaScript. Bring them up to date when you are there anyway. Those visitors' download links always lead to the latest release.
+Nothing else has to change. The version, date, and each installer's size, file name and link come from the latest GitHub release, and the changelog page comes from `CHANGELOG.md`. The same values are also written in `index.html` for visitors without JavaScript. Bring them up to date when you are there anyway. Those visitors' download links always lead to the latest release.
+
+## Windows and Mac
+
+The HTML is written for Windows. On a Mac, `assets/js/platform.js` adds `is-mac` to `<html>` and changes what differs:
+
+| Attribute | What it does |
+| --- | --- |
+| `data-keys-win`, `data-keys-mac` | The keys in a keycap |
+| `data-mac` | The text on a Mac |
+| `data-mac-label` | The `aria-label` on a Mac |
+| `data-card` | The download cards. The visitor's own system comes first |
+
+The keys are the app's own, from `src/lib/shortcuts.ts` and `src-tauri/src/menu_bar.rs`. The words are in `src/lib/platform.ts`.
 
 ## Where things are
 
@@ -41,14 +56,15 @@ Nothing else has to change. The version, date, size, file name and download link
 | `assets/css/site.css` | Layout, nav, sections and footer. `.bubble` is the frame for feature figures |
 | `assets/css/features.css` | The sections between the services and the download |
 | `assets/css/app-mock.css` | The drawn oriole window, with the app's themes and sidebar positions |
-| `assets/css/demos.css` | What is drawn inside the figures: parts of oriole, and the parts of Windows around it |
+| `assets/css/demos.css` | What is drawn inside the figures: parts of oriole, and the parts of Windows and macOS around it |
 | `assets/css/memory.css`, `assets/js/memory.js`, `memory-model.js` | The memory section: its look, how it works, and the sums the tests check |
 | `assets/css/scroll.css` | Everything that moves with the scroll, and the rules for it |
 | `assets/js/main.js` | Starts the other modules |
 | `assets/js/mock-window.js`, `mock-pages.js` | How the drawn window works, and the made-up pages inside it |
-| `assets/js/demos/` | One module for each figure that works. `stage.js` has what they share, and `find-match.js` is the search that the tests check |
+| `assets/js/demos/` | One module for each figure that works. `stage.js` has what they share. The tests check `find-match.js`, `dial-scale.js` and `palette-search.js`, which follow the app's own sums |
 | `assets/js/motion.js` | The hop and the colour fill |
-| `assets/js/release.js` | The latest release, and the note for visitors who aren't on Windows |
+| `assets/js/release.js` | The latest release and its two installers |
+| `assets/js/platform.js` | The words, keys and buttons for the visitor's system |
 | `assets/js/scroll-cue.js` | The wheel hint in the hero |
 | `assets/js/closing.js` | The bird that lands on the closing line |
 | `assets/js/service-strip.js`, `reveal.js`, `nav.js` | The row of services, the fade-in for browsers without scroll timelines, and the nav |
@@ -61,7 +77,7 @@ The theme colours in `app-mock.css` are copied from `src/app.css`. If a theme ch
 
 The figures copy the wording, sizes and motion of the components in `src/lib/components`, and of the menus and alerts in `src-tauri/src`. When one of those changes, change its figure too. Each module in `assets/js/demos/` says at the top what it shows.
 
-The figures only move when someone can see them, and keep still when Windows' animation effects are off. Their buttons are switched off in the HTML (`inert`) until the scripts run.
+The figures only move when someone can see them, and keep still when the system is set to reduce motion. Their buttons are switched off in the HTML (`inert`) until the scripts run.
 
 The line icons are from [Lucide](https://lucide.dev), under the ISC licence: Copyright (c) Lucide Icons and Contributors.
 
