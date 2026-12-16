@@ -124,9 +124,25 @@ oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack
 
 ## 📦 Install
 
+### Windows
+
 1. Download **oriole_0.6.1_x64-setup.exe** from the [latest release](https://github.com/rifatpriyo/oriole/releases/latest). You don't need the `.sig` and `latest.json` files.
 2. Run it. The installer has no code-signing certificate, so Windows may warn you. If it does, choose **More info**, then **Run anyway**. Each release lists the installer's SHA-256 if you want to compare it first.
 3. Open oriole and create a 4-digit PIN.
+
+### Mac (preview)
+
+For macOS 14 or later, on Apple silicon and Intel. Real sign-ins and alerts haven't been fully tested on a Mac yet.
+
+1. Download [**oriole_0.6.1_universal.dmg**](https://github.com/rifatpriyo/oriole/releases/download/v0.6.1/oriole_0.6.1_universal.dmg), open it and drag **oriole** to **Applications**.
+2. Open oriole from Applications. It has no Apple certificate yet, so macOS says it can't check the app. Close that message, and don't move the app to the Trash.
+3. Open **System Settings → Privacy & Security**, scroll down to the message about oriole and click **Open Anyway**. Confirm with your password or Touch ID.
+4. Open oriole again if it doesn't open by itself, and create a 4-digit PIN.
+5. When macOS asks, allow notifications. To change it later, go to **System Settings → Notifications → oriole**.
+
+You don't need the `oriole.app.tar.gz` file. It's for updates.
+
+### Updates
 
 **Already have oriole?** Versions 0.5.0 to 0.5.3 don't check for updates on their own. Open **Settings → About → Check for updates** once, and from 0.5.4 on oriole does it for you. For anything older, download the installer above. It keeps your sign-ins and settings.
 
