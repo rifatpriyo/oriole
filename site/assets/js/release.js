@@ -1,16 +1,21 @@
-// The latest release: fills in the version, date, size and file name, and
-// points the download links at the installer. The page already holds working
-// links and static values, so when this fails nothing changes.
+// The latest release: fills in the version, date, sizes and file names, and
+// points the download links at the files for Windows and Mac. The page already
+// holds working links and static values, so when this fails nothing changes.
 
 const LATEST = 'https://api.github.com/repos/rifatpriyo/oriole/releases/latest';
 const DOWNLOADS = 'https://github.com/rifatpriyo/oriole/releases/download/';
-const CACHE_KEY = 'oriole-release';
+/** Where a file is still found when the latest release came without it. */
+const RELEASES = 'https://github.com/rifatpriyo/oriole/releases';
+const CACHE_KEY = 'oriole-release-2';
 const CACHE_MS = 30 * 60 * 1000;
 
-/** The installer among a release's files, not its signature or latest.json. */
-export function findInstaller(assets) {
-  return assets?.find((asset) => /_x64-setup\.exe$/.test(asset.name)) ?? null;
-}
+const named = (assets, pattern) => assets?.find((asset) => pattern.test(asset.name)) ?? null;
+
+/** The Windows installer among a release's files, not its signature or latest.json. */
+export const findInstaller = (assets) => named(assets, /_x64-setup\.exe$/);
+
+/** The Mac disk image, which is one file for Apple silicon and Intel. */
+export const findMacImage = (assets) => named(assets, /_universal\.dmg$/);
 
 /** "4.1 MB". oriole counts a megabyte as 1,000,000 bytes, so the site does too. */
 export function sizeLabel(bytes) {
@@ -22,22 +27,33 @@ export function dateLabel(iso, locale, timeZone) {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone }).format(new Date(iso));
 }
 
-/** What the page needs from GitHub's answer, or null without a usable installer. */
-export function parseRelease(data) {
-  const installer = findInstaller(data?.assets);
-  if (!installer || !installer.browser_download_url?.startsWith(DOWNLOADS)) return null;
-  return {
-    version: data.tag_name.replace(/^v/, ''),
-    date: data.published_at,
-    file: installer.name,
-    size: installer.size,
-    url: installer.browser_download_url,
-  };
+function download(asset) {
+  if (!asset?.browser_download_url?.startsWith(DOWNLOADS)) return null;
+  return { file: asset.name, size: asset.size, url: asset.browser_download_url };
 }
 
-/** Whether a browser runs on Windows, from its navigator. */
-export function isWindows(nav) {
-  return /^win/i.test(nav.userAgentData?.platform || nav.platform || '') || /windows/i.test(nav.userAgent ?? '');
+/** What the page needs from GitHub's answer, or null when there is no file for either system. */
+export function parseRelease(data) {
+  const windows = download(findInstaller(data?.assets));
+  const mac = download(findMacImage(data?.assets));
+  if (!windows && !mac) return null;
+  return { version: data.tag_name.replace(/^v/, ''), date: data.published_at, windows, mac };
+}
+
+/** What a download link leads to. A missing file leads to the list of releases, never nowhere. */
+export function linkFor(release, platform) {
+  const asset = release[platform];
+  return asset
+    ? { url: asset.url, title: `${asset.file}, ${sizeLabel(asset.size)}`, size: sizeLabel(asset.size), file: asset.file }
+    : { url: RELEASES, title: '', size: 'on the releases page', file: '' };
+}
+
+/** 'mac', 'windows' or 'other', from a browser's navigator. */
+export function platformOf(nav) {
+  const name = nav.userAgentData?.platform || nav.platform || '';
+  // An iPad says it is a Mac, but a Mac has no touch screen.
+  if (/^mac/i.test(name)) return nav.maxTouchPoints > 1 ? 'other' : 'mac';
+  return /^win/i.test(name) || /windows/i.test(nav.userAgent ?? '') ? 'windows' : 'other';
 }
 
 function readCache() {
@@ -68,19 +84,27 @@ async function latestRelease() {
 }
 
 function show(release) {
-  const size = sizeLabel(release.size);
   const fill = (selector, text) => {
     for (const element of document.querySelectorAll(selector)) element.textContent = text;
   };
   fill('[data-version]', release.version);
-  fill('[data-size]', size);
-  fill('[data-file]', release.file);
   fill('[data-release-date]', dateLabel(release.date));
   for (const time of document.querySelectorAll('time[data-release-date]')) time.dateTime = release.date;
-  for (const link of document.querySelectorAll('[data-download]')) {
-    link.href = release.url;
-    link.title = `${release.file}, ${size}`;
+
+  const point = (selector, { url, title }) => {
+    for (const link of document.querySelectorAll(selector)) {
+      link.href = url;
+      link.title = title;
+    }
+  };
+  for (const platform of ['windows', 'mac']) {
+    const link = linkFor(release, platform);
+    fill(`[data-size="${platform}"]`, link.size);
+    fill(`[data-file="${platform}"]`, link.file);
+    point(`[data-download="${platform}"]`, link);
   }
+  // The plain buttons are for the visitor's own system.
+  point('[data-download=""]', linkFor(release, platformOf(navigator) === 'mac' ? 'mac' : 'windows'));
 }
 
 export async function setUpRelease() {
@@ -92,10 +116,10 @@ export async function setUpRelease() {
   }
 }
 
-/** On another system, offers to send the page's link to a Windows PC. */
+/** On a phone, a tablet or Linux, offers to send the page's link to a computer that runs oriole. */
 export function setUpOtherSystem() {
   const note = document.querySelector('[data-other-system]');
-  if (!note || isWindows(navigator)) return;
+  if (!note || platformOf(navigator) !== 'other') return;
   const button = note.querySelector('button');
   const status = note.querySelector('[role="status"]');
   const url = location.origin + location.pathname;

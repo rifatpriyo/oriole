@@ -227,6 +227,66 @@
   .thing--wide .popup { zoom: 0.88; }
 }
 
+/* ---------------------------------------------------------- on a Mac */
+.mac-section { padding-top: 0; }
+.mac { display: grid; gap: 32px; }
+.mac h2 { font-size: clamp(2rem, 3.4vw, 2.75rem); }
+.mac-lede { margin-top: 14px; color: var(--ink-2); }
+.mac .facts { margin-top: 14px; }
+.mac .facts li { padding-block: 8px; }
+.mac-note { margin-top: 14px; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.5; }
+.mac-figure { min-width: 0; }
+/* A part of a Mac's screen: the menu bar, the window and the Dock. */
+.mac-desk { overflow: hidden; border: 1px solid var(--edge); border-radius: 18px; background: linear-gradient(160deg, #37302a, #211d19 70%); }
+.mac-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 28px;
+  padding-inline: 14px;
+  background: rgb(0 0 0 / 0.35);
+  color: var(--ink);
+  font: 13px / 1 -apple-system, "Segoe UI", system-ui, sans-serif;
+}
+.mac-bar svg { width: 15px; height: 15px; }
+/* oriole's icon has a dot beside it while something is unread. */
+.mac-menu-icon { position: relative; margin-left: auto; }
+.mac-bar .aw-mark { --mark-cut: #241f1b; width: 11px; height: 17px; color: inherit; }
+.mac-menu-icon::after { content: ""; position: absolute; right: -5px; bottom: 0; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.mac-desk .app-frame { margin: 40px clamp(12px, 4%, 28px) 0; }
+.mac-desk .app-frame .app-window { height: 24em; border-radius: 12px; font-size: min(14px, 100cqi / 25); }
+.mac-desk .app-window .aw-search { max-width: 14em; }
+.mac-desk .aw-page { grid-template-columns: 11em minmax(0, 1fr); }
+.mac-dock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 16px auto 10px;
+  padding: 6px 8px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 17px;
+  background: rgb(255 255 255 / 0.08);
+}
+.mac-dock i { width: 40px; height: 40px; border-radius: 10px; background: rgb(255 255 255 / 0.1); }
+.mac-dock span { position: relative; }
+.mac-dock img { width: 44px; height: 44px; border-radius: 11px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14); }
+/* macOS draws it, in its own red. */
+.mac-dock b { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: #ff3b30; color: #fff; font: 700 14px / 1 system-ui, sans-serif; }
+@media (max-width: 479.98px) {
+  .mac { gap: 24px; }
+  .mac-bar span:nth-of-type(-n + 3), .mac-desk :is(.aw-rail-end, .aw-bubble:last-child) { display: none; }
+  .mac-desk .app-frame { margin-top: 36px; }
+  .mac-desk .app-frame .app-window { height: 18em; }
+  .mac-dock { margin-top: 12px; }
+}
+@media (max-width: 1199.98px) {
+  .mac-desk :is(.aw-divider, .aw-pane) { display: none; }
+}
+@media (min-width: 960px) {
+  .mac { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: clamp(36px, 4vw, 60px); }
+}
+
 /* ---------------------------------------------------------------- themes */
 .themes { display: grid; gap: 24px; margin-top: clamp(36px, 4vw, 56px); }
 .themes-side,

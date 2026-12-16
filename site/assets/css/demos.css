@@ -218,7 +218,7 @@
 .ap-service-name img { flex: none; width: 20px; height: 20px; }
 .settings-piece + .win-taskbar { margin-top: 12px; }
 
-/* ------------------------------------------------- 09:15, two profiles */
+/* ------------------------------------------------- 09:15, the accounts */
 .demo-choice {
   display: inline-flex;
   gap: 2px;
@@ -240,26 +240,25 @@
 }
 .demo-choice button:focus-visible { border-radius: 999px; }
 .demo-choice [aria-checked="true"] { border-color: var(--edge-strong); background: var(--surface-2); color: var(--ink); }
-.profiles { display: grid; grid-template-columns: 1fr 1px 1fr; gap: 12px; padding: 14px; background: var(--rail); }
-.profiles > .profiles-line { border-left: 1px dashed var(--selected-border); }
-.profile { display: grid; grid-template-rows: 1fr auto; gap: 12px; min-width: 0; }
-.profile-page {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 16px 14px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--background);
-  transition: border-color var(--fast) ease, background-color var(--fast) ease;
+.accounts-piece { display: grid; grid-template: "rail page" 100% / 72px minmax(0, 1fr); height: 416px; }
+.accounts-piece .aw-services { min-height: 0; margin-top: -0.5em; padding: 0.5em 0.75em; overflow: hidden auto; scrollbar-width: none; }
+.accounts-piece .aw-rail-end { flex: none; }
+.account-page { display: flex; flex-direction: column; min-width: 0; padding: 24px clamp(16px, 6%, 32px) 14px; }
+.app-piece .account-rename {
+  width: 11em;
+  padding: 0 6px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
 }
-.profile.is-selected .profile-page { border-color: var(--primary); background: var(--card); box-shadow: inset 0 0 0 1px var(--primary); }
-.profile-name { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.profile-name { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; }
 .profile-name img { width: 24px; height: 24px; }
 .profile-account {
-  align-self: flex-start;
+  width: fit-content;
   max-width: 100%;
-  margin: 10px 0 14px;
+  margin: 12px 0 18px;
   padding: 2px 10px;
   overflow: hidden;
   border-radius: 999px;
@@ -271,7 +270,6 @@
 .profile-item { padding-block: 10px; border-top: 1px solid var(--border); }
 .profile-item b { display: block; font-weight: 600; }
 .profile-item span { display: block; color: var(--muted-foreground); font-size: 13px; }
-.profile-note { color: var(--muted-foreground); font-family: var(--font-mono); font-size: 12px; text-align: center; }
 .profile-draft { margin-top: auto; }
 .app-piece input { cursor: text; user-select: text; -webkit-user-select: text; }
 .profile-draft input {
@@ -286,20 +284,7 @@
 }
 .profile-draft input::placeholder { color: var(--muted-foreground); opacity: 1; }
 .profile-draft input:focus-visible { border-radius: 8px; outline-offset: -1px; }
-.profile-draft p { min-height: 20px; margin-top: 6px; color: var(--muted-foreground); font-size: 13px; }
-/* The accounts are the point, so they are never cut short. */
-@media (min-width: 960px) and (max-width: 1167.98px) {
-  .profiles { gap: 8px; padding: 10px; }
-  .profile-page { padding-inline: 9px; }
-}
-@media (max-width: 559.98px) {
-  .profiles { grid-template-columns: minmax(0, 1fr); }
-  .profiles > .profiles-line { border: 0; border-top: 1px dashed var(--selected-border); }
-  /* One at a time: the choice above switches, as the rail does in oriole. */
-  .js .profiles-line,
-  .js .profile:not(.is-selected) { display: none; }
-}
-
+.profile-draft p { min-height: 38px; margin-top: 6px; color: var(--muted-foreground); font-size: 13px; }
 /* -------------------------------------------------- 10:40, the find bar */
 .find-piece { display: flex; flex-direction: column; height: 460px; }
 .find-bar {
@@ -539,7 +524,53 @@
 }
 
 /* ------------------------------------------------ 14:00, do not disturb */
-.dnd-piece { display: grid; grid-template: "rail page" minmax(0, 1fr) / 72px minmax(0, 1fr); height: 460px; }
+.dnd-piece { display: grid; grid-template: "title title" 40px "rail page" minmax(0, 1fr) / 72px minmax(0, 1fr); height: 494px; }
+/* DndCard, DndControls and DndDial.svelte. */
+.dnd-card {
+  position: absolute;
+  z-index: 2;
+  bottom: 14px;
+  left: 88px;
+  display: grid;
+  gap: 12px;
+  width: min(320px, calc(100% - 104px));
+  padding: 14px 20px 18px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--card);
+}
+.dnd-card-head { text-align: center; }
+.dnd-card-head p { color: var(--muted-foreground); font-size: 13px; line-height: 1.4; }
+.dnd-card-head p:first-child { color: var(--primary); font-size: 12px; letter-spacing: 0.04em; }
+.dial { position: relative; width: 216px; height: 216px; margin: 0 auto 4px; touch-action: none; }
+.app-piece .dial:focus-visible { outline: none; }
+.dial svg { overflow: visible; }
+.dial-track { fill: none; stroke: var(--border); stroke-width: 10; }
+.dial-tick { stroke: color-mix(in srgb, var(--muted-foreground) 45%, transparent); stroke-width: 1; stroke-linecap: round; }
+.dial-tick--mark { stroke: var(--muted-foreground); stroke-width: 1.5; }
+.dial-marks { fill: var(--muted-foreground); font-size: 12px; text-anchor: middle; dominant-baseline: central; }
+.dial-arc path { fill: none; stroke-width: 10; stroke-linecap: round; }
+.dial-a { stop-color: var(--primary); }
+.dial-b { stop-color: color-mix(in srgb, var(--primary) 87.5%, var(--accent)); }
+.dial-c { stop-color: color-mix(in srgb, var(--primary) 75%, var(--accent)); }
+.dial-grip { fill: var(--card); stroke: var(--primary); stroke-width: 2; transition: transform var(--fast) var(--ease-out); }
+.dial-focus { fill: none; stroke: var(--primary); stroke-width: 2; opacity: 0; }
+.dial:focus-visible .dial-focus { opacity: 1; }
+.dial-centre { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; pointer-events: none; }
+.dial-length { display: flex; gap: 5px; font: 600 14px / 1.2 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
+.dial-length b { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+.dial-until { color: var(--muted-foreground); font-size: 12px; white-space: nowrap; }
+.dnd-options { display: grid; gap: 10px; }
+.dnd-chips,
+.dnd-actions { display: flex; gap: 8px; }
+.dnd-chips .ap-button { flex: 1; height: 28px; padding-inline: 4px; font-size: 13px; }
+.dnd-actions .ap-button--main,
+.dnd-actions [hidden] + .ap-button { flex: 1; }
+.dnd-ends .ap-button { padding-inline: 6px; }
+.dnd-ends { display: flex; flex-wrap: wrap; justify-content: space-between; color: var(--muted-foreground); }
+@media (prefers-reduced-motion: no-preference) {
+  .is-dragging .dial-grip { transform: scale(1.15); }
+}
 .dnd-piece .aw-tile img { width: 1.75em; height: 1.75em; object-fit: contain; }
 .dnd-piece .aw-badge.roll { display: inline-grid; }
 .quiet-page { grid-area: page; padding: 28px clamp(18px, 6%, 36px); }
@@ -701,11 +732,10 @@
   height: 504px;
   container-type: inline-size;
 }
-.history-piece > .aw-title { justify-content: flex-end; }
-.app-piece .aw-caption--history[aria-expanded="true"] { background: var(--selected); }
-.app-piece .aw-caption--history:focus-visible { border-radius: 0; outline-offset: -2px; }
+.app-piece .aw-caption--tool[aria-expanded="true"] { background: var(--selected); }
+.app-piece .aw-caption--tool:focus-visible { border-radius: 0; outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) {
-  .app-piece .aw-caption--history:not([aria-expanded="true"]):hover { background: var(--accent); }
+  .app-piece .aw-caption--tool:not([aria-expanded="true"]):hover { background: var(--accent); }
 }
 .history-clock { position: relative; }
 .history-badge {
@@ -960,7 +990,7 @@
 /* Shorter on a phone. What doesn't fit scrolls, as it does in oriole. */
 @media (max-width: 639.98px) {
   .find-piece,
-  .dnd-piece { height: 396px; }
+  .dnd-card { left: 80px; width: calc(100% - 88px); padding-inline: 14px; }
   .history-piece { height: 440px; }
   .lock-piece { height: 430px; }
 }

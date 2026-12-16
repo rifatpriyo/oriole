@@ -102,6 +102,7 @@
   container-type: inline-size;
 }
 .app-window {
+  position: relative;
   display: grid;
   grid-template: "title title" 2.5em "rail panel" minmax(0, 1fr) / 4.5em minmax(0, 1fr);
   width: 65em;
@@ -160,7 +161,8 @@
   background: var(--background);
   color: var(--foreground);
 }
-.app-frame--fluid .aw-page[data-service="discord"] {
+.app-frame--fluid .aw-page[data-service="discord"],
+.mac-desk .app-frame--fluid .aw-page {
   --background: #202127;
   --foreground: #eaebf0;
   --card: #292b33;
@@ -182,9 +184,11 @@
 /* ------------------------------------------------------------- title bar */
 .aw-title {
   grid-area: title;
-  display: flex;
+  position: relative;
+  display: grid;
+  /* The sides share what is left, so the search bar stays in the centre. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
   align-items: stretch;
-  justify-content: space-between;
   border-bottom: 1px solid var(--border);
   background: var(--rail);
 }
@@ -214,7 +218,33 @@
   background: var(--selected-border);
 }
 .aw-pane { color: var(--muted-foreground); font-size: 0.8125em; }
-.aw-controls { display: flex; }
+/* The search bar. It opens oriole's palette (demos/search.js). */
+.aw-search {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  gap: 0.5em;
+  width: clamp(15em, 34cqi, 27.5em);
+  height: 1.75em;
+  padding: 0 0.625em;
+  border: 1px solid var(--border);
+  border-radius: 0.625em;
+  background: var(--background);
+  color: var(--muted-foreground);
+}
+.app-window .aw-search { padding-inline: 0.625em; border: 1px solid var(--border); background: var(--background); }
+.aw-search svg { flex: none; width: 0.875em; height: 0.875em; }
+.aw-search span { overflow: hidden; font-size: 0.8125em; text-overflow: ellipsis; white-space: nowrap; }
+.aw-controls { display: flex; grid-column: 3; justify-self: end; }
+/* A Mac's window has its buttons at the left, drawn by macOS. */
+.aw-lights { position: absolute; top: 0; bottom: 0; left: 0.875em; display: none; align-items: center; gap: 0.5em; }
+.aw-lights i { width: 0.75em; height: 0.75em; border-radius: 50%; background: #ff5f57; }
+.aw-lights i:nth-child(2) { background: #febc2e; }
+.aw-lights i:nth-child(3) { background: #28c840; }
+.is-mac .aw-lights { display: flex; }
+.is-mac .app-window .aw-brand { padding-left: 5.25em; }
+.is-mac :is(.aw-caption--window, .aw-controls-line) { display: none; }
+.is-mac .aw-controls { padding-right: 0.375em; }
 .aw-caption {
   display: grid;
   place-items: center;
@@ -222,13 +252,83 @@
   transition: background-color var(--fast) ease, color var(--fast) ease;
 }
 .aw-caption svg { width: 0.75em; height: 0.75em; }
-.aw-caption--history svg { width: 1em; height: 1em; }
+.aw-caption--tool svg { width: 1em; height: 1em; }
 .aw-controls-line {
   align-self: center;
   width: 1px;
   height: 1em;
   margin-inline: 0.375em;
   background: var(--border);
+}
+
+/* The time left while Do not disturb is on. */
+.aw-count {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.375em;
+  height: 1.625em;
+  margin-inline: 0.25em 0.375em;
+  color: var(--primary);
+}
+:is(.app-window, .app-piece) .aw-count { padding: 0 0.625em 0 0.125em; border-radius: 0.625em; background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.aw-count [data-digits] { font-size: 0.75em; font-variant-numeric: tabular-nums; font-weight: 600; }
+.count-moon { position: relative; display: grid; place-items: center; width: 1.375em; height: 1.375em; }
+.count-moon svg { width: 0.875em; height: 0.875em; }
+.count-moon .count-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: color-mix(in srgb, currentColor 22%, transparent); stroke-width: 1.5; }
+.count-ring circle + circle { stroke: currentColor; stroke-linecap: round; }
+
+/* oriole's search (CommandPalette.svelte), over the whole window. */
+.aw-palette { position: absolute; z-index: 3; inset: 2.5em 0 0; overflow: hidden; border-radius: 0 0 var(--radius-window) var(--radius-window); }
+.pal-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--background) 55%, transparent); }
+.pal-card {
+  position: absolute;
+  top: 4.5em;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  width: 40em;
+  max-height: calc(100% - 5.5em);
+  margin-inline: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.625em;
+  background: var(--card);
+}
+.pal-field { display: flex; flex: none; align-items: center; gap: 0.75em; height: 3.5em; padding-inline: 1.125em 1em; border-bottom: 1px solid var(--border); color: var(--muted-foreground); }
+.pal-field svg { flex: none; width: 1.125em; height: 1.125em; stroke-width: 1.75; }
+.app-window .pal-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--foreground); font: inherit; cursor: text; user-select: text; -webkit-user-select: text; }
+/* The caret says where the keyboard is. */
+.app-window .pal-field input:focus-visible { outline: none; }
+.pal-field input::placeholder { color: var(--muted-foreground); opacity: 1; }
+.pal-card kbd { display: inline-block; min-width: 1.6em; padding: 0 0.4em; border: 1px solid var(--border); border-bottom-color: var(--input); border-radius: 0.33em; color: var(--muted-foreground); font: inherit; font-size: 0.75em; line-height: 1.5; text-align: center; }
+.pal-keys { display: flex; flex: none; gap: 0.1875em; }
+.pal-list { position: relative; min-height: 0; padding: 0.5em; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
+.pal-heading { padding: 0.5em 0.83em; color: var(--muted-foreground); font-size: 0.75em; letter-spacing: 0.04em; line-height: 1.33; }
+.pal-row { display: flex; align-items: center; gap: 0.75em; height: 2.75em; padding-inline: 0.5em 0.625em; border: 1px solid transparent; border-radius: 0.625em; }
+.pal-row[aria-selected="true"] { border-color: var(--selected-border); background: var(--selected); }
+.pal-icon { display: grid; flex: none; place-items: center; width: 1.75em; height: 1.75em; border-radius: 0.5em; background: var(--accent); }
+.pal-icon :is(svg, img) { width: 1em; height: 1em; object-fit: contain; }
+.pal-label { flex: 1; min-width: 0; overflow: hidden; font-size: 0.875em; text-overflow: ellipsis; white-space: nowrap; }
+.pal-label b { font-weight: 700; }
+.pal-detail { flex: none; color: var(--muted-foreground); font-size: 0.8125em; }
+.pal-none { padding: 2.5em 1em; text-align: center; }
+.pal-none p { color: var(--muted-foreground); font-size: 0.8125em; }
+.pal-none .pal-lead { margin-bottom: 0.5em; color: var(--foreground); font-size: 0.875em; font-weight: 500; }
+.pal-foot { flex: none; padding: 0 1em; border-top: 1px solid var(--border); color: var(--muted-foreground); line-height: 2em; white-space: nowrap; }
+.pal-foot span { font-size: 0.75em; }
+
+/* Locked: the pages and the title bar's buttons are gone, not covered. */
+.aw-locked { position: absolute; z-index: 3; inset: 2.5em 0 0; display: grid; align-content: center; justify-items: center; gap: 0.5em; border-radius: 0 0 var(--radius-window) var(--radius-window); background: var(--background); text-align: center; }
+.aw-locked .aw-mark { --mark-cut: var(--background); width: 2.4em; height: 3.6em; margin-bottom: 0.75em; }
+.app-window .aw-locked button { margin-top: 1em; padding: 0.5em 1em; border-radius: 0.625em; background: var(--primary); color: var(--primary-foreground); font-size: 0.875em; font-weight: 600; }
+.is-locked :is(.aw-search, .aw-count, .aw-caption--tool, .aw-pane, .aw-divider) { visibility: hidden; }
+@media (max-width: 639.98px) {
+  /* The window runs off the screen, so these stay in the part that shows. */
+  .app-frame:not(.app-frame--fluid) .aw-title { grid-template-columns: auto auto minmax(max-content, 1fr); gap: 0.875em; }
+  .app-frame:not(.app-frame--fluid) .aw-search { width: auto; max-width: 14em; }
+  .app-frame:not(.app-frame--fluid) :is(.aw-pane, .aw-divider) { display: none; }
+  .pal-card { top: 1em; width: calc(100cqi - 2em); max-height: calc(100% - 2em); margin-inline: 1em auto; }
+  .aw-locked { padding-right: calc(100% - 100cqi); }
 }
 
 /* ------------------------------------------------------------------ rail */
@@ -323,6 +423,26 @@
   line-height: 1.636em;
   text-align: center;
 }
+
+/* Which account it is, when a service has more than one (AccountChip.svelte). */
+.aw-chip {
+  position: absolute;
+  right: -0.4em;
+  bottom: -0.4em;
+  min-width: 1.4em;
+  height: 1.4em;
+  border-radius: 999px;
+  background: var(--rail);
+  box-shadow: 0 0 0 0.15em var(--rail);
+  color: var(--muted-foreground);
+  font-size: 0.6875em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.4em;
+  text-align: center;
+}
+
+[aria-selected="true"] .aw-chip { background: var(--selected); box-shadow: 0 0 0 0.15em var(--selected); }
 
 /* Something new, without a number. */
 .aw-badge--dot { top: 0.182em; right: 0.182em; width: 0.909em; min-width: 0.909em; height: 0.909em; padding: 0; }
