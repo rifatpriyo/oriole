@@ -2,7 +2,6 @@
   Measures the service area and reports its bounds when the window resizes.
   The find bar and the history panel take their space from the area, so the
   measured part, and the native page over it, shrink by themselves.
-  Copyright (c) 2026 Muntahi Safwan. See LICENSE-CLOISTER.
 -->
 <script module lang="ts">
   export type ContentBounds = { x: number; y: number; width: number; height: number; revision: number };

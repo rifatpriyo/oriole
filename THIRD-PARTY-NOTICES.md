@@ -1,6 +1,14 @@
+# Third-party notices
+
+oriole includes code from a product under the MIT License. Its notice follows.
+
+oriole's own code is Copyright (c) 2026 Rifat Sadeq Priyo.
+
+---
+
 MIT License
 
-Copyright (c) 2026 Rifat Sadeq Priyo
+Copyright (c) 2026 Muntahi Safwan
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

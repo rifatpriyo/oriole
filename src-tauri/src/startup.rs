@@ -1,5 +1,4 @@
 // The minimized launch flag, autostart registration and initially hidden window.
-// Copyright (c) 2026 Muntahi Safwan. See LICENSE-CLOISTER.
 
 use std::{ffi::OsStr, sync::Mutex};
 

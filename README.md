@@ -735,4 +735,4 @@ See the [v0.1 milestones in the changelog](CHANGELOG.md#v010) and the [v0.1 READ
 
 ## 📄 License
 
-oriole includes code under the MIT License. Service names and icons belong to their respective owners and are used only to identify each service.
+oriole includes code from a product under the MIT License. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Service names and icons belong to their respective owners and are used only to identify each service.
