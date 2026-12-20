@@ -1,5 +1,4 @@
 // Service webview creation, visibility, focus and bounds placement.
-// Copyright (c) 2026 Muntahi Safwan. See LICENSE-CLOISTER.
 
 #[cfg(target_os = "macos")]
 mod macos;

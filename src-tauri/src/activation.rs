@@ -1,5 +1,4 @@
 // Latest-request activation: only the most recent service request takes effect.
-// Copyright (c) 2026 Muntahi Safwan. See LICENSE-CLOISTER.
 
 use serde::{Deserialize, Serialize};
 

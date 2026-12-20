@@ -1,5 +1,4 @@
 // Unread counts parsed from parenthesized page titles, and title reporting.
-// Copyright (c) 2026 Muntahi Safwan. See LICENSE-CLOISTER.
 
 use std::{
     collections::{HashMap, HashSet},
