@@ -148,10 +148,11 @@ You don't need the `oriole.app.tar.gz` file. It's for updates.
 
 ## ✨ What's new in v0.6.2
 
-**Messenger signs in on messenger.com.**
+**Messenger, ready from the start.**
 
 | | |
 | --- | --- |
+| 📌 **Messenger in the sidebar** | Messenger is there from the start, before Telegram, so you don't have to add it in Settings. If you removed it, it stays away until you add it again. |
 | 💬 **Messenger's own sign-in** | The Messenger add-on opens messenger.com instead of asking you to sign in to Facebook. If you already use Messenger in oriole, you may need to sign in once more. |
 
 See the [changelog](CHANGELOG.md#v062) for the details.

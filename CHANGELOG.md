@@ -4,7 +4,7 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 | Version | Date | Highlights |
 | --- | --- | --- |
-| [v0.6.2](#v062) | 2026-12-24 | Messenger opens messenger.com and its own sign-in |
+| [v0.6.2](#v062) | 2026-12-24 | Messenger is in the sidebar from the start, and signs in on messenger.com |
 | [v0.6.1](#v061) | 2026-12-15 | Search from the title bar, and Ctrl+Shift+L to lock |
 | [v0.6.0](#v060) | 2026-12-15 | More than one account per service, and a Do not disturb dial |
 | [v0.5.5](#v055) | 2026-12-14 | Outlook is in the sidebar from the start |
@@ -27,7 +27,11 @@ Every notable change to oriole (called Messaging before v0.4.0), newest first. D
 
 ## v0.6.2
 
-**2026-12-24** · Messenger opens messenger.com and its own sign-in.
+**2026-12-24** · Messenger is in the sidebar from the start, and signs in on messenger.com.
+
+### Improved
+
+- Messenger is in the sidebar from the start, before Telegram. You no longer add it in Settings. If you removed it, it stays away until you add it again
 
 ### Fixed
 
