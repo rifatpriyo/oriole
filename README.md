@@ -47,7 +47,7 @@
 > [!NOTE]
 > **Messaging is now oriole.** Install oriole and it offers to remove Messaging. Your sign-ins, settings, theme and downloads come with you the first time oriole opens.
 
-oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack, Microsoft Teams, Gmail, Outlook and Telegram side by side in one window. Messenger is optional: add it in Settings. Each service keeps its own sign-in and stays loaded while you switch, so a draft or an open chat is still there when you come back. There are no API keys and no developer accounts. You sign in on each provider's own page, exactly as you would in a browser.
+oriole puts the official web apps for Discord, WhatsApp, Google Classroom, Slack, Microsoft Teams, Gmail, Outlook, Messenger and Telegram side by side in one window. Each service keeps its own sign-in and stays loaded while you switch, so a draft or an open chat is still there when you come back. There are no API keys and no developer accounts. You sign in on each provider's own page, exactly as you would in a browser.
 
 <table>
   <tr>
@@ -217,7 +217,7 @@ Pick a theme under **Settings → Appearance**. It applies instantly, recolours 
 | **Save memory** | **Settings → Sleep to save memory** lets chosen services sleep when unused. They give no new badges or alerts until you open them again, so leave it off for chats you need to hear from. |
 | **Use more than one account** | Right-click Discord, WhatsApp, Classroom, Slack, Gmail or Outlook in the sidebar, or open **Settings → Accounts**. You can have four of each. Each one uses memory of its own while it is loaded. Removing an account signs it out and deletes its data from this PC. |
 | **Use a work or school Outlook** | Choose **Work or school** under **Settings → Accounts**. With more than one Outlook account, right-clicking its tile offers the same choice. Microsoft keeps personal and work mail on separate pages. |
-| **Add Messenger, or remove Outlook** | Add Messenger with **Settings → Services → Add a service**. Either one can be removed in the same place. Removing one keeps its sign-in unless you also choose to delete its data. |
+| **Remove Outlook or Messenger** | Remove either one under **Settings → Services**, and add it back with **Add a service**. Removing one keeps its sign-in unless you also choose to delete its data. |
 | **Make it yours** | Choose Match Windows, oriole, Paper, Lamplight, Graphite or Midnight in **Settings → Appearance**, and place the sidebar on the left, top, right or bottom. |
 
 ## 🛡️ Privacy and safety
