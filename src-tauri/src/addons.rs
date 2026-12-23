@@ -1,8 +1,8 @@
 // What is in the sidebar: the services people can add and remove (Outlook and
 // Messenger), and the extra accounts of the services that can have several.
 //
-// Every other service is built in and always shown. Outlook is there from the
-// start, and Messenger once it is added in Settings. Removing one keeps its
+// Every other service is built in and always shown. Outlook and Messenger are
+// there from the start until someone removes them. Removing one keeps its
 // profile folders, so adding it again brings the sign-ins back, unless the
 // person asks to sign out too. Removing an extra account always signs it out,
 // because nothing could bring its folder back.
@@ -41,8 +41,9 @@ struct Extra {
 #[serde(default, rename_all = "camelCase")]
 struct Saved {
     addons: Vec<Service>,
-    /// Add-ons that are there from the start and were taken out. Files written
-    /// before v0.5.5 don't have it, so everyone gets Outlook once.
+    /// Add-ons that were taken out. Files written before v0.5.5 don't have it,
+    /// so everyone gets Outlook once. Messenger was off by default before
+    /// v0.6.2, so anyone who never took it out gets it then.
     removed: Vec<Service>,
     /// Which of Outlook's two web addresses the original account opens.
     outlook_account: OutlookAccount,
@@ -58,7 +59,7 @@ impl Saved {
     fn enabled(&self, service: Service) -> bool {
         !service.is_addon()
             || self.addons.contains(&service)
-            || (service == Service::Outlook && !self.removed.contains(&service))
+            || !self.removed.contains(&service)
     }
 
     /// Whether an account is in the sidebar.
@@ -561,20 +562,36 @@ mod tests {
     }
 
     #[test]
-    fn outlook_is_there_from_the_start_and_telegram_stays_last() {
+    fn outlook_and_messenger_are_there_from_the_start_and_telegram_stays_last() {
         use Service::*;
         let mut saved = Saved::default();
-        assert_eq!(
-            services(&saved),
-            [Discord, WhatsApp, Classroom, Slack, Teams, Gmail, Outlook, Telegram]
-        );
-        saved.add(Messenger);
         assert_eq!(
             services(&saved),
             [Discord, WhatsApp, Classroom, Slack, Teams, Gmail, Outlook, Messenger, Telegram]
         );
         saved.remove(Messenger);
+        assert_eq!(
+            services(&saved),
+            [Discord, WhatsApp, Classroom, Slack, Teams, Gmail, Outlook, Telegram]
+        );
         assert!(!saved.enabled(Messenger) && saved.enabled(Outlook) && saved.enabled(Telegram));
+        saved.add(Messenger);
+        assert!(saved.enabled(Messenger) && saved.removed.is_empty());
+    }
+
+    #[test]
+    fn messenger_appears_after_updating_unless_it_was_removed() {
+        // Older files: never added, added, and added then removed.
+        for (file, shown) in [
+            (r#"{"outlookAccount":"work"}"#, true),
+            (r#"{"addons":[],"removed":[]}"#, true),
+            (r#"{"addons":["messenger"],"removed":[]}"#, true),
+            (r#"{"addons":[],"removed":["messenger"]}"#, false),
+            (r#"{"addons":[],"removed":["outlook","messenger"]}"#, false),
+        ] {
+            let saved: Saved = serde_json::from_str(file).unwrap();
+            assert_eq!(saved.enabled(Service::Messenger), shown, "{file}");
+        }
     }
 
     #[test]
@@ -672,6 +689,7 @@ mod tests {
                 "gmail-3",
                 "outlook",
                 "outlook-2",
+                "messenger",
                 "telegram"
             ]
         );
