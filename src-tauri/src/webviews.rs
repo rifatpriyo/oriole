@@ -1443,6 +1443,8 @@ mod tests {
             "https://teams.microsoft.com/",
             "https://teams.cloud.microsoft/v2/",
             "https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize",
+            "https://www.messenger.com/",
+            "https://www.messenger.com/login/password/",
             "https://www.facebook.com/messages/",
             "https://www.facebook.com/login/",
             "https://www.facebook.com/checkpoint/",

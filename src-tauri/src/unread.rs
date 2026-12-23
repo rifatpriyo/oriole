@@ -434,18 +434,32 @@ mod tests {
     #[test]
     fn messenger_ignores_conversation_names_and_facebook_notifications() {
         use Service::Messenger;
-        let messages = Url::parse("https://www.facebook.com/messages/").unwrap();
-        assert_eq!(
-            parse_page_title(Messenger, &messages, "(3) Messenger")
-                .unwrap()
-                .badge(),
-            "3"
-        );
-        let thread = Url::parse("https://www.facebook.com/messages/e2ee/t/example/").unwrap();
-        assert!(parse_page_title(Messenger, &thread, "(3) Messenger").is_some());
-        assert!(parse_page_title(Messenger, &thread, "Project (3) - Messenger").is_none());
-        assert!(parse_page_title(Messenger, &messages, "(3) Facebook").is_none());
+        for (inbox, thread) in [
+            (
+                "https://www.messenger.com/",
+                "https://www.messenger.com/e2ee/t/example/",
+            ),
+            (
+                "https://www.facebook.com/messages/",
+                "https://www.facebook.com/messages/e2ee/t/example/",
+            ),
+        ] {
+            let messages = Url::parse(inbox).unwrap();
+            assert_eq!(
+                parse_page_title(Messenger, &messages, "(3) Messenger")
+                    .unwrap()
+                    .badge(),
+                "3"
+            );
+            let thread = Url::parse(thread).unwrap();
+            assert!(parse_page_title(Messenger, &thread, "(3) Messenger").is_some());
+            assert!(parse_page_title(Messenger, &thread, "Project (3) - Messenger").is_none());
+            assert!(parse_page_title(Messenger, &messages, "(3) Facebook").is_none());
+        }
         for address in [
+            "https://www.messenger.com/login/",
+            "https://www.messenger.com/marketplace/",
+            "https://messenger.com/",
             "https://www.facebook.com/",
             "https://www.facebook.com/notifications/",
             "https://www.facebook.com/login/",

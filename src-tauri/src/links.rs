@@ -52,11 +52,7 @@ pub fn service_document(service: Service, url: &Url) -> bool {
         Service::WhatsApp => host == "web.whatsapp.com",
         Service::Classroom => host == "classroom.google.com",
         Service::Slack => domain(host, "slack.com"),
-        Service::Teams | Service::Outlook => service.is_app_host(host),
-        Service::Messenger => matches!(
-            host,
-            "www.facebook.com" | "messenger.com" | "www.messenger.com"
-        ),
+        Service::Teams | Service::Outlook | Service::Messenger => service.is_app_host(host),
         Service::Gmail => host == "mail.google.com",
     }
 }
@@ -224,6 +220,36 @@ mod tests {
     const DRIVE: &str =
         "https://drive.google.com/file/d/example/view?resourcekey=a%2Fb&usp=sharing#page=2";
     const DISCORD: &str = "https://discord.com/channels/123/456";
+
+    #[test]
+    fn messenger_stays_on_messenger_com_and_its_facebook_fallback() {
+        let url = |raw: &str| Url::parse(raw).unwrap();
+        for raw in [
+            "https://www.messenger.com/",
+            "https://www.messenger.com/t/123/",
+            "https://messenger.com/",
+            "https://www.facebook.com/messages/",
+        ] {
+            assert!(service_document(Service::Messenger, &url(raw)), "{raw}");
+        }
+        for raw in [
+            "https://www.messenger.com.example.test/",
+            "https://m.facebook.com/messages/",
+            "http://www.messenger.com/",
+        ] {
+            assert!(!service_document(Service::Messenger, &url(raw)), "{raw}");
+        }
+        for raw in [
+            "https://www.messenger.com/login/password/",
+            "https://www.facebook.com/login/",
+        ] {
+            assert!(authentication_page(Service::Messenger, &url(raw)), "{raw}");
+        }
+        assert!(!authentication_page(
+            Service::Messenger,
+            &url("https://www.messenger.com/t/123/")
+        ));
+    }
 
     #[test]
     fn deliberate_same_tab_and_new_window_links_keep_the_full_url() {

@@ -223,7 +223,9 @@ fn trusted_origin(service: Service, origin: &str) -> bool {
         return false;
     };
     let expected = Url::parse(spec.url).expect("trusted service URL");
-    let trusted_host = if service.is_work_chat() || service == Service::Outlook {
+    let trusted_host = if service.is_work_chat()
+        || matches!(service, Service::Outlook | Service::Messenger)
+    {
         origin.port().is_none()
             && origin
                 .host_str()
@@ -603,16 +605,26 @@ mod tests {
             "https://classroom.google.com",
             None
         ));
+        // Messenger's chats count, on messenger.com and inside Facebook, but
         // Facebook's own notifications are not messages.
-        let facebook = "https://www.facebook.com";
-        for (page, message) in [("/messages/t/test/", true), ("/notifications/", false)] {
-            let page = Url::parse(&format!("{facebook}{page}")).unwrap();
+        for (origin, page, message) in [
+            ("https://www.messenger.com", "/t/test/", true),
+            ("https://www.messenger.com", "/marketplace/", false),
+            ("https://www.facebook.com", "/messages/t/test/", true),
+            ("https://www.facebook.com", "/notifications/", false),
+        ] {
+            let page = Url::parse(&format!("{origin}{page}")).unwrap();
             assert_eq!(
-                is_message(Service::Messenger, facebook, Some(&page)),
-                message
+                is_message(Service::Messenger, origin, Some(&page)),
+                message,
+                "{page}"
             );
+            assert!(!is_message(Service::Messenger, origin, None));
         }
-        assert!(!is_message(Service::Messenger, facebook, None));
+        for origin in ["https://messenger.com.example.test", "https://m.facebook.com"] {
+            let page = Url::parse(&format!("{origin}/t/test/")).unwrap();
+            assert!(!is_message(Service::Messenger, origin, Some(&page)));
+        }
 
         // It names a reason exactly when no banner is shown.
         for (enabled, dnd_on, looking, reason) in [
@@ -642,6 +654,13 @@ mod tests {
                 "https://mail.google.com/mail/u/2/#sent",
                 "https://accounts.google.com/AccountChooser",
                 "New email",
+            ),
+            (
+                Service::Messenger,
+                "https://www.messenger.com",
+                "https://www.messenger.com/t/test/",
+                "https://www.messenger.com/marketplace/",
+                "New message",
             ),
             (
                 Service::Messenger,

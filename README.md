@@ -719,7 +719,7 @@ External web links from Discord and the other services open in your Windows defa
 | --- | --- |
 | **Window and navigation** | A compact 64 px rail, a native Windows title that follows the selection, and full-name tooltips for mouse and keyboard. |
 | **Settings** | A dedicated pane with Windows startup and tray controls plus **Load at sign-in** and **Desktop alerts** switches for each eligible service. **Esc** returns to the service. |
-| **Messenger** | [Facebook Messages](https://www.facebook.com/messages/) in its own persistent profile. |
+| **Messenger** | [Messenger](https://www.messenger.com/) in its own persistent profile. |
 | **Gmail** | [Gmail](https://mail.google.com/) with Google's account chooser, in a profile separate from Classroom's. |
 
 </details>

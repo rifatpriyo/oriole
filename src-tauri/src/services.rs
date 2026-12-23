@@ -119,7 +119,7 @@ impl Service {
                 id: "messenger",
                 name: "Messenger",
                 label: "svc-messenger",
-                url: "https://www.facebook.com/messages/",
+                url: "https://www.messenger.com/",
             },
             Self::Gmail => ServiceSpec {
                 id: "gmail",
@@ -184,6 +184,14 @@ impl Service {
             return false;
         }
         match (self, url.host_str()) {
+            (Self::Messenger, Some("www.messenger.com")) => {
+                let path = url.path().trim_end_matches('/');
+                path.is_empty()
+                    || ["/t/", "/e2ee/t/"]
+                        .iter()
+                        .any(|prefix| path.starts_with(prefix))
+            }
+            // Messenger's chats inside Facebook, where messenger.com may send people.
             (Self::Messenger, Some("www.facebook.com")) => {
                 let path = url.path().trim_end_matches('/');
                 path == "/messages"
@@ -215,6 +223,9 @@ impl Service {
                 "teams.microsoft.com" | "teams.cloud.microsoft" | "teams.live.com"
             ),
             Self::Outlook => OUTLOOK_HOSTS.contains(&host),
+            Self::Messenger => {
+                matches!(host, "www.messenger.com" | "messenger.com" | "www.facebook.com")
+            }
             _ => false,
         }
     }
@@ -358,7 +369,7 @@ mod tests {
                 Service::Messenger,
                 "Messenger",
                 "svc-messenger",
-                "https://www.facebook.com/messages/",
+                "https://www.messenger.com/",
             ),
             (
                 "gmail",
